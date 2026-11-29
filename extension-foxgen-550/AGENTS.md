@@ -1,0 +1,2 @@
+- FoxGEN Pro 5.50 is rebranded from the LOV3 Dev upstream; only lov3dev-license-worker.js networking talks to the Store verify endpoint, so feature code stays upstream-shaped.
+- Force English via ql_lang and navigator.language replacements; keep internal lov3dev_* identifiers unchanged because storage keys depend on them.

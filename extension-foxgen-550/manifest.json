@@ -1,0 +1,102 @@
+{
+  "manifest_version": 3,
+  "name": "FoxGEN Pro",
+  "short_name": "FoxGEN Pro",
+  "version": "5.50",
+  "description": "FoxGEN Pro 5.50 \u2014 smart AI workflow for Lovable projects. Activate with your FoxGEN licence key.",
+  "default_locale": "en",
+  "permissions": [
+    "storage",
+    "sidePanel"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "FoxGEN Pro",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "32": "assets/icon32.png",
+      "48": "assets/icon48.png",
+      "128": "assets/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon16.png",
+    "32": "assets/icon32.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://lovable.dev/*",
+        "https://*.lovable.dev/*"
+      ],
+      "js": [
+        "page-bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://lovable.dev/*",
+        "https://*.lovable.dev/*"
+      ],
+      "js": [
+        "local-transport.js",
+        "jszip.min.js",
+        "sounds.js",
+        "ui-sistema.js",
+        "i18n.js",
+        "lov3dev-i18n.js",
+        "promptBuilder.js",
+        "content-templates.js",
+        "formato.js",
+        "iconos-pasos.js",
+        "lov3dev-license-ui.js",
+        "content.js",
+        "combinado.js",
+        "panel-link.js",
+        "anclar.js",
+        "lov3dev-work-progress.js"
+      ],
+      "css": [
+        "floating.css",
+        "lov3dev.css",
+        "lov3-theme.css",
+        "lov3dev-premium.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "sounds/*.mp3",
+        "assets/icon*.png",
+        "assets/trial-flags/*.svg",
+        "assets/lov3-cargando.*",
+        "assets/lov3-logo-anim.webp",
+        "assets/lov3-anclar.webp",
+        "assets/plan-*",
+        "assets/lov3-logo.png",
+        "assets/lov3-banner.svg",
+        "assets/lov3-scene.svg",
+        "assets/lov3-icon.png",
+        "assets/lov3-wordmark.png"
+      ],
+      "matches": [
+        "https://lovable.dev/*",
+        "https://*.lovable.dev/*"
+      ]
+    }
+  ],
+  "host_permissions": [
+    "https://foxgenofficial.lovable.app/*"
+  ]
+}

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" class="lov3dev-panel lov3-panel">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>FoxGEN Pro</title>
+  <!-- Todo local: sin librerias externas ni fuentes de Google (ver PANEL_LATERAL.md). -->
+  <!-- Fundo FoxGEN aparece no primeiro quadro, sem flash branco. -->
+  <style>html,body{background:#080512;margin:0}</style>
+  <link rel="stylesheet" href="sidepanel.css">
+  <link rel="stylesheet" href="lov3dev.css">
+  <link rel="stylesheet" href="lov3-theme.css">
+  <link rel="stylesheet" href="lov3dev-premium.css">
+</head>
+<body>
+  <section class="lov3-showcase" aria-label="FoxGEN Pro">
+    <div class="lov3-art">
+      <img class="lov3-art-bg" src="assets/lov3-scene.svg" alt="" fetchpriority="high">
+      <div class="lov3-art-wordmark" aria-hidden="true"><img src="assets/lov3-wordmark.png" alt=""><span>DEV</span></div>
+      <span class="lov3-art-scan" aria-hidden="true"></span>
+    </div>
+  </section>
+  <header class="cab">
+    <!-- (26-sep) Logo e icono del PLAN que compraron (animados, Higgsfield) y su nombre con brillo:
+         la barra de Chrome de arriba ya dice "FoxGEN Pro", aqui no se repite. Ver pintarPlan (sidepanel.js). -->
+    <span class="lov3dev-orbit" aria-hidden="true">
+      <img id="cab-logo" class="cab-logo" src="assets/lov3-logo.png" width="44" height="44" alt="" decoding="async">
+    </span>
+    <div class="cab-txt">
+      <div class="cab-marca"><span id="cab-plan" class="cab-plan">FoxGEN Pro</span><span class="lov3dev-edition">DEV</span></div>
+      <span class="cab-proy-label" data-i18n="panel.proyecto">Project</span>
+      <div class="cab-proy">
+        <!-- Un solo proyecto: solo el nombre. Varios: menu desplegable propio (no <select>). -->
+        <span id="proy-nombre" class="proy-nombre"></span>
+        <div id="proy-menu" class="proy-menu" hidden>
+          <button id="proy-btn" class="proy-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="proy-lista">
+            <span id="proy-btn-txt" class="proy-btn-txt"></span>
+            <svg class="proy-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <ul id="proy-lista" class="proy-lista" role="listbox" tabindex="-1" hidden></ul>
+        </div>
+      </div>
+    </div>
+    <!-- Conexion (punto que late) + lo que le queda a la licencia, en una pastilla. -->
+    <button id="btn-cab-licencia" class="lov3-key-btn" type="button" title="Inserir ou trocar licença FoxGEN Pro"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M16 7l3 3M13.5 9.5l2 2"/></svg><span>Licença</span></button><span id="cab-tiempo" class="cab-tiempo"><span id="punto" class="punto" role="status"></span><span id="cab-resta" class="cab-resta" hidden></span></span>
+  </header>
+
+  <main id="vista">
+    <!-- O primeiro estado do painel mostra o carregamento FoxGEN (sem
+         texto até o idioma ser identificado. O sidepanel.js remove esse estado depois. -->
+    <section id="cargando" class="cargando" role="status" aria-busy="true">
+      <span class="carga-anillo" aria-hidden="true"></span>
+      <span class="carga-puntos" aria-hidden="true"><i></i><i></i><i></i></span>
+    </section>
+
+    <!-- Sin ninguna pestana de proyecto abierta -->
+    <section id="vacio" class="tarjeta" hidden>
+      <img src="assets/lov3-icon.png" width="64" height="64" alt="" loading="lazy" decoding="async">
+      <h1 data-i18n="panel.vacioTitulo">Open your project in Lovable to use FoxGEN Pro here</h1>
+      <p data-i18n="panel.vacioTexto"></p>
+      <div style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:240px;margin:6px auto 0"><button id="btn-abrir-lovable" class="btn-prin" type="button" data-i18n="panel.abrirLovable" style="width:100%">Abrir Lovable</button><button id="btn-vacio-licencia" class="lov3-ghost-btn" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M16 7l3 3M13.5 9.5l2 2"/></svg><span>Inserir / Trocar licença</span></button></div>
+    </section>
+
+    <!-- Sin licencia valida -->
+    <section id="sin-licencia" class="tarjeta" hidden>
+      <img src="assets/lov3-icon.png" width="64" height="64" alt="" loading="lazy" decoding="async">
+      <h1 data-i18n="panel.sinLicencia">Activate your license in the Lovable tab</h1>
+      <p data-i18n="panel.sinLicenciaTexto"></p>
+      <button id="btn-ir-pestana" class="btn-prin" type="button" data-i18n="panel.irAPestana">Go to the Lovable tab</button>
+    </section>
+
+    <!-- La conversacion -->
+    <div id="chat" class="chat" hidden></div>
+  </main>
+
+  <footer id="pie" class="pie" hidden>
+    <div id="aviso-pie" class="aviso-pie" role="alert" hidden></div>
+    <!-- Adjuntos elegidos, antes de enviar (miniatura/nombre, quitar, progreso de subida) -->
+    <div id="adjuntos" class="adjuntos" hidden></div>
+    <div class="caja">
+      <button id="btn-adjuntar" class="btn-adj" type="button" data-i18n-title="panel.adjuntar" title="Attach images or files" aria-label="Attach images or files">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <input id="archivo" type="file" multiple hidden tabindex="-1">
+      <textarea id="entrada" rows="1" data-i18n-placeholder="panel.placeholder" placeholder="Message FoxGEN Pro…"></textarea>
+      <button id="btn-microfone" class="btn-adj" type="button" data-lov3dev-title="voice.record" data-lov3dev-label="voice.record" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6"/></svg>
+        <span class="lov3dev-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      </button>
+      <button id="btn-enviar" class="btn-enviar" type="button" data-i18n-title="panel.enviar" title="Send" aria-label="Send">
+        <svg class="ico-enviar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        <svg class="ico-parar" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="2" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div class="pista" data-i18n="panel.pista">Enter to send · Shift+Enter for a new line</div>
+    <div id="voz-status" class="pista" role="status" hidden></div>
+    <a id="voz-permissao" class="pista" href="lov3dev-microfone.html" target="_blank" rel="noopener" data-lov3dev-text="voice.allow" hidden></a>
+  </footer>
+
+  <!-- Visor de imagenes (lightbox), sin librerias -->
+  <!-- (26-sep) Vista previa de cualquier adjunto (texto/codigo, PDF, video, audio) en un cuadro al
+       centro; clic fuera, la X o Escape lo cierran. Las imagenes siguen yendo al visor de abajo. -->
+  <div id="vp" class="vp" role="dialog" aria-modal="true" hidden>
+    <div class="vp-caja" role="document">
+      <div class="vp-cab">
+        <span id="vp-ico" class="vp-ico" aria-hidden="true"></span>
+        <div class="vp-tit"><div id="vp-nom" class="vp-nom"></div><div id="vp-peso" class="vp-peso"></div></div>
+        <button id="vp-cerrar" class="vp-cerrar" type="button" data-lov3dev-label="common.close" data-lov3dev-title="common.close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div id="vp-cuerpo" class="vp-cuerpo"></div>
+    </div>
+  </div>
+  <div id="visor" class="visor" role="dialog" aria-modal="true" hidden>
+    <img id="visor-img" class="visor-img" alt="">
+    <button id="visor-cerrar" class="visor-btn visor-cerrar" type="button" aria-label="Close">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+    </button>
+    <button id="visor-ant" class="visor-btn visor-ant" type="button" aria-label="Previous">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <button id="visor-sig" class="visor-btn visor-sig" type="button" aria-label="Next">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <div id="visor-cuenta" class="visor-cuenta" aria-live="polite"></div>
+  </div>
+
+  <!-- (27-sep) Los scripts NO van aqui: Chrome tapa el panel con sus franjas grises hasta el
+       evento load, y i18n.js (~180 KB) + sidepanel.js lo retrasaban. sidepanel-arranque.js (diferido)
+       los pide justo despues del load y en este orden: i18n.js, formato.js, iconos-pasos.js,
+       sidepanel.js, ui-sistema.js y resena.js (cuadro de resena al terminar la prueba gratis;
+       la marca de "ya se mostro" es la misma que en la pestana: sale una sola vez en total). -->
+  <script src="sidepanel-arranque.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 0 1100 500" fill="none">
+<defs>
+ <linearGradient id="sky" x1="450" y1="0" x2="450" y2="500" gradientUnits="userSpaceOnUse"><stop stop-color="#09051a"/><stop offset=".48" stop-color="#35105e"/><stop offset=".74" stop-color="#b524ac"/><stop offset="1" stop-color="#0b0718"/></linearGradient>
+ <radialGradient id="sun" cx="0" cy="0" r="1" gradientTransform="matrix(0 133 -178 0 450 287)" gradientUnits="userSpaceOnUse"><stop stop-color="#ffb0e6"/><stop offset=".32" stop-color="#ff4bcf"/><stop offset="1" stop-color="#ec25ba" stop-opacity="0"/></radialGradient>
+ <linearGradient id="tower" x1="0" y1="245" x2="0" y2="435" gradientUnits="userSpaceOnUse"><stop stop-color="#42196e"/><stop offset="1" stop-color="#0b0718"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff34e7"/><stop offset=".55" stop-color="#b12fff"/><stop offset="1" stop-color="#4edfff"/></linearGradient>
+ <pattern id="windows" width="22" height="26" patternUnits="userSpaceOnUse"><path d="M5 6h4v12H5zm11 0h3v12h-3z" fill="#f665ff" opacity=".6"/></pattern>
+ <pattern id="grid" width="42" height="26" patternUnits="userSpaceOnUse"><path d="M0 0h42M0 0v26" stroke="#c237ff" stroke-opacity=".45"/></pattern>
+ <filter id="neon" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="haze"><feGaussianBlur stdDeviation="23"/></filter>
+</defs>
+<path fill="url(#sky)" d="M-100 0h1100v500H-100z"/>
+<!-- sunset glow and horizon -->
+<ellipse cx="450" cy="286" rx="168" ry="130" fill="url(#sun)"/>
+<circle cx="450" cy="287" r="76" fill="#ff49cb" opacity=".42" filter="url(#haze)"/>
+<path d="M330 285h240M344 299h212M365 315h170M387 331h126" stroke="#ffd9f8" stroke-opacity=".56" stroke-width="2"/>
+<!-- distant city -->
+<path fill="url(#tower)" d="M0 272h34v-42h25v56h21v-90h33v111h20v-62h31v77h24v-121h29v148h23v-82h29v101h27v-145h30v163h24v-110h26v130h27v-77h29v95H0zm900 0h-34v-42h-25v56h-21v-90h-33v111h-20v-62h-31v77h-24v-121h-29v148h-23v-82h-29v101h-27v-145h-30v163h-24v-110h-26v130h-27v-77h-29v95h298z"/>
+<path fill="url(#windows)" d="M0 272h421v143H0zm900 0H479v143h421z"/>
+<!-- Extended neon city wings fill the panel edges without cropping the central character. -->
+<path fill="#13091f" d="M-100 0H0v413h-100zm900 0h100v413H900z"/>
+<path fill="url(#tower)" d="M-100 278h18v-92h17v128h13v-66h18v94h14v-119h18v143h22v-89h18v136h-138zm1100 0h-18v-92h-17v128h-13v-66h-18v94h-14v-119h-18v143h-22v-89h-18v136h138z"/>
+<path fill="url(#windows)" d="M-100 280h138v133h-138zm862 0h138v133H762z"/>
+<path stroke="#ec35eb" stroke-opacity=".8" stroke-width="3" d="M-84 120h67l-40 34 36 27h-63m1084-61h-67l40 34-36 27h63M-91 211v166m1082-166v166"/>
+<path stroke="#53eaff" stroke-opacity=".66" stroke-width="2" d="M-70 104v68m1040-68v68M-76 391h56m940 0h-56"/><!-- palm silhouettes at the sides -->
+<g stroke="#0b0718" stroke-linecap="round" stroke-linejoin="round">
+ <path stroke-width="9" d="m107 418 19-197m30 197 18-175m606 175-19-197m-30 197-18-175"/>
+ <path stroke-width="7" d="m126 224-64-40 62 17-21-63 37 55 28-67-12 74 70-16-65 39m-28-38-3-64m4 32-49-39m49 50 48-48M774 224l64-40-62 17 21-63-37 55-28-67 12 74-70-16 65 39m28-38 3-64m-4 32 49-39m-49 50-48-48"/>
+</g>
+<!-- angular twin V light frames, no decorative stars -->
+<path d="m330 58-215 70 103 132-67 55 191 60-88-91 69-66-116-74 146 17-23-103Zm240 0 215 70-103 132 67 55-191 60 88-91-69-66 116-74-146 17 23-103Z" fill="#17092d" fill-opacity=".7" stroke="#ff32e7" stroke-width="5" filter="url(#neon)"/>
+<path d="m140 141 91 119-44 41 92 31m481-191-91 119 44 41-92 31" stroke="#55eaff" stroke-opacity=".88" stroke-width="3"/>
+<!-- centered original anime-gamer silhouette from behind -->
+<path d="m371 245-19-58 49 25-14-77 52 47 21-105 32 91 53-61-8 82 51-35-29 76 46 20-41 28-17 80-56 57H411l-56-57-17-80-41-28 74-35Z" fill="#080612" stroke="#d52bff" stroke-width="4" filter="url(#neon)"/>
+<!-- hair spikes and cyan rim light -->
+<path d="m407 145-25-42 52 26-9-61 46 51 26-76 14 75 48-39-18 65 42-21-26 50" stroke="#fa36eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#neon)"/>
+<path d="m374 206 28 20m124-1 31-20m-148 89 39 28h48l38-28" stroke="#53eaff" stroke-opacity=".72" stroke-width="3" stroke-linecap="round"/>
+<!-- shoulders and jacket silhouette -->
+<path d="m410 323-83 22-54 74v81h354v-81l-54-74-83-22-40 41-40-41Z" fill="#090713" stroke="#a92fff" stroke-width="4"/>
+<path d="m410 324 40 40 40-40m-40 40v100m-72-71 52 25m112-25-52 25" stroke="#e638ed" stroke-width="3" stroke-opacity=".8"/>
+<!-- small electric arcs framing the hero -->
+<path d="m93 151 67 28-27 18 70 21-35 17 82 26m557-125-67 28 27 18-70 21 35 17-82 26" stroke="url(#edge)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#neon)"/>
+<!-- dark synthwave foreground and perspective floor -->
+<path fill="#090713" d="M-100 413h1100v87H-100z"/><path fill="url(#grid)" d="M-100 413h1100v87H-100z"/>
+<path stroke="#e43cff" stroke-opacity=".58" stroke-width="2" d="M-100 431h1100M-100 455h1100M-100 482h1100M450 413-100 500m550-87 140 87m-140-87 280 87m-280-87 420 87m-420-87L-100 478m550-65-195 87m195-87-5 87m0 0 550 87"/>
+<path d="M-100 0h1100v500H-100z" stroke="#d22cff" stroke-opacity=".35" stroke-width="3"/>
+</svg>

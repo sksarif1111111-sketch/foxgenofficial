@@ -1,0 +1,14 @@
+{
+  "nombre": {
+    "message": "FoxGEN Pro",
+    "description": "Nombre de la extensión"
+  },
+  "descripcion": {
+    "message": "FoxGEN Pro — AI workflow for Lovable. Activate with your FoxGEN licence key.",
+    "description": "Descripción corta de la extensión (máx. 132)"
+  },
+  "action_title": {
+    "message": "FoxGEN Pro",
+    "description": "Título del botón de la barra"
+  }
+}

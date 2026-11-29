@@ -1,0 +1,517 @@
+/* ============================================================================
+   Lov3Dev — menu emergente del icono de la barra (popup.html)
+
+   Tarjeta vertical de ~360 px al estilo de las extensiones de VPN: cabecera (logo animado +
+   nombre con brillo + idioma + menu), bloque central grande con el estado y los datos abajo.
+   El tema es el del cuadro de acceso de Lovable (content.js, bloque `_gfx` del gate): morado
+   oscuro, boton principal en degradado, dorado para "Adquirir licencia".
+   Rendimiento: nada de backdrop-filter; las transiciones y animaciones son SOLO de transform u
+   opacity (capa propia, sin repintar la tarjeta). Con "reducir movimiento" no se anima nada.
+   ============================================================================ */
+
+:root {
+  --pp-fondo: #15122a;
+  --pp-fondo2: #1d1838;
+  --pp-borde: rgba(167, 139, 250, .34);
+  --pp-borde-suave: rgba(255, 255, 255, .10);
+  --pp-texto: #e9e3ff;
+  --pp-suave: rgba(233, 227, 255, .66);
+  --pp-tinta: #c4b5fd;
+  --pp-prim1: #8b5cf6;
+  --pp-prim2: #6d4aff;
+  --pp-oro: #f3cf6e;
+  --pp-verde: #22c55e;
+  --pp-rojo: #f87171;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  width: 360px;
+  min-height: 200px;
+  max-height: 600px;
+  background: var(--pp-fondo);
+  color: var(--pp-texto);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+button { font-family: inherit; }
+[hidden] { display: none !important; }
+
+.pp {
+  position: relative;
+  min-height: 200px;
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(124, 92, 255, .22), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(139, 92, 246, .14), transparent 60%),
+    var(--pp-fondo);
+}
+
+/* ── Cabecera ─────────────────────────────────────────────────────────────── */
+.pp-cab {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 10px 14px;
+  border-bottom: 1px solid var(--pp-borde-suave);
+  background: linear-gradient(180deg, var(--pp-fondo2), rgba(29, 24, 56, .6));
+}
+.pp-logo {
+  width: 26px; height: 26px; border-radius: 7px; object-fit: contain; flex: 0 0 auto;
+  filter: drop-shadow(0 0 6px rgba(139, 92, 246, .45));
+  animation: ppEntra .35s cubic-bezier(.2, .8, .2, 1) both;
+}
+/* El mismo brillo que recorre el nombre en el cuadro de acceso (.ql-gate-nombre / qlNombreBrillo). */
+@keyframes qlNombreBrillo { 0%, 18% { background-position: 120% 0 } 62%, 100% { background-position: -20% 0 } }
+@keyframes ppEntra { from { opacity: 0; transform: translateX(-5px) } to { opacity: 1; transform: none } }
+.pp-nombre {
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .2px;
+  color: #fff;
+  background: linear-gradient(100deg, #ffffff 0%, #ffffff 38%, #c4b5fd 46%, #f5f0ff 50%, #a78bfa 54%, #ffffff 62%, #ffffff 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: ppEntra .45s cubic-bezier(.2, .8, .2, 1) both, qlNombreBrillo 3.6s ease-in-out .5s 3;
+}
+.pp-ver { font-size: 11px; opacity: .5; margin-left: 2px; }
+.pp-icono {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 28px; padding: 0;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, .25);
+  color: var(--pp-tinta);
+  cursor: pointer;
+  transition: transform .18s cubic-bezier(.2, .8, .2, 1);
+}
+.pp-icono::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: rgba(167, 139, 250, .18); opacity: 0; transition: opacity .18s ease; pointer-events: none;
+}
+.pp-icono:hover::before, .pp-icono[aria-expanded="true"]::before { opacity: 1; }
+.pp-icono:active { transform: scale(.95); }
+.pp-icono:focus { outline: none; }
+.pp-icono:focus-visible { outline: 2px solid rgba(196, 181, 253, .8); outline-offset: 2px; }
+.pp-bandera { margin-left: auto; }
+.pp-bandera .ql-flag-svg, .pp-bandera svg { width: 21px; height: 14px; border-radius: 3px; display: block; box-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
+
+/* ── Menu de las tres rayas ───────────────────────────────────────────────── */
+.pp-menu {
+  position: absolute;
+  z-index: 5;
+  top: 48px; right: 10px;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--pp-borde);
+  background: var(--pp-fondo2);
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, .8);
+  transform-origin: top right;
+  animation: ppMenuEntra .14s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes ppMenuEntra { from { opacity: 0; transform: translateY(-4px) scale(.97) } to { opacity: 1; transform: none } }
+.pp-menu-item {
+  position: relative;
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none; border-radius: 8px;
+  background: transparent;
+  color: var(--pp-texto);
+  font-size: 12.5px; font-weight: 600; text-align: left;
+  cursor: pointer;
+}
+.pp-menu-item::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: rgba(124, 92, 255, .16); opacity: 0; transition: opacity .15s ease; pointer-events: none;
+}
+.pp-menu-item:hover::before, .pp-menu-item:focus-visible::before { opacity: 1; }
+.pp-menu-item:focus { outline: none; }
+.pp-menu-item > * { position: relative; }
+.pp-menu-item svg { flex: 0 0 auto; color: var(--pp-tinta); }
+.pp-menu-item .pp-menu-extra { margin-left: auto; font-size: 11px; font-weight: 500; opacity: .6; }
+.pp-menu-item.pp-peligro { color: #fecaca; }
+.pp-menu-item.pp-peligro svg { color: var(--pp-rojo); }
+.pp-menu-sep { height: 1px; margin: 5px 6px; background: var(--pp-borde-suave); }
+
+/* ── Lista de idiomas ─────────────────────────────────────────────────────── */
+.pp-idiomas {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  padding: 12px;
+  background: rgba(10, 8, 22, .96);
+  animation: ppFunde .14s ease both;
+  overflow-y: auto;
+}
+@keyframes ppFunde { from { opacity: 0 } to { opacity: 1 } }
+.pp-idiomas-cab { display: flex; align-items: center; gap: 8px; margin: 2px 2px 10px; }
+.pp-idiomas-t { font-size: 14px; font-weight: 800; color: #fff; }
+.pp-idiomas-x { margin-left: auto; }
+.pp-idiomas-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pp-lang {
+  position: relative;
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .03);
+  color: var(--pp-texto);
+  font-size: 12px; font-weight: 700; text-align: left;
+  cursor: pointer;
+  transition: transform .15s cubic-bezier(.2, .8, .2, 1);
+}
+.pp-lang::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: rgba(124, 92, 255, .16); opacity: 0; transition: opacity .15s ease; pointer-events: none;
+}
+.pp-lang:hover::before { opacity: 1; }
+.pp-lang:active { transform: scale(.97); }
+.pp-lang:focus { outline: none; }
+.pp-lang:focus-visible { outline: 2px solid rgba(196, 181, 253, .8); outline-offset: 1px; }
+.pp-lang > * { position: relative; }
+.pp-lang .ql-flag-svg, .pp-lang svg { width: 21px; height: 14px; border-radius: 3px; flex: 0 0 auto; box-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
+.pp-lang-n { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.pp-lang-n small { font-weight: 500; font-size: 10.5px; opacity: .55; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-lang.pp-actual { border-color: rgba(167, 139, 250, .85); background: rgba(124, 92, 255, .18); }
+
+/* ── Cuerpo ───────────────────────────────────────────────────────────────── */
+.pp-cuerpo { position: relative; z-index: 1; padding: 14px 16px 16px; }
+/* Mientras se lee lo guardado: ya con el alto aproximado del cuadro de acceso (lo normal al abrir
+   el menu es no tener sesion), asi la ventana del menu no crece de golpe al pintar. */
+.pp-cargando { display: flex; align-items: center; justify-content: center; min-height: 353px; }
+.pp-spin {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, .22); border-top-color: #fff;
+  animation: ppGira .7s linear infinite;
+}
+@keyframes ppGira { to { transform: rotate(360deg) } }
+.pp-vista { animation: ppVista .22s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes ppVista { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+
+/* ── Bloque central (el "boton grande" de las VPN) ───────────────────────── */
+.pp-heroe { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pp-aro {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  width: 88px; height: 88px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #2a2250, #150f2e 70%);
+  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, .30), 0 14px 34px -14px rgba(124, 92, 255, .8);
+  isolation: isolate;
+}
+/* Anillo de luz que gira: un pseudo-elemento propio que solo rota (transform). */
+.pp-aro::before {
+  content: "";
+  position: absolute; inset: -4px; z-index: -1;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(139, 92, 246, 0), rgba(139, 92, 246, .95), rgba(196, 181, 253, .9), rgba(109, 74, 255, 0) 70%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: ppGira 3.2s linear infinite;
+  will-change: transform;
+}
+/* Halo que respira: solo opacity + transform. */
+.pp-aro::after {
+  content: "";
+  position: absolute; inset: -14px; z-index: -2;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(124, 92, 255, .38), transparent 68%);
+  animation: ppLate 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+@keyframes ppLate { 0%, 100% { opacity: .55; transform: scale(.94) } 50% { opacity: 1; transform: scale(1.04) } }
+.pp-heroe-logo { width: 44px; height: 44px; border-radius: 12px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(139, 92, 246, .55)); }
+.pp-heroe-ok {
+  position: absolute; right: 6px; bottom: 6px;
+  display: flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--pp-verde);
+  box-shadow: 0 0 0 3px var(--pp-fondo), 0 4px 12px rgba(34, 197, 94, .5);
+  animation: ppPop .35s .15s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes ppPop { from { opacity: 0; transform: scale(.4) } to { opacity: 1; transform: none } }
+.pp-aro-con::before { background: conic-gradient(from 0deg, rgba(34, 197, 94, 0), rgba(139, 92, 246, .95), rgba(34, 197, 94, .9), rgba(109, 74, 255, 0) 70%); }
+
+/* Sin sesion: mas pequeno y apagado (lo importante es el cuadro de acceso de abajo). */
+.pp-heroe-sin { margin-bottom: 12px; }
+.pp-aro-sin { width: 72px; height: 72px; }
+.pp-aro-sin .pp-heroe-logo { width: 40px; height: 40px; }
+.pp-aro-sin::before { animation-duration: 5s; opacity: .7; }
+.pp-aro-sin::after { opacity: .5; animation: none; }
+
+.pp-pastilla {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 11px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11px; font-weight: 700; letter-spacing: .2px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .05);
+  color: var(--pp-suave);
+}
+.pp-punto { width: 7px; height: 7px; border-radius: 50%; background: #8b86a3; }
+
+.pp-listo {
+  margin-top: 10px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11.5px; font-weight: 700;
+  color: #bbf7d0;
+  background: rgba(34, 197, 94, .12);
+  border: 1px solid rgba(34, 197, 94, .4);
+  animation: ppPop .3s cubic-bezier(.2, .8, .2, 1) both;
+}
+.pp-titulo { margin-top: 10px; font-size: 17px; font-weight: 800; color: #fff; letter-spacing: .1px; }
+.pp-titulo.pp-prueba { color: #fde68a; }
+.pp-cuenta { width: 100%; margin-top: 6px; }
+.pp-ca-etq { font-size: 11px; font-weight: 600; opacity: .62; }
+.pp-ca-tiempo {
+  margin-top: 2px;
+  font-size: 27px; font-weight: 900; letter-spacing: .5px;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.pp-ca-tiempo.pp-urgente { color: #fca5a5; }
+.pp-ca-tiempo.pp-perm { font-size: 20px; color: var(--pp-tinta); }
+/* (26-sep) Licencia de pago pendiente de iniciar: la duracion completa, quieta, en lila. */
+.pp-ca-tiempo.pp-pend { color: #d9ccff; }
+.pp-barra { position: relative; height: 6px; margin: 8px 18px 0; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, .08); }
+.pp-barra-rel {
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--pp-prim2), var(--pp-prim1), #c4b5fd);
+  transform-origin: left center;
+  transform: scaleX(1);
+  transition: transform .9s linear;
+}
+.pp-barra-rel.pp-urgente { background: linear-gradient(90deg, #ef4444, #f59e0b); }
+
+/* ── Datos ────────────────────────────────────────────────────────────────── */
+.pp-datos {
+  margin: 12px 0 0;
+  padding: 4px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--pp-borde-suave);
+  background: rgba(0, 0, 0, .22);
+}
+.pp-dato { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; }
+.pp-dato + .pp-dato { border-top: 1px solid rgba(255, 255, 255, .06); }
+.pp-dato dt { margin: 0; font-size: 11.5px; opacity: .6; flex: 0 0 auto; }
+.pp-dato dd { margin: 0; font-size: 12px; font-weight: 700; color: #fff; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.pp-dato dd.pp-mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .5px; font-weight: 600; }
+
+/* ── Botones ──────────────────────────────────────────────────────────────── */
+.pp-acciones { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.pp-fila { display: flex; gap: 8px; }
+.pp-fila > .pp-btn { flex: 1 1 0; min-width: 0; }
+@keyframes qlGateBrillo { from { transform: translateX(-130%) skewX(-20deg) } to { transform: translateX(260%) skewX(-20deg) } }
+.pp-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 11px;
+  font-size: 13px; font-weight: 800; letter-spacing: .2px;
+  cursor: pointer;
+  transition: transform .18s cubic-bezier(.2, .8, .2, 1), opacity .15s ease;
+}
+.pp-btn > * { position: relative; z-index: 1; }
+.pp-btn:hover { transform: translateY(-1px); }
+.pp-btn:active { transform: translateY(0) scale(.98); }
+.pp-btn:focus { outline: none; }
+.pp-btn:focus-visible { outline: 2px solid rgba(196, 181, 253, .8); outline-offset: 2px; }
+.pp-btn[disabled] { opacity: .65; cursor: default; transform: none; }
+.pp-btn::before { content: ""; position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity .18s ease; pointer-events: none; }
+
+/* Principal: el degradado del boton "Activar licencia" del acceso, con el brillo que cruza. */
+.pp-btn-prim {
+  border: none;
+  color: #fff;
+  background: linear-gradient(135deg, var(--pp-prim1), var(--pp-prim2));
+  box-shadow: 0 8px 22px -8px rgba(124, 92, 255, .65), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+.pp-btn-prim::before { background: #fff; }
+.pp-btn-prim:hover::before { opacity: .07; }
+.pp-btn-prim::after {
+  content: ""; position: absolute; top: 0; left: 0; width: 42%; height: 100%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .30), transparent);
+  transform: translateX(-130%) skewX(-20deg);
+}
+.pp-btn-prim:hover::after { animation: qlGateBrillo .8s ease; }
+
+/* Secundario: el "Prueba gratis" del acceso (translucido). */
+.pp-btn-sec {
+  border: 1px solid rgba(167, 139, 250, .32);
+  background: rgba(124, 92, 255, .08);
+  color: #dcd2ff;
+  font-weight: 700;
+}
+.pp-btn-sec::before { background: rgba(124, 92, 255, .14); }
+.pp-btn-sec:hover::before { opacity: 1; }
+
+.pp-btn-wa {
+  height: 38px; font-size: 12px; font-weight: 700;
+  border: 1px solid rgba(37, 211, 102, .45);
+  background: rgba(37, 211, 102, .10);
+  color: #bbf7d0;
+}
+.pp-btn-wa::before { background: rgba(37, 211, 102, .14); }
+.pp-btn-wa:hover::before { opacity: 1; }
+
+.pp-btn-salir {
+  height: 38px; font-size: 12px; font-weight: 700;
+  border: 1px solid rgba(248, 113, 113, .38);
+  background: rgba(248, 113, 113, .06);
+  color: #fecaca;
+}
+.pp-btn-salir::before { background: rgba(248, 113, 113, .16); }
+.pp-btn-salir:hover::before, .pp-btn-salir.pp-confirmar::before { opacity: 1; }
+.pp-btn-salir.pp-confirmar { border-color: rgba(248, 113, 113, .8); color: #fff; }
+
+.pp-nota { margin: -2px 2px 2px; font-size: 10.5px; line-height: 1.35; opacity: .55; text-align: center; }
+
+/* ── El cuadro de acceso (mismos ids que en content.js: #ql-mobile-gate) ──── */
+#ql-mobile-gate { color: #e9e3ff; }
+#ql-mobile-gate .pp-gate-desc { font-size: 11.5px; opacity: .78; margin: 0 0 9px; text-align: center; }
+#ql-license-input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(0, 0, 0, .3);
+  color: #fff;
+  font-size: 14px; letter-spacing: .5px; text-align: center;
+  font-family: inherit;
+  outline: none;
+}
+#ql-license-input::placeholder { color: rgba(255, 255, 255, .38); }
+#ql-license-input:focus { border-color: #a78bfa; }
+/* 1) Activar licencia (igual que #ql-validate-btn en _gfx). */
+#ql-validate-btn {
+  position: relative; overflow: hidden;
+  width: 100%; height: 44px; margin-top: 9px; padding: 0 14px;
+  border: none; border-radius: 11px;
+  background: linear-gradient(135deg, var(--pp-prim1), var(--pp-prim2));
+  color: #fff; font-weight: 800; font-size: 14px; letter-spacing: .2px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 8px 22px -8px rgba(124, 92, 255, .65), inset 0 1px 0 rgba(255, 255, 255, .22);
+  transition: transform .18s cubic-bezier(.2, .8, .2, 1), opacity .15s ease;
+}
+#ql-validate-btn::after {
+  content: ""; position: absolute; top: 0; left: 0; width: 42%; height: 100%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .30), transparent);
+  transform: translateX(-130%) skewX(-20deg);
+}
+#ql-validate-btn:hover { transform: translateY(-1px); }
+#ql-validate-btn:hover::after { animation: qlGateBrillo .8s ease; }
+#ql-validate-btn:active { transform: translateY(0) scale(.98); }
+#ql-validate-btn:disabled { opacity: .75; cursor: wait; transform: none; }
+#ql-validate-btn:focus { outline: none; }
+.ql-btn-spinner {
+  display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff;
+  animation: ppGira .7s linear infinite;
+}
+#ql-license-log { font-size: 11px; margin-top: 7px; min-height: 14px; text-align: center; }
+#ql-license-log.ql-log-error { color: #fca5a5; }
+#ql-license-log.ql-log-success { color: #86efac; }
+/* 2) Adquirir licencia: borde y texto dorado con corona; al pasar el cursor se llena de oro
+      (la capa dorada solo cambia de opacity). */
+#ql-mgate-acquire {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  height: 40px; margin-top: 9px; padding: 0 12px;
+  border-radius: 11px;
+  font-size: 12.5px; font-weight: 700; letter-spacing: .2px;
+  color: var(--pp-oro);
+  border: 1px solid rgba(245, 197, 66, .42);
+  background: linear-gradient(180deg, rgba(245, 197, 66, .10), rgba(245, 197, 66, .03));
+  text-decoration: none;
+  transition: transform .18s cubic-bezier(.2, .8, .2, 1);
+}
+#ql-mgate-acquire::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity .22s ease;
+  background: linear-gradient(100deg, #a8740a, #f5c542 35%, #ffe9a3 50%, #f5c542 65%, #a8740a);
+}
+#ql-mgate-acquire > * { position: relative; z-index: 1; }
+#ql-mgate-acquire:hover { color: #2b1d00; border-color: transparent; transform: translateY(-1px); }
+#ql-mgate-acquire:hover::before { opacity: 1; }
+#ql-mgate-acquire:active { transform: translateY(0) scale(.98); }
+#ql-mgate-acquire svg { width: 15px; height: 15px; flex: 0 0 auto; }
+/* 3) Prueba gratis: secundario translucido con reloj. */
+#ql-mobile-gate #qlc-a-correo {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  width: 100%; height: 38px; margin-top: 10px; padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(167, 139, 250, .32);
+  background: rgba(124, 92, 255, .08);
+  color: #dcd2ff; text-decoration: none; font-size: 12.5px; font-weight: 700;
+  transition: transform .18s cubic-bezier(.2, .8, .2, 1);
+}
+#ql-mobile-gate #qlc-a-correo::before {
+  content: ""; position: absolute; inset: 0; background: rgba(124, 92, 255, .14); opacity: 0; transition: opacity .2s ease; pointer-events: none;
+}
+#ql-mobile-gate #qlc-a-correo > * { position: relative; }
+#ql-mobile-gate #qlc-a-correo:hover { color: #fff; transform: translateY(-1px); }
+#ql-mobile-gate #qlc-a-correo:hover::before { opacity: 1; }
+#ql-mobile-gate #qlc-a-correo:active { transform: translateY(0) scale(.98); }
+#ql-mobile-gate #qlc-a-correo svg { width: 14px; height: 14px; }
+/* 4) ¿Ya tienes cuenta?: texto limpio con subrayado que crece desde el centro (transform). */
+#ql-mobile-gate #qlc-a-cuenta {
+  position: relative; text-decoration: none; color: #b9aaf7; font-size: 12px; font-weight: 600; padding: 5px 3px;
+}
+#ql-mobile-gate #qlc-a-cuenta::after {
+  content: ""; position: absolute; left: 3px; right: 3px; bottom: 2px; height: 1px; background: currentColor;
+  transform: scaleX(0); transition: transform .22s ease;
+}
+#ql-mobile-gate #qlc-a-cuenta:hover { color: #fff; }
+#ql-mobile-gate #qlc-a-cuenta:hover::after { transform: scaleX(1); }
+#ql-validate-btn:focus-visible, #ql-mgate-acquire:focus-visible, #ql-mobile-gate #qlc-a-correo:focus-visible, #ql-mobile-gate #qlc-a-cuenta:focus-visible {
+  outline: 2px solid rgba(196, 181, 253, .8); outline-offset: 2px;
+}
+/* El boton principal de la cuenta (cuenta.js .qlc-btn) con los colores del menu. */
+#pp .qlc-btn { background: linear-gradient(135deg, var(--pp-prim1), var(--pp-prim2)); }
+#pp .qlc { text-align: left; }
+#pp .qlc-t { text-align: center; }
+#pp .qlc-d { text-align: center; }
+#pp .qlc-badge { display: flex; width: max-content; margin: 0 auto 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-logo, .pp-nombre, .pp-vista, .pp-menu, .pp-idiomas, .pp-aro::before, .pp-aro::after,
+  .pp-heroe-ok, .pp-listo, .pp-spin, .ql-btn-spinner { animation: none !important; }
+  .pp-btn, .pp-icono, .pp-lang, #ql-validate-btn, #ql-mgate-acquire, #ql-mobile-gate #qlc-a-correo,
+  .pp-barra-rel, #ql-mobile-gate #qlc-a-cuenta::after { transition: none !important; }
+  .pp-btn-prim:hover::after, #ql-validate-btn:hover::after { animation: none !important; }
+}
+
+/* ── Logo grande = animacion completa de Higgsfield (26-sep) ─────────────────
+   La animacion ya trae su brillo y su aro de particulas: el aro de CSS se apaga y el circulo
+   queda transparente para no dibujar dos anillos. Solo se conserva la palomita verde. */
+.pp-aro { width: 112px; height: 112px; margin: -8px 0 -6px; background: none; box-shadow: none; }
+.pp-aro::before, .pp-aro::after { content: none; }
+.pp-aro-sin { width: 100px; height: 100px; margin: -8px 0 -4px; }
+.pp-heroe-logo, .pp-aro-sin .pp-heroe-logo { width: 100%; height: 100%; border-radius: 0; filter: none; }
+.pp-heroe-quieto, .pp-aro-sin .pp-heroe-quieto { width: 56%; height: 56%; border-radius: 16px; }
+.pp-aro-con .pp-heroe-ok { right: 20px; bottom: 20px; }
+.pp-heroe-sin { margin-bottom: 6px; }
+
+/* (26-sep) Las X de cerrar se ponen en ROJO al pasar el cursor, como en toda la extension. */
+.pp-idiomas-x:hover { background: rgba(239, 68, 68, .92) !important; border-color: rgba(248, 113, 113, .9) !important; color: #fff !important; }
+.pp-idiomas-x:hover::before { opacity: 0 !important; }

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FoxGEN Pro</title>
+  <!-- (26-sep) Vista previa de un adjunto del panel lateral cuando la pestana activa NO es
+       lovable.dev (ahi la dibuja la propia pagina). Ventana emergente de la extension, grande y
+       centrada; se cierra al dar clic fuera (pierde el foco), con la X o con Escape. -->
+  <link rel="stylesheet" href="vista.css">
+</head>
+<body>
+  <div class="vp-caja">
+    <div class="vp-cab">
+      <span class="vp-ico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+      <div class="vp-tit"><div id="vp-nom" class="vp-nom"></div><div id="vp-peso" class="vp-peso"></div></div>
+      <button id="vp-cerrar" class="vp-cerrar" type="button" data-lov3dev-label="common.close" data-lov3dev-title="common.close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="vp-cuerpo" class="vp-cuerpo"></div>
+  </div>
+  <script src="lov3dev-i18n.js"></script>
+  <script src="vista.js"></script>
+</body>
+</html>

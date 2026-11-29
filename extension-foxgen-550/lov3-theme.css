@@ -1,0 +1,153 @@
+/* FoxGEN Pro Reborn visual layer: frontend only. */
+html.lov3-panel {
+  --fondo:#090511; --fondo-cab:#10091c; --texto:#f8f4ff; --fuerte:#fff;
+  --flojo:#c3b4da; --apagado:#9784b6; --tinta:#d58cff; --marca:#8b2dff;
+  --borde:rgba(197,87,255,.28); --caja-fondo:#130d22; --caja-borde:rgba(158,66,255,.5);
+  --menu-fondo:#160d28; --menu-borde:rgba(213,89,255,.48); --menu-hover:rgba(196,72,255,.18);
+  --burbuja:rgba(110,47,158,.32); --burbuja-borde:rgba(208,94,255,.48);
+  --burbuja-texto:#fff; --enlace:#83dfff; --ok:#55f2b1; color-scheme:dark;
+  background:#090511;
+}
+html.lov3-panel body { background:radial-gradient(ellipse at 52% -20%,#32104d 0,transparent 58%),#090511; }
+html.lov3-panel .cab {
+  background:radial-gradient(ellipse at 8% 0,#3d155b 0,transparent 56%),radial-gradient(ellipse at 96% 5%,#25105c 0,transparent 58%),linear-gradient(145deg,#160a24,#090512 72%);
+  border-bottom-color:#a232ff;
+  box-shadow:0 8px 32px #a52dff22, inset 0 1px #fa8fff33;
+}
+html.lov3-panel .cab::before { background-image:radial-gradient(circle,#f1a4ff55 1px,transparent 1.6px);background-size:14px 14px; }
+html.lov3-panel .cab::after { background-image:linear-gradient(90deg,transparent,#ff39db 20%,#8d39ff 48%,#53ddff 74%,transparent); }
+html.lov3-panel .cab-logo { width:48px;height:20px;object-fit:cover;object-position:center 50%;border-radius:3px;filter:drop-shadow(0 0 8px #f000ffcc);animation:lov3-logo-pulse 2.8s ease-in-out infinite; }
+html.lov3-panel .lov3dev-orbit { border-color:#d347ff99;background:radial-gradient(ellipse at 35% 20%,#671698,#231039 60%,#100819);box-shadow:inset 0 0 14px #c63fff38,0 0 20px #a31aff44; }
+html.lov3-panel .lov3dev-orbit::before { border-color:#68eaffcc;box-shadow:0 0 12px #35cfff99; }
+html.lov3-panel .lov3dev-orbit::after { border-color:#ff63e8cc;box-shadow:0 0 14px #f329d799; }
+html.lov3-panel .cab-plan { background:linear-gradient(100deg,#fff 0%,#e9c9ff 42%,#fb75ff 72%,#a6f3ff);background-clip:text; }
+html.lov3-panel .lov3dev-edition { color:#f5d3ff;border-color:#c64bff;background:linear-gradient(120deg,#45146b,#1a1133);box-shadow:0 0 10px #bb33ff55; }
+html.lov3-panel .btn-enviar:not(.parar),html.lov3-panel .btn-prin { color:#fff;background:linear-gradient(115deg,#7335ff,#d02cff 56%,#ff54c9);box-shadow:0 0 22px #cc38ff66,0 7px 18px #05020a; }
+html.lov3-panel button:not(:disabled) { transition:transform .18s ease,filter .18s ease,box-shadow .18s ease; }
+html.lov3-panel button:not(:disabled):hover { transform:translateY(-1px);filter:brightness(1.13); }
+html.lov3-panel .chat-msg,html.lov3-panel .chat-item,html.lov3-panel .respuesta,html.lov3-panel .mensaje {
+  animation:lov3-rise-in .32s cubic-bezier(.2,.75,.25,1) both;
+}
+html.lov3-panel .chat-msg.usuario,html.lov3-panel .burbuja-usuario { box-shadow:0 0 18px #a32cff20,inset 0 1px #f0caff22; }
+html.lov3-panel .aviso,html.lov3-panel .card { border-color:#a632ff55; }
+html.lov3-panel .lov3dev-license-card { background:radial-gradient(ellipse at 50% 0,#36104f,#120b20 54%);border-color:#a634ff;box-shadow:0 0 32px #a01cff33; }
+html.lov3-panel .ulx-ident img { width:42px;height:16px;object-fit:cover;object-position:center 50%;filter:drop-shadow(0 0 7px #f000ffcc); }
+html.lov3-panel .ulx-ident strong { color:#f7ddff; }
+@keyframes lov3-logo-pulse { 0%,100%{filter:drop-shadow(0 0 5px #f000ff99);transform:scale(1)}50%{filter:drop-shadow(0 0 13px #f000ffff);transform:scale(1.035)} }
+@keyframes lov3-rise-in { from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)} }
+@media(prefers-reduced-motion:reduce){html.lov3-panel *,html.lov3-panel *::before,html.lov3-panel *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* FoxGEN skin for the embedded Lovable chat (same transport and controls). */
+html[data-ql-mode] #ql-native-status,html[data-ql-mode] #ql-native-menu-pop{background:linear-gradient(135deg,#190b27,#25113d)!important;border-color:#b53cff!important;box-shadow:0 0 18px #a723ff35!important}
+html[data-ql-mode] #ql-ed-zona .ql-ed-bubble-user{background:linear-gradient(135deg,#28113c,#3a1550)!important;border-color:#cb48ff!important;box-shadow:0 0 16px #b725ff27!important}
+html[data-ql-mode] #chatinput-send-message-button.ql-native-send-active:not(:disabled){background:linear-gradient(130deg,#8a2cff,#db28e8 60%,#ff4bce)!important;color:#fff!important;box-shadow:0 0 18px #c22fff77!important}
+html[data-ql-mode] .lov3dev-license-card{background:radial-gradient(ellipse at 50% 0,#42145c 0,#160b26 58%,#0e0817 100%) padding-box,linear-gradient(135deg,#ee42ff,#7b35ff 55%,#43dfff) border-box!important;box-shadow:0 0 28px #b22cff55!important}
+html[data-ql-mode] .lov3dev-license-card .ulx-ident img{width:42px!important;height:16px!important;object-fit:cover!important;object-position:center 50%!important}
+html[data-ql-mode] .lov3dev-license-card .ulx-core img{object-fit:cover!important;object-position:center 50%!important}
+html[data-ql-mode] .lov3dev-license-card .ulx-ident > span{color:#ffd7ff!important;border-color:#c73eff!important;background:#2a103c!important}
+/* Layout inspired by the supplied FoxGEN Reborn reference. */
+.lov3-showcase{display:none;flex:0 0 auto;padding:8px 12px 5px;background:linear-gradient(180deg,#0b0613,#0b0613 74%,transparent);}
+#vista:has(#chat:not([hidden])) .lov3-showcase{display:block;animation:lov3-rise-in .45s ease both;}
+.lov3-art{position:relative;height:clamp(160px,34vh,230px);margin-top:7px;overflow:hidden;border:1px solid #8d30da;border-radius:9px;background:#0b0613;box-shadow:0 0 21px #8c20ff42,inset 0 0 20px #aa2dff18;isolation:isolate;}
+.lov3-art-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1;animation:lov3-art-drift 16s ease-in-out infinite alternate;}
+.lov3-art::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#09051208 42%,#09051279);}
+.lov3-art-wordmark{position:absolute;z-index:1;left:13%;right:13%;bottom:3%;height:35%;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 7px #f000ff) drop-shadow(0 0 18px #9f22ff);animation:lov3-logo-float 4.6s ease-in-out infinite;}
+.lov3-art-wordmark img{width:100%;height:100%;object-fit:cover;object-position:center 50%;}
+.lov3-art-wordmark span{position:absolute;right:1%;bottom:-5%;color:#ff56e9;font:italic 900 clamp(12px,3.3vh,25px)/1.05 system-ui,sans-serif;letter-spacing:-.06em;text-shadow:0 0 7px #fa2cff,0 0 16px #981cff;transform:skewX(-12deg) rotate(-5deg);}
+.lov3-art-scan{position:absolute;z-index:2;left:0;right:0;top:-25%;height:20%;pointer-events:none;background:linear-gradient(180deg,transparent,#d45bff28,#8bf4ff14,transparent);animation:lov3-scan 6.5s linear infinite;}
+#chat:empty{position:relative;}#chat:empty::before{content:"Pronto para começar";display:block;margin:auto;padding-top:clamp(42px,12vh,110px);text-align:center;color:#c795f5;font-size:13px;font-weight:750;letter-spacing:.015em;text-shadow:0 0 14px #b447ff3f;}
+#chat:empty::after{content:"Configure seu projeto e envie uma mensagem";display:block;margin:8px 0;text-align:center;color:#8e7ba9;font-size:11px;}
+@keyframes lov3-track-flow{0%{transform:translateX(0)}100%{transform:translateX(420%)}}
+@keyframes lov3-card-sheen{0%,45%{background-position:120% 0}80%,100%{background-position:-40% 0}}
+@keyframes lov3-art-drift{from{transform:scale(1)}to{transform:scale(1.075) translateY(-2px)}}
+@keyframes lov3-logo-float{0%,100%{transform:translateY(0);filter:drop-shadow(0 0 6px #f000ff) drop-shadow(0 0 13px #9f22ff)}50%{transform:translateY(-3px);filter:drop-shadow(0 0 10px #f000ff) drop-shadow(0 0 21px #9f22ff)}}
+@keyframes lov3-scan{0%{transform:translateY(0)}100%{transform:translateY(700%)}}
+@media(max-height:620px){.lov3-art{height:148px}.lov3-showcase{padding-top:5px}}
+@media(max-height:500px){.lov3-art{height:120px}}
+@media(prefers-reduced-motion:reduce){.lov3-art-bg,.lov3-art-logo,.lov3-art-scan{animation:none!important}}
+html[data-ql-mode] #ql-native-badge img{height:13px!important;object-fit:cover!important;object-position:center 50%!important}
+
+/* FoxGEN layout rebuild: artwork replaces the in-panel header and stays uncropped. */
+html.lov3-panel .cab{display:none!important}
+html.lov3-panel .lov3-showcase{display:block!important;flex:0 0 auto;width:100%;margin:0;padding:0;overflow:hidden;background:#090511;line-height:0;animation:lov3-rise-in .42s ease both}
+html.lov3-panel .lov3-art{position:relative;width:100%;height:auto;aspect-ratio:1.8/1;margin:0;overflow:hidden;border:0;border-bottom:1px solid #a232ff;border-radius:0;background:#090511;box-shadow:0 7px 25px #8c20ff35;isolation:isolate}
+html.lov3-panel .lov3-art-bg{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center;opacity:1;animation:lov3-art-drift 16s ease-in-out infinite alternate}
+html.lov3-panel .lov3-art::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#09051200 52%,#0905123b)}
+html.lov3-panel .lov3-art-wordmark{left:12%;right:12%;bottom:2%;height:34%}
+html.lov3-panel .lov3-art-wordmark img{width:100%;height:100%;object-fit:contain;object-position:center}
+@media(max-height:620px){html.lov3-panel .lov3-art{height:auto;aspect-ratio:1.8/1}}
+/* FoxGEN compact hero + restore project/connection strip beneath the artwork. */
+html.lov3-panel .cab{display:flex!important;flex:0 0 auto;min-height:36px;gap:8px;padding:5px 12px;background:linear-gradient(90deg,#10091c,#0c0714);border-bottom:1px solid #7025a5;box-shadow:inset 0 1px #fa8fff14}
+html.lov3-panel .cab::before,html.lov3-panel .cab::after{display:none}
+html.lov3-panel .lov3dev-orbit,html.lov3-panel .cab-marca{display:none!important}
+html.lov3-panel .cab-txt{min-width:0;flex:1}
+html.lov3-panel .cab-proy{min-height:24px;margin:0}
+html.lov3-panel .proy-nombre,html.lov3-panel .proy-btn{font-size:11px;color:#d4c3e8}
+html.lov3-panel .cab-tiempo{min-height:20px;padding:2px 7px;border-radius:999px;border:1px solid #8d34c866;background:#171022}
+html.lov3-panel .lov3-showcase{display:block!important;flex:0 0 auto;width:100%;margin:0;padding:0;overflow:hidden;background:#090511;line-height:0;animation:lov3-rise-in .35s ease both}
+html.lov3-panel .lov3-art{position:relative;width:100%;height:auto;aspect-ratio:2.25/1;margin:0;overflow:hidden;border:0;border-bottom:1px solid #a232ff;border-radius:0;background:#090511;box-shadow:0 5px 20px #8c20ff30;isolation:isolate}
+html.lov3-panel .lov3-art-bg{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center;opacity:1;animation:lov3-art-drift 16s ease-in-out infinite alternate}
+html.lov3-panel .lov3-art::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#09051200 52%,#09051220)}
+html.lov3-panel .lov3-art-wordmark{left:15%;right:15%;bottom:1%;height:31%}
+html.lov3-panel .lov3-art-wordmark img{width:100%;height:100%;object-fit:contain;object-position:center}
+@media(max-height:620px){html.lov3-panel .lov3-art{height:auto;aspect-ratio:2.25/1}}
+/* Reworked FoxGEN panel composition: tighter artwork, labeled project selector, cohesive backdrop. */
+html.lov3-panel body{background:radial-gradient(ellipse at 50% -12%,#35104e 0,transparent 48%),radial-gradient(ellipse at 0 60%,#180d29 0,transparent 52%),#090511}
+html.lov3-panel .lov3-showcase{background:linear-gradient(180deg,#090511,#12091c);box-shadow:0 8px 24px #05020a55}
+html.lov3-panel .lov3-art{aspect-ratio:2.2/1;background:radial-gradient(ellipse at 50% 45%,#30104a,#090511 76%);border-bottom:1px solid #b12aff;box-shadow:inset 0 -14px 26px #08041077,0 5px 18px #9f21ff25}
+html.lov3-panel .lov3-art-bg{object-fit:contain;filter:saturate(1.12) contrast(1.04)}
+html.lov3-panel .lov3-art-wordmark{left:12%;right:12%;bottom:1%;height:32%}
+html.lov3-panel .cab{min-height:48px;gap:10px;padding:6px 13px;background:linear-gradient(100deg,#10091b,#0b0713 72%);border-bottom:1px solid #7732a7;box-shadow:inset 0 1px #f8caff0c}
+html.lov3-panel .cab-txt{display:flex;flex-direction:column;justify-content:center;gap:1px}
+html.lov3-panel .cab-proy-label{display:block;color:#9c82b7;font-size:8px;font-weight:800;line-height:1.1;letter-spacing:.14em;text-transform:uppercase}
+html.lov3-panel .cab-proy{gap:7px;min-height:19px;margin:0}
+html.lov3-panel .cab-proy::before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:2px;background:linear-gradient(135deg,#fb43ff,#8c45ff);box-shadow:0 0 9px #d03cffaa;transform:rotate(45deg)}
+html.lov3-panel .proy-nombre{color:#f2eaff;font-size:12px;font-weight:650;line-height:1.25}
+html.lov3-panel .proy-menu{margin:0}
+html.lov3-panel .proy-btn{min-height:24px;padding:2px 7px;border-color:#8b3ab766;border-radius:7px;background:#1a1025;color:#f2eaff;font-size:11.5px;font-weight:650}
+html.lov3-panel .cab-tiempo{min-height:24px;min-width:24px;justify-content:center;margin:0;padding:4px 8px;border-color:#7741a966;background:#160d22;color:#d8c6ed}
+html.lov3-panel .cab-tiempo.si{border-color:#38dba766;background:#0e2a24;color:#b5ffe0}
+html.lov3-panel main{background:radial-gradient(ellipse at 50% 0,#160b23 0,transparent 42%)}
+html.lov3-panel .chat{background:radial-gradient(ellipse at 50% 8%,#150b20 0,transparent 52%);scrollbar-color:#7135a277 transparent}
+html.lov3-panel #chat:empty::before{padding-top:clamp(62px,16vh,150px);font-size:14px;letter-spacing:.04em;text-shadow:0 0 18px #b447ff55}
+html.lov3-panel #chat:empty::after{max-width:230px;margin:8px auto 0;line-height:1.55;color:#9a86af}
+@media(max-height:620px){html.lov3-panel .lov3-art{height:auto;aspect-ratio:2.2/1}}
+
+/* Neon motion pass: layered 3D depth in the banner and ambient motion in the chat area. */
+html.lov3-panel .lov3-art{perspective:900px;transform-style:preserve-3d}
+html.lov3-panel .lov3-art-bg{transform-origin:center;animation:lov3-scene-float 12s ease-in-out infinite alternate,lov3-scene-hue 8s ease-in-out infinite alternate}
+html.lov3-panel .lov3-art::after{background:linear-gradient(180deg,#09051200 38%,#09051222 100%),linear-gradient(115deg,transparent 25%,#fb43ff18 49%,transparent 62%);background-size:auto,220% 100%;animation:lov3-neon-sweep 7s ease-in-out infinite}
+html.lov3-panel .lov3-art-wordmark{transform:translateZ(28px);filter:drop-shadow(0 0 8px #f000ff) drop-shadow(0 0 20px #9f22ff) drop-shadow(0 9px 4px #05010a99);animation:lov3-logo-float 3.8s ease-in-out infinite,lov3-mark-glow 2.8s ease-in-out infinite}
+html.lov3-panel .lov3-art-wordmark img{animation:lov3-mark-tilt 5.5s ease-in-out infinite}
+html.lov3-panel .lov3-art-wordmark span{animation:lov3-reborn-flicker 3.2s ease-in-out infinite}
+html.lov3-panel main#vista{position:relative;isolation:isolate;overflow:hidden;background-color:#0a0612}
+html.lov3-panel main#vista::before{content:"";position:absolute;z-index:0;inset:-35% -20%;pointer-events:none;opacity:.42;background:radial-gradient(ellipse at 50% 20%,#8124d72b,transparent 48%),repeating-linear-gradient(0deg,transparent 0 35px,#b22bff12 36px 37px),repeating-linear-gradient(90deg,transparent 0 35px,#8d38ff0d 36px 37px);transform:perspective(500px) rotateX(54deg) scale(1.5);transform-origin:50% 0;mask-image:linear-gradient(180deg,#000,transparent 76%);animation:lov3-grid-drift 18s linear infinite}
+html.lov3-panel main#vista::after{content:"";position:absolute;z-index:0;left:50%;top:30%;width:220px;height:220px;pointer-events:none;border:1px solid #d63cff2c;border-radius:50%;box-shadow:inset 0 0 28px #9a2cff16,0 0 45px #a832ff18;transform:translate(-50%,-50%) rotateX(66deg);animation:lov3-orbit-pulse 7s ease-in-out infinite}
+html.lov3-panel #vista>*{position:relative;z-index:1}
+@keyframes lov3-scene-float{0%{transform:translate3d(-.5%,0,-8px) scale(1.06) rotateY(-1deg)}100%{transform:translate3d(.5%,-1.2%,-8px) scale(1.1) rotateY(1deg)}}
+@keyframes lov3-scene-hue{0%,100%{filter:saturate(1.12) contrast(1.04)}50%{filter:saturate(1.38) contrast(1.08) brightness(1.08)}}
+@keyframes lov3-neon-sweep{0%,20%{background-position:0 0,180% 0}75%,100%{background-position:0 0,-120% 0}}
+@keyframes lov3-mark-tilt{0%,100%{transform:translateZ(10px) rotateY(-1.5deg) scale(1)}50%{transform:translateZ(24px) rotateY(1.5deg) scale(1.035)}}
+@keyframes lov3-mark-glow{0%,100%{filter:drop-shadow(0 0 8px #e500ff) drop-shadow(0 0 18px #8c21ff)}50%{filter:drop-shadow(0 0 15px #ff4bfa) drop-shadow(0 0 30px #a321ff)}}
+@keyframes lov3-reborn-flicker{0%,100%{opacity:1;text-shadow:0 0 7px #fa2cff,0 0 16px #981cff}48%{opacity:.85;text-shadow:0 0 12px #fff,0 0 24px #ff31ed}52%{opacity:1}}
+@keyframes lov3-grid-drift{0%{background-position:0 0,0 0,0 0}100%{background-position:0 0,0 74px,74px 0}}
+@keyframes lov3-orbit-pulse{0%,100%{opacity:.35;scale:.92}50%{opacity:.8;scale:1.08}}
+@media(prefers-reduced-motion:reduce){html.lov3-panel .lov3-art-bg,html.lov3-panel .lov3-art::after,html.lov3-panel .lov3-art-wordmark,html.lov3-panel .lov3-art-wordmark img,html.lov3-panel .lov3-art-wordmark span,html.lov3-panel main#vista::before,html.lov3-panel main#vista::after{animation:none!important;transform:none!important}}
+html.lov3-panel .lov3-art-wordmark{left:7%;right:7%;bottom:8%;height:44%;}
+html.lov3-panel .lov3-art-wordmark img{object-fit:contain;}
+html.lov3-panel .lov3-art-wordmark span{right:7%;bottom:-2%;font-size:clamp(14px,4vh,30px);}
+
+/* Full-bleed FoxGEN banner and larger wordmark. */
+html.lov3-panel .lov3-showcase{width:calc(100% + 16px);margin:0 -8px;padding:0;overflow:hidden}
+html.lov3-panel .lov3-art{width:100%;aspect-ratio:2.2/1}
+html.lov3-panel .lov3-art-bg{object-fit:cover;object-position:center}
+html.lov3-panel .lov3-art-wordmark{left:9%;right:9%;bottom:4%;height:62%}
+html.lov3-panel .lov3-art-wordmark img{width:100%;height:100%;object-fit:contain;object-position:center}
+html.lov3-panel .lov3-art-wordmark span{right:6%;bottom:-1%;font-size:clamp(16px,4.6vh,34px)}
+@media(max-height:620px){html.lov3-panel .lov3-art{height:auto;aspect-ratio:2.2/1}}
+
+/* Fix login card proportions & core icon display */
+.lov3dev-license-card .ulx-ident img.ulx-wordmark-img { width:56px!important; height:18px!important; object-fit:contain!important; filter:drop-shadow(0 0 8px #f000ffcc)!important; }
+.lov3dev-license-card .ulx-core img.ulx-core-img { width:46px!important; height:46px!important; object-fit:contain!important; border-radius:10px!important; }
+.lov3dev-license-card .ulx-primary { color:#fff!important; background:linear-gradient(115deg,#7335ff,#d02cff 56%,#ff54c9)!important; box-shadow:0 0 22px #cc38ff66,0 7px 18px #05020a!important; }
+#ql-native-wa { display:none!important; }

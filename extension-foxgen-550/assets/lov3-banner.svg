@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" fill="none">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="960" y2="360" gradientUnits="userSpaceOnUse"><stop stop-color="#090516"/><stop offset=".5" stop-color="#180725"/><stop offset="1" stop-color="#080514"/></linearGradient>
+ <radialGradient id="sun" cx="0" cy="0" r="1" gradientTransform="matrix(0 132 -170 0 480 238)" gradientUnits="userSpaceOnUse"><stop stop-color="#ff42df" stop-opacity=".95"/><stop offset=".45" stop-color="#8d27ff" stop-opacity=".55"/><stop offset="1" stop-color="#8d27ff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff45ed"/><stop offset="1" stop-color="#39cfff"/></linearGradient>
+ <pattern id="grid" width="34" height="22" patternUnits="userSpaceOnUse"><path d="M0 0H34M0 0V22" stroke="#c438ff" stroke-opacity=".24"/></pattern>
+ <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<path fill="url(#bg)" d="M0 0h960v360H0z"/><circle cx="480" cy="229" r="205" fill="url(#sun)"/>
+<path fill="#10091e" d="M0 190h38v-48h24v64h22v-91h30v105h17v-57h31v80h25v-121h25v145h31v-81h24v95h26v-52h29v80h34v-64h28v75h30v-113h22v127h35v-94h31v99h27v-156h26v136h23v-89h31v111h25v-148h24v169h29v-112h28v126h29v-88h28v100h24V190h27v170H0z"/>
+<path fill="url(#grid)" d="M0 205h960v155H0z" opacity=".9"/>
+<path stroke="url(#beam)" stroke-width="2" opacity=".8" d="M0 210h960M130 360l350-155 350 155M290 360l190-155 190 155M0 260h960M0 310h960"/>
+<path d="M0 30 32 15l-7 35 39-21-25 48 45-15-31 45 42 4-43 32" stroke="#d82dff" stroke-width="4" opacity=".68" filter="url(#glow)"/>
+<path d="M960 30 928 15l7 35-39-21 25 48-45-15 31 45-42 4 43 32" stroke="#bd32ff" stroke-width="4" opacity=".68" filter="url(#glow)"/>
+<!-- Original stylized cyber hero silhouette -->
+<path d="M393 115 370 82l46 16-12-47 52 32 6-54 35 48 42-35-8 51 51-18-28 48 39 13-42 23-18 67H410l-17-72-35-26 35-13Z" fill="#090512" stroke="#d633ff" stroke-width="3" filter="url(#glow)"/>
+<path d="m431 141 31 6 17 22-16 23-44-9-19-21 31-21Zm82 4 32-10 34 20-18 28-45 5-18-21 15-22Z" fill="#11091c" stroke="#57dfff" stroke-opacity=".72" stroke-width="2"/>
+<path d="m469 190-48 19 25 19-42 30 42-8 38-26-15-34Zm34 1 44 18-21 20 44 29-42-7-40-26 15-34Z" fill="#07040f" stroke="#c72cff" stroke-width="3" filter="url(#glow)"/>
+<path d="m213 42 26 35-16 11 38 28-48-14 15 31-43-36 9-20-21-24 40 14Zm535 0-26 35 16 11-38 28 48-14-15 31 43-36-9-20 21-24-40 14Z" fill="#0b0612" stroke="#ed3eff" stroke-width="3" filter="url(#glow)"/>
+<path d="m310 65 54 33-28 26 49 24-69-4-17-28 11-51Zm340 0-54 33 28 26-49 24 69-4 17-28-11-51Z" stroke="#42dfff" stroke-width="3" opacity=".8" filter="url(#glow)"/>
+<path d="M54 343 480 218l426 125" stroke="#ff42e3" stroke-width="2" opacity=".55"/>
+</svg>

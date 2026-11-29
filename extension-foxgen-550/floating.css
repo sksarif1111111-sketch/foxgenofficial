@@ -1,0 +1,3213 @@
+/* Lov3Dev.net – Premium UI v2.0 */
+/* Fuente: Inter si esta instalada en el sistema; si no, la del sistema (sin fuentes remotas). */
+
+/* ===== CSS VARIABLES ===== */
+:root {
+  --ql-bg: #0e0c18;
+  --ql-bg-elevated: #15122a;
+  --ql-bg-surface: #1c1833;
+  --ql-bg-hover: #24204a;
+  --ql-border: rgba(139,92,246,0.18);
+  --ql-border-hover: rgba(167,139,250,0.34);
+  --ql-text-primary: #f4f4f5;
+  --ql-text-secondary: #a1a1aa;
+  --ql-text-muted: #71717a;
+  --ql-accent: #8b5cf6;
+  --ql-accent-hover: #a78bfa;
+  --ql-accent-glow: rgba(139,92,246,0.32);
+  --ql-accent-subtle: rgba(139,92,246,0.10);
+  --ql-success: #34d399;
+  --ql-success-bg: rgba(52,211,153,0.08);
+  --ql-warning: #fbbf24;
+  --ql-warning-bg: rgba(251,191,36,0.08);
+  --ql-danger: #f87171;
+  --ql-danger-bg: rgba(248,113,113,0.08);
+  --ql-radius: 16px;
+  --ql-radius-sm: 10px;
+  --ql-radius-xs: 8px;
+  --ql-shadow: 0 24px 80px -12px rgba(0,0,0,0.65), 0 0 0 1px var(--ql-border);
+  --ql-shadow-hover: 0 32px 100px -12px rgba(0,0,0,0.75), 0 0 0 1px var(--ql-border-hover);
+  --ql-transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --ql-glass: rgba(14,12,24,0.88);
+}
+
+/* ===== MAIN CONTAINER ===== */
+#ql-floating {
+  position: fixed;
+  width: 400px;      /* default — overridden by JS with saved value */
+  min-width: 384px;
+  max-width: 680px;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 999999999;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  border-radius: var(--ql-radius);
+  overflow: visible; /* allow resize handles to protrude outside border */
+  background: var(--ql-bg);
+  border: 1px solid var(--ql-border);
+  box-shadow: var(--ql-shadow);
+  transition: box-shadow var(--ql-transition);
+  display: flex;
+  flex-direction: column;
+  min-height: 200px;
+}
+/* Clip inner content without clipping the outside resize handles.
+   Exclude #ql-header so its absolutely-positioned dropdown isn't clipped. */
+#ql-floating > *:not(.ql-rh):not(#ql-header) {
+  min-width: 0;
+  overflow: hidden;
+}
+#ql-header {
+  overflow: visible;
+}
+#ql-body {
+  overflow: hidden auto !important;
+  overflow-x: hidden !important;
+}
+/* No scroll when license gate is active */
+#ql-body:has(.ql-license-gate) {
+  overflow: hidden !important;
+}
+
+/* ===== THEMED SCROLLBAR (violet/pink) ===== */
+#ql-floating *::-webkit-scrollbar { width: 8px; height: 8px; }
+#ql-floating *::-webkit-scrollbar-track { background: transparent; margin: 4px 0; }
+#ql-floating *::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #8b5cf6, #ec4899);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  transition: background 0.25s ease;
+}
+#ql-floating *::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #a78bfa, #f472b6);
+  background-clip: padding-box;
+}
+#ql-floating * { scrollbar-width: thin; scrollbar-color: #8b5cf6 transparent; }
+
+#ql-floating:hover {
+  box-shadow: var(--ql-shadow-hover);
+}
+
+#ql-floating * {
+  box-sizing: border-box;
+}
+
+/* Ensure all interactive elements are clickable */
+#ql-floating button,
+#ql-floating input,
+#ql-floating textarea,
+#ql-floating label,
+#ql-floating a,
+#ql-floating select {
+  pointer-events: auto !important;
+  position: relative;
+  z-index: 1;
+}
+
+/* Block text selection everywhere inside the extension... */
+#ql-floating,
+#ql-floating * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+/* ...except the chat input where the user types/copies their prompt */
+#ql-msg,
+#ql-floating textarea,
+#ql-floating input {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+
+/* ===== MINIMIZED ===== */
+#ql-floating.ql-minimized {
+  height: auto !important;
+  min-height: 52px;
+  overflow: hidden;
+  animation: ql-swoosh-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#ql-floating.ql-minimized #ql-body,
+#ql-floating.ql-minimized #ql-footer,
+#ql-floating.ql-minimized #ql-resize-handle,
+#ql-floating.ql-minimized #ql-notif-panel {
+  display: none !important;
+}
+#ql-floating.ql-minimized .ql-lang-sw,
+#ql-floating.ql-minimized #ql-reset-size-btn {
+  display: none !important;
+}
+@keyframes ql-swoosh-in {
+  0%   { transform: scale(1) translateX(0); opacity: 1; }
+  35%  { transform: scale(0.92) translateX(8px); opacity: 0.85; filter: blur(2px); }
+  70%  { transform: scale(1.02) translateX(-2px); opacity: 1; filter: blur(0); }
+  100% { transform: scale(1) translateX(0); }
+}
+#ql-floating:not(.ql-minimized) {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow var(--ql-transition);
+}
+#ql-floating.ql-interacting {
+  transition: none !important;
+}
+#ql-floating .ql-minimize-btn,
+#ql-floating .ql-icon-btn {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background var(--ql-transition), color var(--ql-transition);
+}
+#ql-floating .ql-icon-btn:active {
+  transform: scale(0.85) rotate(-8deg);
+}
+
+/* ===== HEADER ===== */
+#ql-header {
+  cursor: move;
+  padding: 14px 18px;
+  background: var(--ql-bg-elevated);
+  border-bottom: 1px solid var(--ql-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 5;
+}
+
+.ql-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ql-brand {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ql-text-primary);
+  letter-spacing: -0.02em;
+}
+
+.ql-badge-pro-header {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899 60%, #a78bfa);
+  color: #fff;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+
+.ql-header-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.ql-icon-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: var(--ql-radius-xs);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+  color: var(--ql-text-muted);
+  position: relative;
+}
+/* Minimize/expand button — bigger symbol, extra left spacing */
+#ql-minimize {
+  font-size: 20px;
+  font-weight: 300;
+  line-height: 1;
+  margin-left: 8px;
+  color: var(--ql-text-secondary);
+}
+#ql-minimize:hover {
+  color: var(--ql-text-primary);
+}
+.ql-icon-btn:hover {
+  background: var(--ql-bg-hover);
+  color: var(--ql-text-primary);
+}
+
+/* ===== NOTIFICATION BADGE ===== */
+.ql-notif-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  box-shadow: 0 0 8px rgba(239,68,68,0.4);
+}
+
+/* ===== NOTIFICATION PANEL ===== */
+.ql-notif-panel {
+  position: absolute;
+  top: 52px;
+  right: 8px;
+  left: 8px;
+  background: var(--ql-bg-surface);
+  border: 1px solid var(--ql-border);
+  border-radius: 14px;
+  box-shadow: 0 16px 48px -12px rgba(0,0,0,0.5);
+  z-index: 10;
+  max-height: 300px;
+  overflow-y: auto;
+  animation: ql-slide-down 0.2s ease;
+}
+@keyframes ql-slide-down {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ql-notif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ql-border);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ql-text-primary);
+}
+.ql-notif-close-btn {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ql-text-muted);
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+}
+.ql-notif-close-btn:hover { background: var(--ql-bg-hover); color: var(--ql-text-primary); }
+.ql-notif-list { padding: 8px; }
+.ql-notif-empty {
+  text-align: center;
+  color: var(--ql-text-muted);
+  font-size: 12px;
+  padding: 20px 0;
+  margin: 0;
+}
+.ql-notif-item {
+  padding: 12px 14px;
+  border-radius: var(--ql-radius-sm);
+  background: var(--ql-bg-hover);
+  margin-bottom: 6px;
+  border: 1px solid var(--ql-border);
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+}
+.ql-notif-item:hover {
+  border-color: var(--ql-border-hover);
+}
+.ql-notif-item:last-child { margin-bottom: 0; }
+.ql-notif-item-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ql-text-primary);
+  margin-bottom: 3px;
+}
+.ql-notif-item-msg {
+  font-size: 11px;
+  color: var(--ql-text-secondary);
+  margin-bottom: 6px;
+  line-height: 1.5;
+}
+.ql-notif-link {
+  font-size: 11px;
+  color: var(--ql-accent);
+  text-decoration: none;
+  font-weight: 600;
+  transition: opacity var(--ql-transition);
+}
+.ql-notif-link:hover { opacity: 0.8; }
+.ql-notif-item-date {
+  font-size: 10px;
+  color: var(--ql-text-muted);
+  margin-top: 6px;
+}
+
+/* ===== CUSTOM ALERT ===== */
+.ql-custom-alert {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  border-radius: var(--ql-radius);
+}
+.ql-alert-content {
+  background: var(--ql-bg-surface);
+  border: 1px solid var(--ql-border);
+  border-radius: var(--ql-radius);
+  padding: 28px 24px;
+  text-align: center;
+  width: 85%;
+  max-width: 300px;
+  box-shadow: 0 24px 60px -12px rgba(0,0,0,0.6);
+  animation: ql-alert-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes ql-alert-in {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.ql-alert-icon { font-size: 40px; margin-bottom: 12px; }
+.ql-alert-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ql-text-primary);
+  margin-bottom: 8px;
+}
+.ql-alert-message {
+  font-size: 13px;
+  color: var(--ql-text-secondary);
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+.ql-alert-ok-btn {
+  padding: 10px 36px;
+  border: none;
+  border-radius: var(--ql-radius-sm);
+  background: linear-gradient(135deg, #8b5cf6, #ec4899 60%, #a78bfa);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+  box-shadow: 0 4px 16px var(--ql-accent-glow);
+}
+.ql-alert-ok-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px var(--ql-accent-glow);
+}
+
+/* ===== MODO PLANO MODAL ===== */
+.ql-modo-plano-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ql-transition);
+  border-radius: inherit;
+}
+.ql-modo-plano-overlay.ql-modo-plano-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ql-modo-plano-modal {
+  background: var(--ql-bg-elevated);
+  border: 1px solid var(--ql-border);
+  border-radius: var(--ql-radius);
+  width: min(340px, 92%);
+  max-width: 340px;
+  padding: 20px;
+  box-sizing: border-box;
+  overflow: hidden;
+  box-shadow: 0 24px 80px -12px rgba(0,0,0,0.6);
+  transform: scale(0.96);
+  transition: transform 0.2s ease;
+}
+.ql-modo-plano-modal * { box-sizing: border-box; max-width: 100%; }
+.ql-modo-plano-visible .ql-modo-plano-modal {
+  transform: scale(1);
+}
+.ql-modo-plano-icon {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 12px;
+  border-radius: 10px;
+  background: var(--ql-warning-bg);
+  border: 1px solid color-mix(in srgb, var(--ql-warning) 28%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+.ql-modo-plano-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ql-text-primary);
+  text-align: center;
+  margin-bottom: 10px;
+}
+.ql-modo-plano-body {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ql-text-secondary);
+  margin-bottom: 12px;
+}
+.ql-modo-plano-body strong {
+  color: var(--ql-warning);
+}
+.ql-modo-plano-steps {
+  margin-bottom: 14px;
+}
+.ql-modo-plano-step {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+.ql-modo-plano-step:last-child {
+  margin-bottom: 0;
+}
+.ql-modo-plano-step-num {
+  min-width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ql-accent-subtle);
+  border: 1px solid color-mix(in srgb, var(--ql-accent) 25%, transparent);
+  color: var(--ql-accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+.ql-modo-plano-step-text {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ql-text-secondary);
+}
+.ql-modo-plano-step-text strong {
+  color: var(--ql-text-primary);
+}
+.ql-modo-plano-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--ql-accent-subtle);
+  border: 1px solid var(--ql-border);
+  cursor: pointer;
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: background var(--ql-transition), border-color var(--ql-transition);
+}
+.ql-modo-plano-check:hover {
+  background: var(--ql-accent-glow);
+  border-color: var(--ql-accent);
+}
+.ql-modo-plano-check input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border: 2px solid var(--ql-accent);
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+  position: relative;
+  transition: background 0.15s, border-color 0.15s;
+}
+.ql-modo-plano-check input[type="checkbox"]:checked {
+  background: var(--ql-accent);
+}
+.ql-modo-plano-check input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.ql-modo-plano-check label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ql-text-secondary);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.ql-modo-plano-btn {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: var(--ql-radius-sm);
+  background: linear-gradient(135deg, var(--ql-accent), var(--ql-accent-hover));
+  color: var(--ql-text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+}
+.ql-modo-plano-btn:hover {
+  box-shadow: 0 0 20px -4px var(--ql-accent-glow);
+  transform: translateY(-1px);
+}
+
+/* ===== BODY ===== */
+#ql-body {
+  padding: 18px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* ===== PROFILE CARD ===== */
+.ql-profile-card {
+  background: var(--ql-bg-surface);
+  border: 1px solid var(--ql-border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  transition: border-color var(--ql-transition);
+}
+.ql-profile-card:hover {
+  border-color: var(--ql-border-hover);
+}
+
+.ql-profile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.ql-profile-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ql-profile-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ql-text-primary);
+  letter-spacing: -0.01em;
+}
+
+.ql-activated-date {
+  font-size: 10px;
+  color: var(--ql-text-secondary, rgba(255,255,255,0.45));
+  margin-top: 4px;
+  letter-spacing: 0.01em;
+}
+.ql-slot-count {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ql-accent, #a78bfa);
+  margin-right: 4px;
+  letter-spacing: 0;
+}
+
+.ql-status-badge {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ql-badge-test {
+  background: var(--ql-warning-bg);
+  color: var(--ql-warning);
+  border: 1px solid rgba(251,191,36,0.15);
+}
+
+.ql-badge-pro {
+  background: var(--ql-success-bg);
+  color: var(--ql-success);
+  border: 1px solid rgba(52,211,153,0.15);
+}
+
+/* ===== GOLDEN TRIAL BADGE (incentivizes upgrade) ===== */
+.ql-badge-trial {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 11px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f59e0b, #fde68a 45%, #f59e0b 90%);
+  background-size: 200% auto;
+  color: #4a2e05;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid rgba(251,191,36,0.7);
+  box-shadow: 0 2px 12px rgba(245,158,11,0.45);
+  animation: ql-trial-shine 3s linear infinite;
+  transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.2s;
+}
+@keyframes ql-trial-shine { to { background-position: 200% center; } }
+.ql-badge-trial:hover {
+  transform: translateY(-1px) scale(1.05);
+  box-shadow: 0 4px 18px rgba(245,158,11,0.65);
+}
+
+/* ===== LICENSE EXPIRY DATE LINE ===== */
+.ql-license-expiry {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  margin: 2px 0 9px;
+  color: var(--ql-text-secondary);
+}
+.ql-exp-icon { font-size: 12px; flex-shrink: 0; }
+.ql-exp-label { font-weight: 500; }
+.ql-exp-value {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--ql-text-primary);
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  letter-spacing: 0.02em;
+}
+
+/* ===== GOLDEN UPGRADE CTA (trial users) ===== */
+.ql-trial-upgrade-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--ql-radius-sm);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899 55%, #a78bfa);
+  background-size: 200% 200%;
+  box-shadow: 0 4px 20px rgba(139,92,246,0.35), 0 0 0 1px rgba(139,92,246,0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  animation: ql-credits-pulse 3s ease-in-out infinite;
+}
+.ql-trial-upgrade-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(139,92,246,0.5), 0 0 0 1px rgba(236,72,153,0.4);
+  filter: brightness(1.08);
+}
+.ql-trial-upgrade-btn .ql-credits-sparkle { color: #fff; }
+
+/* ===== SYNC STATUS ===== */
+.ql-sync-status {
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 8px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ql-sync-ok .ql-sync-text {
+  color: var(--ql-success);
+  font-weight: 600;
+}
+.ql-sync-heart { font-size: 13px; line-height: 1; flex-shrink: 0; }
+
+/* Waiting state: stack the message + hint vertically */
+.ql-sync-status.ql-sync-waiting {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.ql-sync-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ql-sync-waiting .ql-sync-text {
+  color: var(--ql-warning);
+}
+.ql-sync-hint {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ql-text-muted);
+  opacity: 0.9;
+}
+
+/* Blinking "connected" indicator dot */
+.ql-sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ql-success);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 0 rgba(16,185,129,0.6);
+  animation: ql-sync-blink 1.4s ease-in-out infinite;
+}
+@keyframes ql-sync-blink {
+  0%   { opacity: 1; box-shadow: 0 0 0 0 rgba(16,185,129,0.55); }
+  50%  { opacity: 0.45; box-shadow: 0 0 0 5px rgba(16,185,129,0); }
+  100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+}
+
+/* ===== TRIAL COUNTDOWN ===== */
+.ql-trial-countdown {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--ql-border);
+  margin-top: 8px;
+}
+
+.ql-countdown-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.ql-countdown-icon { font-size: 13px; }
+.ql-countdown-label {
+  color: var(--ql-text-secondary);
+  font-weight: 500;
+}
+.ql-countdown-time {
+  margin-left: auto;
+  font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ql-warning);
+  letter-spacing: 0.03em;
+}
+.ql-countdown-expired {
+  color: var(--ql-danger);
+  font-weight: 600;
+  font-size: 12px;
+}
+/* Final-minute blinking for the countdown time */
+.ql-countdown-time.ql-time-blink {
+  animation: ql-time-blink 0.9s ease-in-out infinite;
+}
+@keyframes ql-time-blink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.35; transform: scale(1.06); }
+}
+
+.ql-trial-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--ql-bg-hover);
+  overflow: hidden;
+  position: relative;
+}
+
+.ql-trial-bar-fill {
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--ql-accent), #ec4899, #a78bfa);
+  background-size: 200% 100%;
+  animation: ql-bar-shimmer 3s ease infinite;
+  transition: width 1s ease;
+  box-shadow: 0 0 8px rgba(124, 90, 255, 0.4);
+}
+
+.ql-trial-bar-fill.ql-bar-urgent {
+  background: linear-gradient(90deg, #ef4444, #f97316);
+  background-size: 200% 100%;
+  animation: ql-bar-shimmer 1.5s ease infinite, ql-bar-pulse 2s ease-in-out infinite;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+}
+
+.ql-trial-bar-fill.ql-bar-expired {
+  background: var(--ql-danger);
+}
+
+/* Compact license countdown inside the native-chat overlay (below "Use Lov3Dev Chat").
+   Reuses the countdown classes but small, so it doesn't take much space. */
+.ql-native-countdown {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  max-width: 300px;
+  margin: 8px auto 0;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: rgba(124,90,255,0.08);
+  border: 1px solid rgba(139,92,246,0.28);
+  box-sizing: border-box;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.ql-native-countdown .ql-countdown-row { font-size: 10px; gap: 5px; }
+.ql-native-countdown .ql-countdown-icon svg { width: 10px; height: 10px; }
+.ql-native-countdown .ql-countdown-label { color: #b9b4d0; font-weight: 500; }
+.ql-native-countdown .ql-countdown-time { font-size: 11px; }
+.ql-native-countdown .ql-trial-bar { height: 5px; margin: 0; }
+
+@keyframes ql-bar-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes ql-bar-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+/* ===== TEXTAREA ===== */
+#ql-floating textarea {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--ql-border);
+  background: var(--ql-bg-surface);
+  color: var(--ql-text-primary);
+  font-size: 13px;
+  font-family: 'Inter', -apple-system, sans-serif;
+  transition: border-color var(--ql-transition), box-shadow var(--ql-transition);
+  box-sizing: border-box;
+  outline: none;
+  resize: vertical;
+  min-height: 64px;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+#ql-floating textarea:focus {
+  border-color: var(--ql-accent);
+  box-shadow: 0 0 0 3px var(--ql-accent-subtle), 0 0 20px var(--ql-accent-glow);
+}
+
+#ql-floating textarea::placeholder {
+  color: var(--ql-text-muted);
+}
+
+/* ===== ACTION BAR ===== */
+.ql-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding: 0;
+  gap: 8px;
+}
+
+.ql-action-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ql-action-center {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ql-action-right-send {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ql-tool-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ql-border);
+  background: var(--ql-bg-surface);
+  border-radius: var(--ql-radius-xs);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+  color: var(--ql-text-muted);
+}
+.ql-tool-btn:hover {
+  background: var(--ql-accent-subtle);
+  border-color: rgba(124,90,255,0.2);
+  color: var(--ql-accent);
+  box-shadow: 0 0 12px var(--ql-accent-glow);
+  transform: translateY(-1px);
+}
+.ql-tool-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Tool button loading */
+.ql-tool-loading {
+  animation: ql-spin 0.8s linear infinite;
+}
+@keyframes ql-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Recording indicator */
+.ql-recording {
+  background: var(--ql-danger-bg) !important;
+  border-color: rgba(248,113,113,0.3) !important;
+  color: var(--ql-danger) !important;
+  animation: ql-pulse 1.5s ease-in-out infinite;
+}
+@keyframes ql-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0.3); }
+  50% { box-shadow: 0 0 0 8px rgba(248,113,113,0); }
+}
+
+.ql-toggle-label-inline {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ql-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ===== SEND BUTTON ===== */
+.ql-send-btn {
+  padding: 8px 22px;
+  border: none;
+  border-radius: var(--ql-radius-sm);
+  background: linear-gradient(135deg, #8b5cf6, #ec4899 60%, #a78bfa);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+  box-shadow: 0 2px 12px var(--ql-accent-glow);
+  letter-spacing: 0.01em;
+}
+.ql-send-btn:hover {
+  box-shadow: 0 6px 24px var(--ql-accent-glow);
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+}
+.ql-send-btn:active {
+  transform: translateY(0);
+  filter: brightness(0.95);
+}
+.ql-send-btn.ql-sending,
+.ql-send-btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ===== TOGGLE ===== */
+.ql-toggle {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.ql-toggle input {
+  opacity: 0; width: 0; height: 0; position: absolute;
+}
+.ql-toggle-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  background: var(--ql-bg-hover);
+  border: 1px solid var(--ql-border);
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, opacity 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+}
+.ql-toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--ql-text-muted);
+  top: 1px; left: 1px;
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, opacity 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+}
+.ql-toggle input:checked + .ql-toggle-slider {
+  background: var(--ql-accent-subtle);
+  border-color: rgba(124,90,255,0.3);
+}
+.ql-toggle input:checked + .ql-toggle-slider::before {
+  transform: translateX(16px);
+  background: var(--ql-accent);
+  box-shadow: 0 0 8px var(--ql-accent-glow);
+}
+
+/* ===== LOG ===== */
+#ql-log, #ql-license-log {
+  font-size: 12px;
+  margin-top: 10px;
+  min-height: 18px;
+  display: flex;
+  justify-content: center;
+  padding: 0 4px;
+  font-weight: 600;
+  text-align: center;
+}
+.ql-log-success { color: var(--ql-success) !important; }
+.ql-log-error { color: var(--ql-danger) !important; }
+.ql-log-info { color: var(--ql-accent) !important; }
+.ql-log-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ===== SHORTCUTS ===== */
+.ql-shortcuts-section {
+  margin-top: 8px;
+}
+
+.ql-shortcuts-title {
+  display: block;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ql-text-muted);
+  margin-bottom: 12px;
+}
+
+.ql-shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.ql-chip {
+  padding: 8px 4px;
+  border-radius: var(--ql-radius-xs);
+  border: 1px solid var(--ql-border);
+  background: var(--ql-bg-surface);
+  color: var(--ql-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.ql-chip svg {
+  flex-shrink: 0;
+}
+.ql-chip:hover {
+  background: var(--ql-accent-subtle);
+  border-color: rgba(124,90,255,0.2);
+  color: #c4b5fd;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px var(--ql-accent-glow);
+}
+
+/* ===== LICENSE GATE ===== */
+.ql-license-gate {
+  text-align: center;
+  padding: 24px 0;
+}
+.ql-lock-icon { display: flex; justify-content: center; margin-bottom: 16px; }
+.ql-gate-title { font-size: 17px; font-weight: 700; color: var(--ql-text-primary); margin-bottom: 6px; letter-spacing: -0.02em; }
+.ql-gate-desc { font-size: 13px; color: var(--ql-text-secondary); margin-bottom: 20px; line-height: 1.5; }
+
+#ql-floating input {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--ql-radius-sm);
+  border: 1px solid var(--ql-border);
+  background: var(--ql-bg-surface);
+  color: var(--ql-text-primary);
+  font-size: 13px;
+  font-family: 'Inter', -apple-system, sans-serif;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+  box-sizing: border-box;
+  outline: none;
+}
+#ql-floating input:focus {
+  border-color: var(--ql-accent);
+  box-shadow: 0 0 0 3px var(--ql-accent-subtle), 0 0 20px var(--ql-accent-glow);
+}
+#ql-floating input::placeholder { color: var(--ql-text-muted); }
+
+#ql-validate-btn {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: var(--ql-radius-sm);
+  background: linear-gradient(135deg, #8b5cf6, #ec4899 60%, #a78bfa);
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+  margin-top: 8px;
+  box-shadow: 0 4px 16px var(--ql-accent-glow);
+  letter-spacing: -0.01em;
+}
+#ql-validate-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 28px var(--ql-accent-glow);
+  filter: brightness(1.1);
+}
+/* Loading state for buttons (spinner on the left) */
+#ql-validate-btn.ql-btn-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: wait;
+  filter: none;
+  transform: none;
+  opacity: 0.96;
+}
+.ql-btn-spinner {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(255,255,255,0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: ql-spin 0.7s linear infinite;
+}
+@keyframes ql-spin { to { transform: rotate(360deg); } }
+
+/* ===== LICENSE GATE – divider + credits button ===== */
+.ql-gate-divider-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 12px;
+  color: var(--ql-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.ql-gate-divider-line::before,
+.ql-gate-divider-line::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ql-border);
+}
+
+.ql-get-credits-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--ql-radius-sm);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  /* Animated gradient border via pseudo */
+  background: linear-gradient(135deg, #8b5cf6, #ec4899 55%, #a78bfa);
+  background-size: 200% 200%;
+  box-shadow: 0 4px 20px rgba(139,92,246,0.35), 0 0 0 1px rgba(139,92,246,0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  animation: ql-credits-pulse 3s ease-in-out infinite;
+}
+.ql-get-credits-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, transparent 60%);
+  pointer-events: none;
+}
+.ql-get-credits-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(139,92,246,0.5), 0 0 0 1px rgba(236,72,153,0.4);
+  filter: brightness(1.08);
+}
+.ql-get-credits-btn:active {
+  transform: translateY(0);
+}
+.ql-credits-sparkle {
+  font-size: 14px;
+  animation: ql-sparkle-spin 2.5s linear infinite;
+  flex-shrink: 0;
+}
+.ql-credits-arrow {
+  font-size: 15px;
+  margin-left: 2px;
+  transition: transform 0.2s ease;
+}
+.ql-get-credits-btn:hover .ql-credits-arrow {
+  transform: translateX(4px);
+}
+@keyframes ql-credits-pulse {
+  0%   { background-position: 0% 50%;   box-shadow: 0 4px 20px rgba(139,92,246,0.35), 0 0 0 1px rgba(139,92,246,0.25); }
+  50%  { background-position: 100% 50%; box-shadow: 0 4px 28px rgba(236,72,153,0.40), 0 0 0 1px rgba(236,72,153,0.30); }
+  100% { background-position: 0% 50%;   box-shadow: 0 4px 20px rgba(139,92,246,0.35), 0 0 0 1px rgba(139,92,246,0.25); }
+}
+@keyframes ql-sparkle-spin {
+  0%   { transform: rotate(0deg)   scale(1);    opacity: 1; }
+  50%  { transform: rotate(180deg) scale(1.25); opacity: 0.8; }
+  100% { transform: rotate(360deg) scale(1);    opacity: 1; }
+}
+
+/* ===== FOOTER ===== */
+.ql-footer {
+  padding: 10px 18px;
+  border-top: 1px solid var(--ql-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ql-text-muted);
+}
+.ql-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.ql-footer-version {
+  font-size: 9px;
+  color: var(--ql-text-muted);
+  opacity: 0.5;
+}
+.ql-support-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ql-text-muted);
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  transition: color var(--ql-transition);
+  cursor: pointer;
+}
+.ql-support-link:hover {
+  color: var(--ql-accent);
+}
+.ql-support-link svg {
+  flex-shrink: 0;
+}
+
+.ql-badge-mz {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--ql-text-muted);
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  padding: 2px 8px;
+  border-radius: 99px;
+  letter-spacing: 0.02em;
+}
+
+/* ===== SWEETALERT EXPIRED MODAL ===== */
+.ql-sweetalert-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  border-radius: inherit;
+}
+.ql-sweetalert-overlay.ql-sweetalert-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ql-sweetalert-box {
+  background: var(--ql-surface);
+  border: 1px solid var(--ql-border);
+  border-radius: 20px;
+  padding: 32px 28px;
+  text-align: center;
+  max-width: 320px;
+  width: 90%;
+  transform: scale(0.85);
+  transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+}
+.ql-sweetalert-visible .ql-sweetalert-box {
+  transform: scale(1);
+}
+.ql-sweetalert-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+  animation: ql-shake 0.6s ease 0.3s both;
+}
+@keyframes ql-shake {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-12deg); }
+  40% { transform: rotate(12deg); }
+  60% { transform: rotate(-8deg); }
+  80% { transform: rotate(8deg); }
+}
+.ql-sweetalert-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ql-text);
+  margin: 0 0 8px;
+}
+.ql-sweetalert-text {
+  font-size: 13px;
+  color: var(--ql-text-secondary);
+  line-height: 1.5;
+  margin: 0 0 20px;
+}
+.ql-sweetalert-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ql-sweetalert-btn {
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  text-align: center;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.ql-sweetalert-btn-primary {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899 60%, #a78bfa);
+  color: #fff;
+  box-shadow: 0 4px 15px var(--ql-accent-glow);
+}
+.ql-sweetalert-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px var(--ql-accent-glow);
+}
+.ql-sweetalert-btn-secondary {
+  background: rgba(255,255,255,0.06);
+  color: var(--ql-text-secondary);
+  border: 1px solid var(--ql-border);
+}
+.ql-sweetalert-btn-secondary:hover {
+  background: rgba(255,255,255,0.1);
+}
+
+
+/* ===== BOTTOM HANDLE (visible indicator) ===== */
+.ql-resize-handle {
+  height: 14px;
+  cursor: ns-resize;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+}
+.ql-resize-handle::after {
+  content: '';
+  width: 36px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--ql-border);
+  transition: background var(--ql-transition), width var(--ql-transition);
+}
+.ql-resize-handle:hover::after {
+  width: 52px;
+  background: var(--ql-accent);
+  box-shadow: 0 0 8px var(--ql-accent-glow);
+}
+
+/* ===== 8-DIRECTION RESIZE HANDLES ===== */
+/* All handles sit outside/on-edge of the box via position:absolute */
+.ql-rh {
+  position: absolute;
+  z-index: 2;
+  background: transparent;
+}
+/* Edges */
+.ql-rh-n  { top: -4px;  left: 12px; right: 12px; height: 8px;  cursor: n-resize; }
+.ql-rh-s  { bottom: -4px; left: 12px; right: 12px; height: 8px; cursor: s-resize; }
+.ql-rh-e  { right: -4px; top: 12px; bottom: 12px; width: 8px;  cursor: e-resize; }
+.ql-rh-w  { left: -4px;  top: 12px; bottom: 12px; width: 8px;  cursor: w-resize; }
+/* Corners */
+.ql-rh-nw { top: -4px;  left: -4px;  width: 16px; height: 16px; cursor: nw-resize; border-radius: var(--ql-radius) 0 0 0; }
+.ql-rh-ne { top: -4px;  right: -4px; width: 16px; height: 16px; cursor: ne-resize; border-radius: 0 var(--ql-radius) 0 0; }
+.ql-rh-sw { bottom: -4px; left: -4px;  width: 16px; height: 16px; cursor: sw-resize; border-radius: 0 0 0 var(--ql-radius); }
+.ql-rh-se { bottom: -4px; right: -4px; width: 16px; height: 16px; cursor: se-resize; border-radius: 0 0 var(--ql-radius) 0; }
+/* Subtle visible corner dots on hover */
+.ql-rh-nw::after, .ql-rh-ne::after, .ql-rh-sw::after, .ql-rh-se::after {
+  content: '';
+  position: absolute;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: transparent;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.ql-rh-nw::after { top: 4px;  left: 4px; }
+.ql-rh-ne::after { top: 4px;  right: 4px; }
+.ql-rh-sw::after { bottom: 4px; left: 4px; }
+.ql-rh-se::after { bottom: 4px; right: 4px; }
+.ql-rh-nw:hover::after, .ql-rh-ne:hover::after,
+.ql-rh-sw:hover::after, .ql-rh-se:hover::after {
+  background: var(--ql-accent);
+  box-shadow: 0 0 6px var(--ql-accent-glow);
+}
+/* Edge hover glow strips */
+.ql-rh-n:hover, .ql-rh-s:hover, .ql-rh-e:hover, .ql-rh-w:hover {
+  background: linear-gradient(to bottom, transparent, rgba(139,92,246,0.08), transparent);
+}
+
+/* ===== RESET SIZE BUTTON (in header, left of language globe) ===== */
+#ql-reset-size-btn {
+  display: none;          /* shown only when size differs from default */
+  align-items: center;
+  justify-content: center;
+  color: var(--ql-accent);
+}
+#ql-reset-size-btn:hover {
+  color: #fff;
+  background: var(--ql-accent-subtle);
+  transform: rotate(-40deg) scale(1.05);
+}
+#ql-reset-size-btn:active {
+  transform: rotate(-180deg) scale(0.9);
+}
+
+.ql-field { margin-bottom: 14px; }
+.ql-field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ql-text-muted);
+  margin-bottom: 8px;
+}
+
+/* ===== LIGHT MODE ===== */
+/* `html.ql-light` ademas de `#ql-floating.ql-light`: las variables tienen que
+   llegar tambien a la ventana que envuelve el chat de Lovable (#ql-lovable-window,
+   #ql-lov-header/footer, section#sidebar-panel), que vive fuera de #ql-floating
+   en el DOM. Son variables (heredan hacia abajo), asi que ponerlas en <html>
+   no cambia nada de lo que ya pintaba #ql-floating.ql-light por su cuenta. */
+#ql-floating.ql-light, html.ql-light {
+  --ql-bg: #e9e4f7;
+  --ql-bg-elevated: #f1edfb;
+  --ql-bg-surface: #e3ddf3;
+  --ql-bg-hover: #d9d0ef;
+  --ql-border: rgba(124,58,237,0.22);
+  --ql-border-hover: rgba(124,58,237,0.42);
+  --ql-text-primary: #241f47;
+  --ql-text-secondary: #4a4474;
+  --ql-text-muted: #6f6896;
+  --ql-accent: #7c3aed;
+  --ql-accent-hover: #6d28d9;
+  --ql-accent-subtle: rgba(124,58,237,0.12);
+  --ql-accent-glow: rgba(124,58,237,0.22);
+  --ql-success: #059669;
+  --ql-success-bg: rgba(5,150,105,0.13);
+  --ql-warning: #b45309;
+  --ql-warning-bg: rgba(180,83,9,0.13);
+  --ql-danger: #dc2626;
+  --ql-danger-bg: rgba(220,38,38,0.10);
+  --ql-shadow: 0 24px 80px -12px rgba(70,40,130,0.22), 0 0 0 1px rgba(124,58,237,0.14);
+  --ql-shadow-hover: 0 32px 100px -12px rgba(70,40,130,0.30), 0 0 0 1px rgba(124,58,237,0.20);
+  --ql-glass: rgba(241,237,251,0.96);
+}
+#ql-floating.ql-light {
+  background:
+    radial-gradient(circle at 10% -6%, rgba(124,58,237,0.12), transparent 36%),
+    radial-gradient(circle at 92% 4%, rgba(236,72,153,0.10), transparent 34%),
+    linear-gradient(150deg, #ece8f8, #e4def4 60%, #ece8f8) !important;
+  border-color: rgba(124,58,237,0.22) !important;
+  box-shadow: var(--ql-shadow) !important;
+}
+#ql-floating.ql-light::before { opacity: 0 !important; animation: none !important; }
+#ql-floating.ql-light #ql-header {
+  background: linear-gradient(135deg, rgba(241,237,251,0.96), rgba(233,228,247,0.92)) !important;
+  border-bottom-color: rgba(124,58,237,0.20) !important;
+}
+#ql-floating.ql-light .ql-license-gate,
+#ql-floating.ql-light .ql-profile-card,
+#ql-floating.ql-light .ql-template-card,
+#ql-floating.ql-light .ql-input-area,
+#ql-floating.ql-light .ql-shortcuts-section,
+#ql-floating.ql-light .ql-history-panel {
+  background: linear-gradient(180deg, #f3effc, #e8e2f5) !important;
+  border-color: rgba(124,58,237,0.16) !important;
+}
+#ql-floating.ql-light .ql-icon-btn { color: #4a4474; }
+#ql-floating.ql-light .ql-icon-btn:hover { background: #ddd3f0; color: #241f47; }
+#ql-floating.ql-light #ql-minimize { color: #4a4474; }
+#ql-floating.ql-light textarea,
+#ql-floating.ql-light input[type="text"],
+#ql-floating.ql-light input[type="password"],
+#ql-floating.ql-light #ql-msg,
+#ql-floating.ql-light #ql-license-input {
+  background: #fbfaff !important;
+  color: #241f47 !important;
+  border-color: rgba(124,58,237,0.22) !important;
+}
+#ql-floating.ql-light textarea::placeholder,
+#ql-floating.ql-light input::placeholder { color: #6f6896 !important; }
+#ql-floating.ql-light .ql-brand,
+#ql-floating.ql-light .ql-title { color: #241f47; }
+#ql-floating.ql-light .ql-brand-logo,
+#ql-floating.ql-light .ql-title-logo { box-shadow: 0 0 12px rgba(124,58,237,0.30); }
+#ql-floating.ql-light .ql-pkg-card { box-shadow: 0 4px 14px rgba(70,40,130,0.10); background: #f3effc !important; }
+#ql-floating.ql-light .ql-chat-bubble { background: #f1ecfb !important; }
+#ql-floating.ql-light .ql-trial-bar { background: rgba(124,58,237,0.10); }
+#ql-floating.ql-light .ql-sync-dot { box-shadow: 0 0 0 0 rgba(5,150,105,0.5); }
+
+/* ----- Light mode: tabs ----- */
+#ql-floating.ql-light .ql-tabs { background: #e3ddf3 !important; }
+#ql-floating.ql-light .ql-tab {
+  background: #f4f1fc !important;
+  color: #4a4474 !important;
+  border-color: rgba(124,58,237,0.10) !important;
+}
+#ql-floating.ql-light .ql-tab:hover { background: #e9e2fa !important; color: #241f47 !important; }
+/* active tab keeps the violet→pink gradient (white text), looks good on light too */
+#ql-floating.ql-light .ql-tab.ql-tab-active {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899 90%) !important;
+  color: #fff !important;
+  border-color: rgba(124,58,237,0.45) !important;
+}
+
+/* ----- Light mode: shortcuts section + chips ----- */
+#ql-floating.ql-light .ql-shortcuts-section {
+  background: #ece6f9 !important;
+  border: 1px solid rgba(124,58,237,0.14) !important;
+}
+#ql-floating.ql-light .ql-shortcuts-title { color: #6f6896 !important; }
+#ql-floating.ql-light .ql-chip {
+  background: #fbfaff !important;
+  border-color: rgba(124,58,237,0.18) !important;
+  color: #4a4474 !important;
+}
+#ql-floating.ql-light .ql-chip:hover {
+  background: #ede7fb !important;
+  border-color: rgba(124,58,237,0.42) !important;
+  color: #241f47 !important;
+}
+
+/* ----- Light mode: action buttons (readable text, cohesive tints) ----- */
+#ql-floating.ql-light .ql-native-chat-btn {
+  background: linear-gradient(135deg, rgba(124,58,237,0.15), rgba(236,72,153,0.11)) !important;
+  border-color: rgba(124,58,237,0.32) !important;
+  color: #6d28d9 !important;
+}
+#ql-floating.ql-light .ql-native-chat-btn:hover { color: #4c1d95 !important; }
+#ql-floating.ql-light .ql-watermark-btn {
+  background: rgba(220,38,38,0.07) !important;
+  border-color: rgba(220,38,38,0.26) !important;
+  color: #dc2626 !important;
+}
+#ql-floating.ql-light .ql-shield-btn {
+  background: rgba(124,58,237,0.10) !important;
+  border-color: rgba(124,58,237,0.28) !important;
+  color: #6d28d9 !important;
+}
+#ql-floating.ql-light #ql-download-project {
+  background: rgba(37,99,235,0.09) !important;
+  border-color: rgba(37,99,235,0.28) !important;
+  color: #2563eb !important;
+}
+
+/* ===== PAYMENT UI ===== */
+.ql-gate-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+  color: var(--ql-text-muted);
+  font-size: 11px;
+}
+.ql-gate-divider::before, .ql-gate-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ql-border);
+}
+
+.ql-buy-btn {
+  width: 100%;
+  padding: 10px 16px;
+  border: 1px solid var(--ql-accent);
+  background: var(--ql-accent-subtle);
+  color: var(--ql-accent);
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: var(--ql-radius-sm);
+  cursor: pointer;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+}
+.ql-buy-btn:hover {
+  background: var(--ql-accent);
+  color: #fff;
+  box-shadow: 0 4px 16px var(--ql-accent-glow);
+}
+
+.ql-pay-section { padding: 0; }
+.ql-pay-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ql-text-primary);
+  margin-bottom: 14px;
+  text-align: center;
+  letter-spacing: -0.02em;
+}
+
+.ql-packages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ql-pay-loading {
+  text-align: center;
+  color: var(--ql-text-muted);
+  font-size: 12px;
+  padding: 20px 0;
+}
+
+.ql-pkg-card {
+  background: var(--ql-bg-surface);
+  border: 1px solid var(--ql-border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  position: relative;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+}
+.ql-pkg-card:hover {
+  border-color: var(--ql-border-hover);
+}
+.ql-pkg-highlight {
+  border-color: var(--ql-accent);
+  background: var(--ql-accent-subtle);
+  box-shadow: 0 0 20px var(--ql-accent-glow);
+}
+
+.ql-pkg-popular {
+  position: absolute;
+  top: -8px;
+  right: 12px;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899 60%, #a78bfa);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.05em;
+}
+
+.ql-pkg-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ql-text-primary);
+  margin-bottom: 4px;
+}
+.ql-pkg-price {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ql-accent);
+  margin-bottom: 2px;
+  letter-spacing: -0.03em;
+}
+.ql-pkg-price span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ql-text-muted);
+}
+.ql-pkg-mzn {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ql-accent);
+  opacity: 0.85;
+  margin: -2px 0 6px;
+}
+.ql-pkg-mzn span {
+  font-weight: 500;
+  color: var(--ql-text-muted);
+  margin-left: 4px;
+}
+.ql-pay-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+.ql-pay-divider::before,
+.ql-pay-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--ql-border);
+}
+.ql-pay-divider span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ql-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.ql-pkg-brl .ql-pkg-price { color: #16a34a; }
+#ql-floating.ql-dark .ql-pkg-brl .ql-pkg-price { color: #4ade80; }
+.ql-pkg-duration {
+  font-size: 11px;
+  color: var(--ql-text-secondary);
+  margin-bottom: 8px;
+}
+.ql-pkg-features {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 10px;
+}
+.ql-pkg-features li {
+  font-size: 11px;
+  color: var(--ql-text-secondary);
+  padding: 2px 0;
+}
+.ql-pkg-features li::before {
+  content: '✓ ';
+  color: var(--ql-success);
+  font-weight: 700;
+}
+
+.ql-pkg-select-btn {
+  width: 100%;
+  padding: 8px;
+  border: none;
+  border-radius: var(--ql-radius-xs);
+  background: var(--ql-bg-hover);
+  color: var(--ql-text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+}
+.ql-pkg-select-btn:hover {
+  background: var(--ql-accent);
+  color: #fff;
+}
+
+.ql-selected-pkg {
+  font-size: 12px;
+  color: var(--ql-text-primary);
+  padding: 10px 12px;
+  background: var(--ql-accent-subtle);
+  border: 1px solid rgba(124,90,255,0.2);
+  border-radius: var(--ql-radius-xs);
+  margin-bottom: 14px;
+}
+
+.ql-pay-field {
+  margin-bottom: 12px;
+}
+.ql-pay-field label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ql-text-muted);
+  margin-bottom: 6px;
+}
+.ql-pay-field input {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--ql-bg);
+  border: 1px solid var(--ql-border);
+  border-radius: var(--ql-radius-xs);
+  color: var(--ql-text-primary);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color var(--ql-transition);
+}
+.ql-pay-field input:focus {
+  border-color: var(--ql-accent);
+  box-shadow: 0 0 0 3px var(--ql-accent-subtle);
+}
+.ql-pay-hint {
+  font-size: 10px;
+  color: var(--ql-text-muted);
+  margin-top: 4px;
+  display: block;
+}
+
+.ql-pay-methods {
+  display: flex;
+  gap: 8px;
+}
+.ql-method-btn {
+  flex: 1;
+  padding: 10px;
+  border: 1px solid var(--ql-border);
+  background: var(--ql-bg);
+  color: var(--ql-text-secondary);
+  border-radius: var(--ql-radius-xs);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: inherit;
+}
+.ql-method-btn:hover {
+  border-color: var(--ql-border-hover);
+  background: var(--ql-bg-hover);
+}
+.ql-method-btn.ql-method-active {
+  border-color: var(--ql-accent);
+  background: var(--ql-accent-subtle);
+  color: var(--ql-accent);
+}
+
+.ql-confirm-pay-btn {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: var(--ql-radius-sm);
+  background: linear-gradient(135deg, #8b5cf6, #ec4899 60%, #a78bfa);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+  box-shadow: 0 4px 16px var(--ql-accent-glow);
+  font-family: inherit;
+}
+.ql-confirm-pay-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px var(--ql-accent-glow);
+}
+.ql-confirm-pay-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ql-pay-log {
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 8px 10px;
+  border-radius: var(--ql-radius-xs);
+  display: none;
+}
+.ql-pay-log.ql-pay-error {
+  display: block;
+  background: var(--ql-danger-bg);
+  color: var(--ql-danger);
+  border: 1px solid rgba(248,113,113,0.2);
+}
+.ql-pay-log.ql-pay-success {
+  display: block;
+  background: var(--ql-success-bg);
+  color: var(--ql-success);
+  border: 1px solid rgba(52,211,153,0.2);
+}
+.ql-pay-log.ql-pay-info {
+  display: block;
+  background: var(--ql-accent-subtle);
+  color: var(--ql-accent);
+  border: 1px solid rgba(124,90,255,0.2);
+}
+
+/* ===== FILE ATTACHMENT ===== */
+.ql-attach-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ql-attach-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px dashed var(--ql-border);
+  background: var(--ql-bg-surface);
+  border-radius: var(--ql-radius-xs);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+  color: var(--ql-text-muted);
+  flex-shrink: 0;
+}
+.ql-attach-btn:hover {
+  background: var(--ql-accent-subtle);
+  border-color: rgba(124,90,255,0.3);
+  color: var(--ql-accent);
+}
+.ql-attach-count {
+  font-size: 10px;
+  color: var(--ql-text-muted);
+  font-weight: 500;
+}
+.ql-attach-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.ql-attach-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: var(--ql-bg-surface);
+  border: 1px solid var(--ql-border);
+  border-radius: var(--ql-radius-xs);
+  font-size: 10px;
+  color: var(--ql-text-secondary);
+  max-width: 180px;
+  animation: ql-fade-in 0.2s ease;
+}
+@keyframes ql-fade-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ── Diseño profesional del chat pintado dentro de la pagina de Lovable ──
+   (#ql-ed-zona: se usa tanto si el cliente esta en modo Lov3Dev como si el
+   servidor le pinta el historial encima del chat nativo). No vive dentro de
+   #ql-floating, asi que el tema usa la clase en <html> que pone setupDarkMode(),
+   no la de #ql-floating. Los `!important` son necesarios: estas tarjetas se
+   siguen creando con `style=` en linea desde JS (color de marca variable por
+   revendedor), y una regla normal de hoja de estilos nunca le gana a eso. */
+@keyframes qlEdMsgIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ql-ed-msg { animation: qlEdMsgIn 0.18s ease-out; }
+.ql-ed-bubble-user {
+  border-radius: 17px 17px 4px 17px !important;
+  background: #2a2a30 !important;
+  border-color: rgba(255,255,255,.10) !important;
+}
+html.ql-light .ql-ed-bubble-user {
+  background: #F0F0F2 !important;
+  border-color: rgba(0,0,0,.08) !important;
+  color: #232326 !important;
+}
+.ql-ed-att-card {
+  border-radius: 11px !important;
+  background: rgba(255,255,255,.06) !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+html.ql-light .ql-ed-att-card {
+  background: rgba(0,0,0,.03) !important;
+  border-color: rgba(0,0,0,.10) !important;
+  color: #3f3f46 !important;
+}
+.ql-attach-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.ql-attach-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  background: var(--ql-bg-hover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.ql-attach-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ql-attach-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100px;
+  color: var(--ql-text-primary);
+}
+.ql-attach-size {
+  font-size: 9px;
+  color: var(--ql-text-muted);
+}
+.ql-attach-remove {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ql-danger);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-size: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity var(--ql-transition);
+}
+.ql-attach-item:hover .ql-attach-remove {
+  opacity: 1;
+}
+.ql-attach-uploading {
+  opacity: 0.6;
+}
+.ql-attach-uploading::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0;
+  height: 2px;
+  background: var(--ql-accent);
+  border-radius: 2px;
+  animation: ql-upload-progress 1.5s ease-in-out infinite;
+}
+@keyframes ql-upload-progress {
+  0% { width: 0; }
+  50% { width: 70%; }
+  100% { width: 100%; }
+}
+
+/* Watermark Removal Button */
+.ql-watermark-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 16px;
+  margin-top: 8px;
+  border: 1px solid rgba(248,113,113,0.2);
+  border-radius: var(--ql-radius-sm);
+  background: linear-gradient(135deg, rgba(248,113,113,0.08), rgba(248,113,113,0.04));
+  color: #f87171;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+}
+.ql-watermark-btn:hover {
+  background: linear-gradient(135deg, rgba(248,113,113,0.15), rgba(248,113,113,0.08));
+  border-color: rgba(248,113,113,0.35);
+  box-shadow: 0 0 20px -4px rgba(248,113,113,0.2);
+  transform: translateY(-1px);
+}
+.ql-watermark-btn:active { transform: scale(0.98); }
+.ql-watermark-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* ===== SHIELD MODE BUTTON ===== */
+.ql-shield-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 16px;
+  margin-top: 6px;
+  border: 1px solid rgba(124,90,255,0.2);
+  border-radius: var(--ql-radius-sm);
+  background: linear-gradient(135deg, rgba(124,90,255,0.08), rgba(124,90,255,0.04));
+  color: var(--ql-accent);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+}
+.ql-shield-btn:hover {
+  background: linear-gradient(135deg, rgba(124,90,255,0.15), rgba(124,90,255,0.08));
+  border-color: rgba(124,90,255,0.35);
+  box-shadow: 0 0 20px -4px rgba(124,90,255,0.2);
+  transform: translateY(-1px);
+}
+.ql-shield-btn:active { transform: scale(0.98); }
+.ql-shield-btn.ql-shield-active {
+  background: linear-gradient(135deg, rgba(52,211,153,0.12), rgba(52,211,153,0.06));
+  border-color: rgba(52,211,153,0.3);
+  color: #34d399;
+}
+.ql-shield-btn.ql-shield-active:hover {
+  background: linear-gradient(135deg, rgba(52,211,153,0.18), rgba(52,211,153,0.1));
+  border-color: rgba(52,211,153,0.45);
+  box-shadow: 0 0 20px -4px rgba(52,211,153,0.2);
+}
+
+/* ===== SHIELD OVERLAY (injected on Lovable chat input) ===== */
+.ql-shield-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 999999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 24px;
+  background: rgba(10,10,11,0.88);
+  border: 1.5px solid rgba(124,90,255,0.3);
+  box-shadow: 0 0 40px -8px rgba(124,90,255,0.25), inset 0 0 60px -20px rgba(124,90,255,0.08);
+  cursor: not-allowed;
+  animation: ql-shield-pulse 2.5s ease-in-out infinite;
+  pointer-events: all;
+}
+.ql-shield-overlay svg {
+  width: 32px;
+  height: 32px;
+  stroke: #7c5aff;
+  filter: drop-shadow(0 0 12px rgba(124,90,255,0.5));
+  animation: ql-shield-icon-float 3s ease-in-out infinite;
+}
+.ql-shield-overlay-text {
+  color: #a78bfa;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+.ql-shield-overlay-sub {
+  color: #71717a;
+  font-size: 10px;
+  font-family: 'Inter', sans-serif;
+}
+@keyframes ql-shield-pulse {
+  0%, 100% { border-color: rgba(124,90,255,0.3); box-shadow: 0 0 40px -8px rgba(124,90,255,0.25); }
+  50% { border-color: rgba(124,90,255,0.5); box-shadow: 0 0 60px -8px rgba(124,90,255,0.35); }
+}
+@keyframes ql-shield-icon-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* ===== TABS SYSTEM (Floating Popup) ===== */
+.ql-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 3px;
+  background: var(--ql-bg-surface);
+  border-radius: var(--ql-radius-sm);
+  border: 1px solid var(--ql-border);
+}
+.ql-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: rgba(255,255,255,0.03);
+  color: var(--ql-text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+}
+.ql-tab:hover { background: var(--ql-bg-hover); color: var(--ql-text-primary); }
+.ql-tab.ql-tab-active {
+  background: linear-gradient(135deg, rgba(139,92,246,0.32), rgba(236,72,153,0.22));
+  color: #fff;
+  border: 1px solid rgba(139,92,246,0.45);
+  box-shadow: 0 2px 12px rgba(139,92,246,0.28);
+}
+.ql-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--ql-accent);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+/* ===== CHAT HISTORY (Floating Popup) ===== */
+.ql-chat-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+}
+.ql-chat-messages {
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+.ql-chat-bubble {
+  padding: 10px 12px;
+  margin: 6px 0;
+  border-radius: var(--ql-radius-sm);
+  background: var(--ql-bg-surface);
+  border: 1px solid var(--ql-border);
+  color: var(--ql-text-primary);
+  font-size: 11px;
+  line-height: 1.5;
+  word-break: break-word;
+  transition: border-color var(--ql-transition);
+}
+.ql-chat-bubble:hover { border-color: var(--ql-border-hover); }
+.ql-chat-copyable { cursor: pointer; }
+.ql-chat-copyable:hover {
+  border-color: var(--ql-accent);
+  background: var(--ql-accent-subtle);
+}
+.ql-chat-copyable:active { transform: scale(0.99); }
+.ql-chat-copied {
+  border-color: var(--ql-success) !important;
+  background: var(--ql-success-bg) !important;
+}
+
+/* Toast notification (e.g. "Text copied") */
+.ql-toast {
+  position: absolute;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: linear-gradient(135deg, #8b5cf6, #ec4899 80%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 9px 16px;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(139,92,246,0.4);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 999999999;
+  white-space: nowrap;
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+}
+.ql-toast.ql-toast-show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Send-result notification: card + draining countdown bar (like the license countdown) */
+.ql-toast.ql-toast-withbar {
+  white-space: normal;
+  width: calc(100% - 36px);
+  max-width: 300px;
+  padding: 11px 15px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.ql-toast-success { background: linear-gradient(135deg, #059669, #10b981 85%); box-shadow: 0 8px 24px rgba(16,185,129,0.42); }
+.ql-toast-error   { background: linear-gradient(135deg, #dc2626, #f43f5e 85%); box-shadow: 0 8px 24px rgba(220,38,38,0.42); }
+.ql-toast-warn    { background: linear-gradient(135deg, #d97706, #f59e0b 85%); box-shadow: 0 8px 24px rgba(217,119,6,0.42); }
+.ql-toast-msg { font-size: 12px; font-weight: 700; line-height: 1.4; white-space: pre-line; }
+.ql-toast-bar {
+  width: 100%; height: 5px; border-radius: 6px;
+  background: rgba(255,255,255,0.22); overflow: hidden;
+}
+.ql-toast-bar-fill {
+  height: 100%; width: 100%; border-radius: 6px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.95), rgba(255,255,255,0.7));
+  box-shadow: 0 0 8px rgba(255,255,255,0.5);
+}
+
+/* "Look at me" blink for the native-chat button (when Lovable is busy) */
+@keyframes ql-blink-attention {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(167,139,250,0); filter: brightness(1); transform: scale(1); }
+  50%      { box-shadow: 0 0 18px 5px rgba(167,139,250,0.9); filter: brightness(1.3); transform: scale(1.045); }
+}
+.ql-blink-attention { animation: ql-blink-attention 0.6s ease-in-out infinite; position: relative; z-index: 5; }
+
+/* Notification-sound mute button: red tint when muted */
+.ql-mute-btn { display: inline-flex; align-items: center; justify-content: center; }
+.ql-mute-btn.ql-muted { color: #ef4444; opacity: 0.9; }
+
+/* Server selector (Por defecto / Pruebas) */
+.ql-srv-row { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; font-size: 11px; flex-wrap: wrap; }
+.ql-srv-label { color: var(--ql-text-muted); font-weight: 600; }
+.ql-srv-opt { padding: 3px 10px; border: 1px solid var(--ql-border); background: var(--ql-bg-surface); color: var(--ql-text-secondary); border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600; transition: background-color .2s, border-color .2s, color .2s, opacity .2s, transform .2s, box-shadow .2s; }
+.ql-srv-opt:hover { border-color: var(--ql-border-hover); }
+.ql-srv-opt.ql-srv-active { background: var(--ql-accent); color: #fff; border-color: var(--ql-accent); }
+.ql-srv-opt[data-srv="test"].ql-srv-active { background: #f59e0b; border-color: #f59e0b; color: #000; }
+.ql-chat-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 9px;
+}
+.ql-chat-status-ok { color: var(--ql-success); }
+.ql-chat-status-err { color: var(--ql-danger); }
+.ql-chat-time { color: var(--ql-text-muted); }
+
+.ql-chat-date-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.ql-chat-date-divider::before, .ql-chat-date-divider::after { content: ''; flex: 1; height: 1px; background: var(--ql-border); }
+.ql-chat-date-label {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--ql-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 3px 10px;
+  background: var(--ql-bg-surface);
+  border: 1px solid var(--ql-border);
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.ql-chat-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px 0;
+  border-top: 1px solid var(--ql-border);
+  margin-top: 8px;
+}
+.ql-chat-count { font-size: 10px; color: var(--ql-text-muted); font-weight: 500; }
+.ql-chat-clear {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid rgba(248,113,113,0.2);
+  border-radius: var(--ql-radius-sm);
+  background: rgba(248,113,113,0.05);
+  color: var(--ql-danger);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+  text-align: center;
+}
+.ql-chat-clear:hover { background: rgba(248,113,113,0.12); border-color: rgba(248,113,113,0.35); }
+
+/* ===== NATIVE CHAT MODE ("Usar Chat Padrão") ===== */
+.ql-native-chat-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 16px;
+  margin: 10px 0 4px;
+  border: 1px solid rgba(139,92,246,0.32);
+  border-radius: var(--ql-radius-sm);
+  background: linear-gradient(135deg, rgba(139,92,246,0.16), rgba(236,72,153,0.12));
+  color: #c4b5fd;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  position: relative;
+  overflow: hidden;
+  transition: background-color var(--ql-transition), border-color var(--ql-transition), color var(--ql-transition), opacity var(--ql-transition), transform var(--ql-transition), box-shadow var(--ql-transition);
+  animation: ql-nativebtn-glow 3.2s ease-in-out infinite;
+}
+@keyframes ql-nativebtn-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(139,92,246,0); border-color: rgba(139,92,246,0.28); }
+  50%      { box-shadow: 0 3px 18px rgba(139,92,246,0.22); border-color: rgba(236,72,153,0.42); }
+}
+/* Subtle shine sweep */
+.ql-native-chat-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), transparent);
+  transform: skewX(-20deg);
+  animation: ql-nativebtn-shine 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes ql-nativebtn-shine {
+  0%   { left: -60%; }
+  55%, 100% { left: 130%; }
+}
+.ql-native-chat-btn:hover {
+  background: linear-gradient(135deg, rgba(139,92,246,0.28), rgba(236,72,153,0.20));
+  border-color: var(--ql-accent);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.ql-native-badge {
+  position: absolute;
+  top: -3px;
+  right: 8px;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 60%;
+  overflow: hidden;
+  background: linear-gradient(135deg, #7c5aff, #a78bfa);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  font-family: 'Inter', -apple-system, sans-serif;
+  padding: 2px 8px;
+  border-radius: 10px;
+  box-shadow: 0 2px 12px rgba(124,90,255,0.4);
+  letter-spacing: 0.3px;
+  pointer-events: auto;
+  cursor: pointer;
+  opacity: 0.92;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+  animation: ql-badge-pulse 2s ease-in-out infinite;
+}
+.ql-native-badge .ql-badge-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 110px;
+}
+.ql-native-badge .ql-badge-ext {
+  margin-left: 1px;
+  opacity: 0.85;
+  transition: transform 0.16s ease;
+}
+.ql-native-badge:hover {
+  animation-play-state: paused;
+  opacity: 1;
+  transform: translateY(-1px) scale(1.06);
+  box-shadow: 0 5px 20px rgba(124,90,255,0.7);
+}
+.ql-native-badge:hover .ql-badge-ext { transform: translate(1px, -1px); opacity: 1; }
+.ql-native-badge:active { transform: translateY(0) scale(1.0); }
+@keyframes ql-badge-pulse {
+  0%, 100% { box-shadow: 0 2px 12px rgba(124,90,255,0.4); }
+  50% { box-shadow: 0 2px 20px rgba(124,90,255,0.7); }
+}
+
+.ql-native-return-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px auto 0;
+  padding: 6px 18px;
+  border: 1px solid rgba(124,90,255,0.3);
+  border-radius: 20px;
+  background: rgba(124,90,255,0.1);
+  color: #a78bfa;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'Inter', -apple-system, sans-serif;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  z-index: 99999;
+}
+.ql-native-return-btn:hover {
+  background: rgba(124,90,255,0.2);
+  border-color: rgba(124,90,255,0.5);
+  transform: translateY(-1px);
+}
+
+/* Row that holds the return button + a language-switcher shortcut, so users can
+   change the language right from the native overlay (synced everywhere). */
+.ql-native-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px auto 0;
+}
+.ql-native-actions .ql-native-return-btn { margin: 0; }
+.ql-native-actions .ql-lang-sw { margin: 0; flex-shrink: 0; }
+/* Open the shortcut's dropdown UPWARD — there's little room below the chat input. */
+.ql-native-actions .ql-lang-dropdown {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+/* Premium confidence reassurance message (native Lovable chat) */
+.ql-native-confidence {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 12px auto 0;
+  max-width: 94%;
+  padding: 9px 18px;
+  border-radius: 16px;
+  /* (v9.08) Fondo OSCURO SÓLIDO. Antes era un degradado casi transparente pensado para el editor,
+     que es oscuro. Pero en la portada de lovable.dev el fondo es BLANCO, y el texto (un degradado
+     lila/rosa claro) quedaba ilegible: se leía "Activa tu licencia Lov3Dev" solo entornando los ojos.
+     Con fondo propio se lee igual de bien en el editor oscuro y en la portada clara, sin tener que
+     detectar el color de la página (detectarlo era frágil: gradientes, imágenes, temas…). */
+  background: rgba(18, 15, 30, 0.92);
+  border: 1px solid rgba(124,90,255,0.45);
+  font-family: 'Inter', -apple-system, sans-serif;
+  text-align: center;
+  line-height: 1.4;
+  box-shadow: 0 2px 14px rgba(124,90,255,0.16);
+  pointer-events: none;
+  z-index: 99998;
+  animation: ql-conf-glow 2.8s ease-in-out infinite;
+}
+.ql-native-confidence .ql-conf-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ql-native-confidence .ql-conf-sub {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: #f1f1f1;
+  opacity: 1;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+}
+@keyframes ql-conf-glow {
+  0%, 100% { box-shadow: 0 2px 14px rgba(124,90,255,0.16); border-color: rgba(124,90,255,0.26); }
+  50%      { box-shadow: 0 3px 22px rgba(236,72,153,0.28); border-color: rgba(236,72,153,0.40); }
+}
+.ql-native-confidence .ql-conf-text {
+  background: linear-gradient(90deg, #c4b5fd 0%, #f5b8e0 50%, #c4b5fd 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: ql-conf-shimmer 3.5s linear infinite;
+}
+@keyframes ql-conf-shimmer {
+  to { background-position: 200% center; }
+}
+.ql-native-confidence .ql-conf-spark {
+  color: #f5b8e0;
+  font-size: 12px;
+  flex-shrink: 0;
+  display: inline-block;
+  animation: ql-conf-spark-spin 4s linear infinite;
+}
+@keyframes ql-conf-spark-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+/* El padre tiene pointer-events:none para dejar pasar clics al input de Lovable,
+   pero el botón de IA dentro necesita recibir clics */
+.ql-native-confidence .ql-aiprompt-btn {
+  pointer-events: auto !important;
+}
+
+/* Professional "send your first message" call-to-action — a branded Lov3Dev gradient
+   with a soft expanding halo ring + a gentle breathing scale. No distracting rainbow. */
+/* (26-sep) Antes se animaba box-shadow: repintaba el boton 60 veces por segundo mientras hubiera
+   texto escrito. Ahora solo transform (el boton respira) + un halo ::after que crece y se
+   desvanece (transform + opacity): lo mueve la tarjeta grafica sin repintar. */
+@keyframes ql-send-attn {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes ql-send-halo {
+  0% { transform: scale(1); opacity: .55; }
+  70%, 100% { transform: scale(1.55); opacity: 0; }
+}
+#chatinput-send-message-button.ql-native-send-active,
+#chatinput-send-message-button.ql-native-send-active:disabled {
+  background: linear-gradient(135deg, #7c5aff, #a78bfa) !important;
+  background-image: linear-gradient(135deg, #7c5aff, #a78bfa) !important;
+  animation: none !important;
+  box-shadow: 0 6px 16px -6px rgba(124, 92, 255, .7) !important;
+  position: relative !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+/* (26-sep) Sin halo: el ::after es la FLECHA (ver _qlSetupSendRainbow en content.js). */
+@media (prefers-reduced-motion: reduce) {
+  #chatinput-send-message-button.ql-native-send-active,
+  #chatinput-send-message-button.ql-native-send-active::after { animation: none !important; }
+}
+/* Pause the loop on hover and lean in — clear, confident affordance. */
+#chatinput-send-message-button.ql-native-send-active:hover {
+  transform: translateY(-1px) !important;
+}
+#chatinput-send-message-button.ql-native-send-active:active { transform: scale(.92) !important; }
+/* Keep the arrow icon crisp white on the purple gradient (drives currentColor). */
+#chatinput-send-message-button.ql-native-send-active svg,
+#chatinput-send-message-button.ql-native-send-active svg * {
+  color: #fff !important;
+}
+#chatinput-send-message-button.ql-native-sending {
+  animation: ql-sending-pulse 0.8s ease-in-out infinite !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+}
+@keyframes ql-sending-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+#chatinput-send-message-button.ql-native-sending { background-color: #8b5cf6 !important; }
+
+.ql-native-sending-overlay {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999999999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: 'Segoe UI', sans-serif;
+  box-shadow: 0 4px 20px rgba(124,58,237,0.4);
+  animation: ql-sending-fadein 0.3s ease;
+}
+.ql-native-sending-overlay .ql-spinner {
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: ql-spin 0.6s linear infinite;
+}
+@keyframes ql-spin { to { transform: rotate(360deg); } }
+@keyframes ql-sending-fadein { from { opacity:0; transform: translateX(-50%) translateY(10px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }
+
+.ql-native-toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  z-index: 9999999999;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: 'Inter', -apple-system, sans-serif;
+  opacity: 0;
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, opacity 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.ql-native-toast-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.ql-native-toast-success {
+  background: rgba(34, 197, 94, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+.ql-native-toast-error {
+  background: rgba(248, 113, 113, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+}
+
+/* ===== DRAG & DROP OVERLAY ===== */
+.ql-drag-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(124, 90, 255, 0.15);
+  border: 2px dashed rgba(124, 90, 255, 0.6);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.ql-drag-overlay-inner {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #c4b5fd;
+  background: rgba(10, 10, 11, 0.85);
+  padding: 12px 24px;
+  border-radius: 10px;
+  border: 1px solid rgba(124, 90, 255, 0.3);
+}
+
+
+/* ===== LOV3DEV.NET BRAND REFRESH ===== */
+#ql-floating {
+  background:
+    radial-gradient(circle at 12% -10%, rgba(139,92,246,.22), transparent 34%),
+    radial-gradient(circle at 92% 8%, rgba(236,72,153,.16), transparent 32%),
+    linear-gradient(145deg, rgba(14,12,24,.98), rgba(21,18,42,.96));
+  border-color: rgba(139,92,246,.28);
+  box-shadow: 0 24px 80px -12px rgba(0,0,0,.65), 0 0 42px rgba(139,92,246,.14), inset 0 1px 0 rgba(255,255,255,.06);
+}
+#ql-floating::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .32;
+  background:
+    radial-gradient(ellipse at 20% 15%, rgba(167,139,250,.22), transparent 28%),
+    radial-gradient(ellipse at 80% 90%, rgba(236,72,153,.16), transparent 34%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 1px, transparent 1px 18px);
+  animation: ql-master-wave 9s ease-in-out infinite alternate;
+}
+@keyframes ql-master-wave { from { transform: translate3d(-8px,-4px,0) scale(1); } to { transform: translate3d(8px,4px,0) scale(1.02); } }
+.ql-brand, .ql-header-left { display:flex; align-items:center; gap:8px; }
+.ql-brand-logo, .ql-title-logo { width:24px; height:24px; border-radius:8px; object-fit:cover; box-shadow:0 0 18px rgba(139,92,246,.45); }
+.ql-title-logo { width:28px; height:28px; }
+.ql-license-gate, .ql-profile-card, .ql-template-card, .ql-input-area, .ql-notif-panel, .ql-history-panel {
+  background: linear-gradient(180deg, rgba(28,24,51,.88), rgba(14,12,24,.80));
+  border-color: rgba(139,92,246,.18);
+}
+#ql-validate-btn, #ql-send-btn, .ql-buy-btn, .ql-primary-btn {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899 60%, #a78bfa) !important;
+  color:#ffffff !important;
+  box-shadow: 0 14px 36px rgba(139,92,246,.28), 0 0 24px rgba(236,72,153,.16);
+}
+
+/* ── Borde vivo de la caja del chat de Lovable ─────────────────────────────
+   El mismo latido morado de las preguntas frecuentes de lov3dev.net, pero con el
+   borde entero en vez de solo las esquinas.
+
+   Va sobre `form#chat-input`, que es la caja de escribir de Lovable. Se usa un
+   pseudo-elemento en vez de tocar el `border` del formulario: cambiarle el
+   borde a un elemento de otra web mueve su caja y le descuadra el diseño. Así
+   el marco se dibuja ENCIMA, sin ocupar espacio ni robar clics.               */
+form#chat-input {
+  position: relative;
+}
+form#chat-input::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  /* El marco en su punto MAS brillante, fijo; el latido es solo de OPACIDAD (23-sep). Antes
+     se animaban border-color y una sombra difuminada: eso REPINTA la zona en cada cuadro,
+     60 veces por segundo y para siempre, y le robaba fluidez al scroll del chat. La opacidad
+     la mueve la tarjeta grafica sin repintar nada (will-change le da su propia capa). */
+  border: 1.5px solid rgba(167, 139, 250, .95);
+  box-shadow: 0 0 16px -2px rgba(167, 139, 250, .55);
+  will-change: opacity;
+  pointer-events: none; /* que se pueda seguir escribiendo y pulsando debajo */
+  animation: qlChatEdge 2.4s ease-in-out infinite;
+}
+@keyframes qlChatEdge {
+  0%, 100% { opacity: .37; }
+  50% { opacity: 1; }
+}
+/* (27-sep) En el inicio de Lovable (dashboard) NO va el marco: solo dentro de un proyecto.
+   La marca data-ql-inicio la pone content.js segun la URL. */
+html[data-ql-inicio] form#chat-input::after { display: none !important; }
+/* (27-sep) En los Chats de Lovable (lovable.dev/chats/...) no hay proyecto: Lov3Dev no se muestra
+   (ni la pastilla Lov3Dev, ni la barra de version/modo, ni avisos). Todo es de Lovable. */
+html[data-ql-chatlov] #ql-native-badge,
+html[data-ql-chatlov] #ql-native-panel,
+html[data-ql-chatlov] #ql-native-status,
+html[data-ql-chatlov] #ql-native-confidence,
+html[data-ql-chatlov] #ql-ed-zona { display: none !important; }
+/* Quien tenga puesto "menos animaciones" en su sistema ve el marco quieto. */
+@media (prefers-reduced-motion: reduce) {
+  form#chat-input::after { animation: none; border-color: rgba(167, 139, 250, .6); }
+}
+
+/* ============================================================================
+   CARGADOR SOBRE LA VISTA PREVIA (content.js: _qlCargaPrevia*)
+   Capa fija en <body> colocada encima del iframe de la vista previa mientras Lov3Dev
+   trabaja. Solo cubre la vista previa (pointer-events solo ahi), no la barra de Lovable
+   ni el chat; queda por debajo de la ventana del chat de Lov3Dev (z 2147483000+).
+   La animacion central es assets/lov3dev-cargando.webp (-> .gif -> CSS de respaldo).
+   ============================================================================ */
+#ql-carga-previa {
+  position: fixed;
+  z-index: 2147482000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: auto;
+  /* SIN backdrop-filter (26-sep, "se ve lageado"): el desenfoque se recalculaba en cada cuadro de
+     la animacion sobre toda la vista previa. Un fondo mas opaco se ve casi igual y no cuesta. */
+  /* (26-sep, pedido del dueno) Fondo de MARCA casi solido (el morado oscuro del menu y del cuadro
+     de acceso) con un brillo morado suave detras del logo: la pagina ya no se asoma y el logo resalta.
+     Degradados fijos: no se animan, no cuestan nada mientras gira el logo. */
+  /* (26-sep) Sin el brillo redondo del centro (el dueno lo vio "fake"): difuminado RECTANGULAR,
+     que sigue la forma de la vista previa. Las orillas van mas oscuras y el centro un poco mas
+     claro y morado, con dos degradados lineales (horizontal + vertical). */
+  background:
+    linear-gradient(90deg, rgba(11, 9, 22, .9) 0%, rgba(11, 9, 22, 0) 24%, rgba(11, 9, 22, 0) 76%, rgba(11, 9, 22, .9) 100%),
+    linear-gradient(180deg, rgba(11, 9, 22, .9) 0%, rgba(11, 9, 22, 0) 24%, rgba(11, 9, 22, 0) 76%, rgba(11, 9, 22, .9) 100%),
+    rgba(24, 19, 48, .97);
+  opacity: 0;
+  will-change: opacity;
+  transition: opacity .45s ease;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  contain: layout paint;
+}
+#ql-carga-previa.ql-cp-visible { opacity: 1; }
+#ql-carga-previa.ql-cp-fuera { opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+/* SALIDA "LIBERANDO EL CAMBIO" (~700 ms), solo cuando los cambios ya se ven:
+   1) el logo se encoge (1 -> .85) y se apaga en 250 ms;
+   2) a la vez, un circulo transparente se abre desde el centro (0% -> 150%) en 600 ms:
+      la capa desaparece de dentro hacia fuera. Mascara con el radio animado (@property). */
+@property --ql-cp-r { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+#ql-carga-previa.ql-cp-revelar {
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--ql-cp-r), #000 calc(var(--ql-cp-r) + 2%));
+  mask-image: radial-gradient(circle at 50% 50%, transparent var(--ql-cp-r), #000 calc(var(--ql-cp-r) + 2%));
+  animation: qlCpRevelar .6s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+#ql-carga-previa.ql-cp-revelar .ql-cp-centro { animation: qlCpLogoFuera .25s ease-out forwards; }
+@keyframes qlCpRevelar { from { --ql-cp-r: 0%; } to { --ql-cp-r: 150%; } }
+@keyframes qlCpLogoFuera { from { transform: scale(1); opacity: 1; } to { transform: scale(.85); opacity: 0; } }
+#ql-carga-previa .ql-cp-centro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: min(360px, 86%);
+  padding: 22px 26px 20px;
+  /* SIN TARJETA (26-sep, pedido del dueno): ni fondo, ni borde, ni sombra. Se ve solo la
+     animacion (video circular con su borde difuminado) y el texto flotando sobre la capa. */
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  text-align: center;
+  transform: translateY(6px) scale(.98);
+  transition: transform .45s cubic-bezier(.2, .8, .2, 1);
+}
+#ql-carga-previa.ql-cp-visible .ql-cp-centro { transform: none; }
+#ql-carga-previa.ql-cp-esperando .ql-cp-titulo { display: none; }
+#ql-carga-previa .ql-cp-anim {
+  display: block;
+  width: 130px;
+  height: 130px;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+#ql-carga-previa .ql-cp-video {
+  object-fit: cover;
+  border-radius: 50%;
+  -webkit-mask-image: radial-gradient(circle, #000 52%, transparent 71%);
+  mask-image: radial-gradient(circle, #000 52%, transparent 71%);
+  transform: translateZ(0);
+  pointer-events: none;
+}
+#ql-carga-previa.ql-cp-quieto .ql-cp-anim { width: 72px; height: 72px; border-radius: 18px; }
+#ql-carga-previa.ql-cp-sin-img .ql-cp-anim { display: none; }
+/* Logo Lov3Dev con anillo de puntos (iconos-pasos.js), fijo: sustituye al video y al logo CSS. */
+#ql-carga-previa .ql-cp-grande { display: none; }
+#ql-carga-previa.ql-cp-iconos .ql-cp-grande { display: inline-flex; --ql-pi-t: 72px; margin: 10px 0 16px; }
+#ql-carga-previa.ql-cp-iconos .ql-cp-anim,
+#ql-carga-previa.ql-cp-iconos .ql-cp-css { display: none !important; }
+#ql-carga-previa .ql-cp-titulo {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: #f4f0ff;
+  /* Sin la tarjeta detras, una sombra suave para que se lea sobre cualquier vista previa. */
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .6);
+}
+#ql-carga-previa .ql-cp-paso {
+  /* 26-sep: icono animado del paso (iconos-pasos.js) + texto. El icono se oculta cuando seria
+     el logo (.ql-cp-sin-ico): el logo grande ya esta encima. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 1.4em;
+  max-width: 100%;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #cfc8e8;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .6);
+  /* hueco para la sombra y el brillo del icono sin mover nada de sitio. */
+  padding: 4px 8px;
+  margin: -4px 0;
+}
+#ql-carga-previa .ql-cp-paso .ql-cp-paso-ico { --ql-pi-t: 16px; }
+#ql-carga-previa .ql-cp-paso.ql-cp-sin-ico .ql-cp-paso-ico { display: none; }
+#ql-carga-previa .ql-cp-paso-t {
+  min-width: 0;
+  /* (31-oct) Varios agentes: una línea por agente ("Editando a.tsx" / "Editando b.tsx"); cada línea sigue sin partirse. */
+  white-space: pre;
+  text-align: center;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* overflow:hidden recortaria la sombra: hueco para ella. */
+  padding: 3px 2px;
+  margin: -3px 0;
+}
+/* Segunda linea (26-sep): "N cambios en cola — Lovable reconstruye de uno en uno". Vacia = oculta. */
+#ql-carga-previa .ql-cp-sub {
+  max-width: 100%;
+  margin-top: -5px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #9d95bd;
+  text-align: center;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .6);
+}
+#ql-carga-previa .ql-cp-sub:empty { display: none; }
+/* Barra de progreso indeterminada, sutil. */
+#ql-carga-previa .ql-cp-barra {
+  position: relative;
+  width: 168px;
+  height: 3px;
+  margin-top: 4px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(167, 139, 250, .16);
+}
+#ql-carga-previa .ql-cp-barra i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(124, 92, 255, 0), #a78bfa, rgba(124, 92, 255, 0));
+  animation: qlCpBarra 1.6s ease-in-out infinite;
+}
+@keyframes qlCpBarra { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+/* Respaldo si no carga ni el .webp ni el .gif: dos arcos girando en los colores de Lov3Dev. */
+/* Respaldo si no carga ni el video ni las imagenes (p. ej. extension recargada sin F5): el LOGO de
+   Lov3Dev en SVG dentro del codigo, con brillo que respira y un anillo de puntos girando, igual que
+   la animacion. Nada de arcos genericos (pedido del dueno 26-sep). */
+#ql-carga-previa .ql-cp-css { display: none; position: relative; width: 130px; height: 130px; align-items: center; justify-content: center; }
+#ql-carga-previa.ql-cp-sin-img .ql-cp-css { display: flex; }
+#ql-carga-previa .ql-cp-css .ql-cp-logo-svg {
+  position: relative;
+  border-radius: 18px;
+  filter: drop-shadow(0 0 18px rgba(139, 92, 246, .55));
+  animation: qlCpRespira 2.4s ease-in-out infinite;
+}
+#ql-carga-previa .ql-cp-css .ql-cp-anillo {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 2px dotted rgba(196, 181, 253, .75);
+  box-shadow: 0 0 22px rgba(139, 92, 246, .35) inset;
+  animation: qlCpGiro 6s linear infinite;
+}
+@keyframes qlCpGiro { to { transform: rotate(360deg); } }
+@keyframes qlCpRespira { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+/* Tema claro de Lovable. */
+html[data-ql-tema="claro"] #ql-carga-previa { background: rgba(250, 248, 255, .86); }
+/* En claro tampoco hay tarjeta; el texto oscuro sobre la capa clara se lee sin sombra. */
+html[data-ql-tema="claro"] #ql-carga-previa .ql-cp-titulo,
+html[data-ql-tema="claro"] #ql-carga-previa .ql-cp-paso,
+html[data-ql-tema="claro"] #ql-carga-previa .ql-cp-sub { text-shadow: none; }
+html[data-ql-tema="claro"] #ql-carga-previa .ql-cp-titulo { color: #0f0a1c; }
+html[data-ql-tema="claro"] #ql-carga-previa .ql-cp-paso,
+html[data-ql-tema="claro"] #ql-carga-previa .ql-cp-paso-t { color: #4a4363; }
+html[data-ql-tema="claro"] #ql-carga-previa .ql-cp-sub { color: #66607d; }
+/* Menos animaciones: sin fundidos ni movimiento (la imagen ya es el logo quieto). */
+@media (prefers-reduced-motion: reduce) {
+  #ql-carga-previa, #ql-carga-previa .ql-cp-centro { transition: none; }
+  #ql-carga-previa .ql-cp-barra i, #ql-carga-previa .ql-cp-css .ql-cp-anillo, #ql-carga-previa .ql-cp-css .ql-cp-logo-svg { animation: none; }
+  #ql-carga-previa .ql-cp-barra i { left: 30%; }
+  #ql-carga-previa.ql-cp-revelar { -webkit-mask-image: none; mask-image: none; animation: none; opacity: 0; transition: opacity .2s ease; }
+  #ql-carga-previa.ql-cp-revelar .ql-cp-centro { animation: none; }
+}
+
+/* (26-sep) "Chat Lov3Dev": el nombre con el mismo brillo que en el cuadro de acceso, junto al logo
+   animado. Solo se mueve background-position de una linea de texto: barato. */
+@keyframes qlTituloBrillo { 0%, 18% { background-position: 120% 0; } 62%, 100% { background-position: -20% 0; } }
+#ql-lov-title.ql-titulo-lov3dev {
+  background: linear-gradient(100deg, #ffffff 0%, #ffffff 38%, #c4b5fd 46%, #f5f0ff 50%, #a78bfa 54%, #ffffff 62%, #ffffff 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: qlTituloBrillo 3.6s ease-in-out .5s 3 both;
+}
+@media (prefers-reduced-motion: reduce) { #ql-lov-title.ql-titulo-lov3dev { animation: none; } }
+
+/* (26-sep) El tiempo de la barra de abajo en la MISMA pastilla que el panel lateral: punto verde que
+   late (halo con transform/opacity) + el tiempo. Ambar con menos de 1 h, rojo en los ultimos 10 min. */
+#ql-native-countdown.ql-dur-pill {
+  gap: 6px;
+  padding: 3px 9px 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(52, 211, 153, .35);
+  background: rgba(52, 211, 153, .08);
+  line-height: 1;
+}
+#ql-native-countdown.ql-dur-pill { position: relative; }
+#ql-native-countdown.ql-dur-pill::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, .18);
+}
+/* Halo que crece y se desvanece: capa propia, solo transform/opacity (no repinta). */
+#ql-native-countdown.ql-dur-pill::after {
+  content: "";
+  position: absolute; left: 8px; top: 50%;
+  width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%;
+  background: #34d399; pointer-events: none;
+  will-change: transform, opacity;
+  animation: qlDurLate 1.8s ease-out infinite;
+}
+@keyframes qlDurLate { 0% { transform: scale(1); opacity: .55; } 80%, 100% { transform: scale(2.6); opacity: 0; } }
+#ql-native-countdown.ql-dur-pill.ql-dur-poco { border-color: rgba(245, 197, 66, .45); background: rgba(245, 197, 66, .09); }
+#ql-native-countdown.ql-dur-pill.ql-dur-poco::before,
+#ql-native-countdown.ql-dur-pill.ql-dur-poco::after { background: #f5c542; }
+#ql-native-countdown.ql-dur-pill.ql-dur-urge { border-color: rgba(255, 107, 129, .5); background: rgba(255, 107, 129, .1); }
+#ql-native-countdown.ql-dur-pill.ql-dur-urge::before { background: #ff6b81; }
+#ql-native-countdown.ql-dur-pill.ql-dur-urge::after { background: #ff6b81; animation-duration: .9s; }
+@media (prefers-reduced-motion: reduce) { #ql-native-countdown.ql-dur-pill::after { animation: none; opacity: 0; } }
+/* (26-sep) Licencia de pago PENDIENTE DE INICIAR: la duracion completa quieta ("30d · sin iniciar")
+   con punto lila FIJO, sin latido: el tiempo todavia no corre. Empieza con el primer mensaje. */
+#ql-native-countdown.ql-dur-pill.ql-dur-pend { border-color: rgba(167, 139, 250, .45); background: rgba(167, 139, 250, .1); }
+#ql-native-countdown.ql-dur-pill.ql-dur-pend::before { background: #a78bfa; box-shadow: 0 0 0 2px rgba(167, 139, 250, .2); }
+#ql-native-countdown.ql-dur-pill.ql-dur-pend::after { animation: none; opacity: 0; }
+
+/* ── Vista previa de adjuntos del chat Lov3Dev (26-sep) ─────────────────────────────────────────
+   Mismo cuadro que el panel lateral (sidepanel.css "Vista previa de adjuntos"): tarjeta morada
+   oscura con borde lila, cabecera con icono, nombre y peso, X redonda que gira al pasar el cursor.
+   Entra solo con opacity/transform; sin backdrop-filter (se recalculaba en cada fotograma). */
+.ql-ed-adj-abre, .ql-ed-att-abre { cursor: pointer; transition: border-color .15s ease, transform .15s ease; }
+.ql-ed-adj-abre:hover, .ql-ed-att-abre:hover { border-color: rgba(167, 139, 250, .6) !important; transform: translateY(-1px); }
+.ql-ed-adj-abre:focus-visible, .ql-ed-att-abre:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+#ql-ed-vp {
+  position: fixed; inset: 0; z-index: 2147483600;
+  display: flex; align-items: center; justify-content: center;
+  padding: 28px 20px; box-sizing: border-box;
+  background: rgba(8, 6, 14, .82);
+  font-family: inherit; text-align: left;
+  animation: qlVpFondo .16s ease-out both;
+}
+@keyframes qlVpFondo { from { opacity: 0; } to { opacity: 1; } }
+#ql-ed-vp .ql-vp-caja {
+  display: flex; flex-direction: column; box-sizing: border-box;
+  width: 100%; max-width: 920px; max-height: 100%; min-height: 0;
+  border-radius: 16px; overflow: hidden;
+  background: linear-gradient(180deg, #1d1838, #131026);
+  border: 1px solid rgba(167, 139, 250, .34);
+  box-shadow: 0 22px 50px -18px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .06);
+  animation: qlVpEntra .2s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes qlVpEntra { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+#ql-ed-vp .ql-vp-cab { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 11px 12px 10px 14px; border-bottom: 1px solid rgba(167, 139, 250, .16); }
+#ql-ed-vp .ql-vp-ico {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px;
+  background: rgba(167, 139, 250, .14); border: 1px solid rgba(167, 139, 250, .32); color: #d9ceff;
+}
+#ql-ed-vp .ql-vp-ico svg { width: 16px; height: 16px; }
+#ql-ed-vp .ql-vp-tit { flex: 1; min-width: 0; }
+#ql-ed-vp .ql-vp-nom { font-size: 13px; line-height: 1.35; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ql-ed-vp .ql-vp-peso { font-size: 11px; line-height: 1.3; color: #a59cc9; margin-top: 1px; }
+#ql-ed-vp .ql-vp-cerrar {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; padding: 0; margin: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .04); color: #cfc6ef;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+#ql-ed-vp .ql-vp-cerrar svg { display: block; transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+#ql-ed-vp .ql-vp-cerrar:hover { background: rgba(255, 107, 129, .12); border-color: rgba(255, 107, 129, .4); color: #fff; }
+#ql-ed-vp .ql-vp-cerrar:hover svg { transform: rotate(90deg); }
+#ql-ed-vp .ql-vp-cerrar:focus { outline: none; }
+#ql-ed-vp .ql-vp-cerrar:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+#ql-ed-vp .ql-vp-cuerpo { flex: 1 1 auto; min-height: 0; overflow: auto; background: #0e0b1a; }
+#ql-ed-vp .ql-vp-texto {
+  margin: 0; padding: 12px 14px; min-height: 100%; box-sizing: border-box; border: 0; background: transparent;
+  font: 12px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace; color: #ddd4ff;
+  white-space: pre; tab-size: 2; counter-reset: qlvpln; text-align: left;
+}
+#ql-ed-vp .ql-vp-ln { display: block; }
+#ql-ed-vp .ql-vp-ln::before {
+  counter-increment: qlvpln; content: counter(qlvpln); display: inline-block; width: 3.2em; margin-right: 12px;
+  text-align: right; color: #5d5680; user-select: none;
+}
+#ql-ed-vp .ql-vp-aviso { padding: 7px 14px; font-size: 11px; color: #f5d98a; background: rgba(245, 197, 66, .08); border-bottom: 1px solid rgba(245, 197, 66, .3); }
+#ql-ed-vp .ql-vp-pdf { display: block; width: 100%; height: min(80vh, 1000px); border: 0; background: #fff; }
+#ql-ed-vp .ql-vp-video { display: block; width: 100%; max-height: 80vh; background: #000; }
+#ql-ed-vp .ql-vp-audio { display: block; width: calc(100% - 28px); margin: 22px 14px; }
+@media (max-width: 640px) { #ql-ed-vp { padding: 12px 8px; } }
+@media (prefers-reduced-motion: reduce) {
+  #ql-ed-vp, #ql-ed-vp .ql-vp-caja { animation: none; }
+  .ql-ed-adj-abre, .ql-ed-att-abre, #ql-ed-vp .ql-vp-cerrar svg { transition: none; }
+}
+
+/* (27-sep) Los menús y cuadros flotantes de Lovable (el del nombre del proyecto: "créditos",
+   "New draft", ajustes...) se abren en un "portal" al final de la página. Nuestra ventana del chat
+   (#ql-lovable-window, z-index casi máximo) quedaba ENCIMA y los tapaba. Se suben por encima de la
+   ventana: lo que el usuario abre a propósito siempre debe verse completo. */
+[data-base-ui-portal] > [data-open],
+[data-base-ui-portal] > [role="presentation"],
+[data-radix-popper-content-wrapper] { z-index: 2147483600 !important; }

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Download, FolderOpen, KeyRound, MonitorCog, ToggleRight } from "lucide-react";
 import { BRAND } from "@/lib/brand";
-import { FOXGEN_540 } from "@/lib/extension-releases";
+import { FOXGEN_540, FOXGEN_550 } from "@/lib/extension-releases";
 import { ExtensionDownloadButton } from "@/components/site/extension-download-button";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -59,6 +59,11 @@ const RELEASES: Release[] = [
     notes: "Original build with licence gate on lovable.dev.",
     href: "/foxgen-pro-extension.zip",
     file: "FoxGEN-Pro-5.1.5.zip",
+  },
+  {
+    ...FOXGEN_550,
+    tag: "New edition",
+    logo: BRAND.mark,
   },
   {
     ...FOXGEN_540,
@@ -139,7 +144,7 @@ export default function DownloadPage() {
                   variant={r.recommended ? "default" : "outline"}
                   className="h-10 shrink-0 px-4"
                 >
-                  {r.version === FOXGEN_540.version ? 'Download 5.40' : 'Download'}
+                  {r.version === FOXGEN_540.version || r.version === FOXGEN_550.version ? `Download ${r.version}` : 'Download'}
                 </ExtensionDownloadButton>
               </div>
             ))}
