@@ -4,13 +4,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
-  BookOpenText,
   ChatCircleDots,
   CheckCircle,
   Gift,
   Lifebuoy,
   MagnifyingGlass,
-  PlayCircle,
   SealCheck,
   ShieldCheck,
   Sparkle,
@@ -132,7 +130,6 @@ function Home() {
   const members = site.data?.stats.members ?? null;
   const requiredTasks = site.data?.stats.requiredTasks ?? null;
   const rewards = site.data?.rewards ?? [];
-  const guide = site.data?.guide ?? [];
 
   const faqs: FaqItem[] = [
     { q: FAQ_SCHEMA[0]!.q, a: <>{FAQ_SCHEMA[0]!.a} Right now {catalog.data ? `${live.length} products are in stock` : "the catalogue is loading"}. <Link to="/shop" className="text-primary underline">Explore all offers</Link>.</> },
@@ -427,54 +424,6 @@ function Home() {
               </div>
             </div>
           </Reveal>
-        </section>
-
-        {/* TUTORIALS */}
-        <section aria-labelledby="tutorials-title" className="container-page py-16 lg:py-24">
-          <Reveal>
-            <SectionHead
-              eyebrow="Tutorials and updates"
-              title={links.guide_title ?? "Setup guides"}
-              body="Short written guides for installing and using the FoxGEN Pro extension."
-              action={
-                <Link to="/tutorials" className="body-5 inline-flex items-center gap-1 rounded-full border border-border px-3 py-2 transition duration-300 hover:bg-muted">
-                  All tutorials <ArrowRight size={14} />
-                </Link>
-              }
-            />
-          </Reveal>
-          {site.isLoading ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-muted" />)}</div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {guide.slice(0, 5).map((g, i) => (
-                <Reveal key={g.id} delay={i * 60}>
-                  <Link to="/tutorials" className={`group flex h-full flex-col rounded-2xl border border-border bg-card p-6 transition duration-500 ${ease} hover:-translate-y-1 hover:shadow-soft`}>
-                    <span className="inline-flex size-10 items-center justify-center rounded-xl bg-muted"><BookOpenText size={20} /></span>
-                    <h3 className="title-3 mt-4">{g.heading.replace(/^\d+\.\s*/, "")}</h3>
-                    <p className="body-6 mt-2 line-clamp-3 text-muted-foreground">{g.body}</p>
-                    <span className="caption-1 mt-auto inline-flex items-center gap-1 pt-4 text-primary">Read guide <ArrowRight size={14} /></span>
-                  </Link>
-                </Reveal>
-              ))}
-              {links.youtube_url && (
-                <Reveal delay={300}>
-                  <a href={links.youtube_url} target="_blank" rel="noreferrer" className={`flex h-full flex-col rounded-2xl bg-ink p-6 text-ink-foreground transition duration-500 ${ease} hover:-translate-y-1`}>
-                    <PlayCircle size={32} weight="fill" />
-                    <h3 className="title-3 mt-4">Video walkthroughs</h3>
-                    <p className="body-6 mt-2 opacity-80">Watch setup videos and updates on the Foxgen YouTube channel.</p>
-                    <span className="caption-1 mt-auto inline-flex items-center gap-1 pt-4">Watch on YouTube <ArrowRight size={14} /></span>
-                  </a>
-                </Reveal>
-              )}
-              {guide.length === 0 && !links.youtube_url && (
-                <div className="rounded-2xl border border-dashed border-border p-6 text-center sm:col-span-2 lg:col-span-3">
-                  <p className="title-3">Guides are on the way</p>
-                  <p className="body-6 mt-1 text-muted-foreground">Ask support if you need help setting up a product.</p>
-                </div>
-              )}
-            </div>
-          )}
         </section>
 
         {/* SUPPORT */}

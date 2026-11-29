@@ -281,6 +281,13 @@
       "when": 1795818935063,
       "tag": "0039_admin_member_summaries",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795995297744,
+      "tag": "0040_add_usdt_bep20_method",
+      "breakpoints": true
     }
   ]
 }

@@ -17,7 +17,7 @@ export async function walletFundingBot(profileId: string, chatId: number, action
     const methods=await db.from('payment_methods').select('id,name,provider,recipient,currency').eq('channel','telegram').eq('enabled',true).order('display_order');
     if(methods.error) throw new Error('Could not load funding methods');
     const eligible=(methods.data??[]).filter(m=>['upi','binance_id','usdt_bep20'].includes(m.provider)&&m.recipient&&['INR','USDT'].includes(m.currency));
-    await send("💰 <b>ADD FUNDS</b>\n━━━━━━━━━━━━━━\nChoose a payment method 👇\n₹100 = $1 USD / USDT wallet funds.\nAfter approval, spend your wallet balance in Shop. Referral credits remain separate.", [...eligible.map(m=>[{text:`${m.provider==='upi'?'🔵':'🟢'} ${m.name}`,callback_data:`fundmethod:${m.id}`}]),[{text:'💳 Visa / Mastercard · Coming Soon',callback_data:'soon'}],[{text:'🏦 International bank · Coming Soon',callback_data:'soon'}],[{text:'👛 Wallet',callback_data:'wallet'}]]);
+    await send("🔴 <b>DEPOSIT</b>\n<blockquote>💱 Rate: ₹100 = $1 USD / USDT\n✅ Funds are added after payment approval.\n🛍️ Spend your wallet balance in Shop.</blockquote>\nChoose a payment method 👇", [...eligible.map(m=>[{text:`${m.provider==='upi'?'🇮🇳':m.provider==='usdt_bep20'?'💎':'🟡'} ${m.name}`,callback_data:`fundmethod:${m.id}`}]),[{text:'💳 Visa / Mastercard · Coming Soon',callback_data:'soon'}],[{text:'🏦 International bank · Coming Soon',callback_data:'soon'}],[{text:'👛 Wallet',callback_data:'wallet'}]]);
     return true;
   }
   if(action==='fundcancel'){
