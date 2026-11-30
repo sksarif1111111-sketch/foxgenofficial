@@ -46,7 +46,7 @@
 - Theme: `.dark` on <html> via `src/lib/theme.ts`; colours only in `src/styles.css`.
 - AI product pictures: Cloudflare Workers AI (`product-image.server.ts`) fills only imageless, never-attempted products.
 - CRM write actions run once per request key (`shop_crm_action_requests`) and never echo credentials; member/top-up feeds come from DB triggers so every change re-syncs.
-- Bot hot path: short in-memory caches, sessions read only for text/photos, logging after reply; keeps taps fast.
+- Bot hot path: cache settled values only; await request-owned I/O or retain CRM work with request-scoped waitUntil, never shared pending promises; avoids stranded requests.
 - Licence credits change only via locking `license_adjust_credits`; extension credit calls reroute to `/api/public/license/credits-*`, so balances never go negative.
 - Customer sign-in uses one root-mounted dialog and shared form; `/login` retains public OAuth/email callbacks, signup waits for Auth verification, and names stay in non-authorizing Auth metadata so all entry points share one flow.
 

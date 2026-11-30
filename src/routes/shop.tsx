@@ -628,7 +628,7 @@ function ShopPage() {
         {/* CHECKOUT */}
         {inCheckout && product && (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.4fr_1fr]">
-            <div>
+            <div className="min-w-0">
               <Stepper step={step} />
 
               {step === "quantity" && (
@@ -689,20 +689,20 @@ function ShopPage() {
                         key={m.id}
                         type="button"
                         onClick={() => setMethod(m)}
-                        className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition ${
+                        className={`flex h-auto w-full min-w-0 items-start justify-between gap-3 whitespace-normal rounded-xl border px-4 py-3.5 text-left text-sm transition ${
                           method?.id === m.id ? "border-primary bg-accent ring-1 ring-primary" : "border-border hover:bg-muted"
                         }`}
                       >
-                        <span className="flex items-center gap-3">
-                          <span className={`flex size-5 items-center justify-center rounded-full border ${method?.id === m.id ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}>
+                        <span className="flex min-w-0 items-start gap-3">
+                          <span className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${method?.id === m.id ? "border-primary bg-primary text-primary-foreground" : "border-input"}`}>
                             {method?.id === m.id && <Check className="size-3" />}
                           </span>
-                          <span className="font-medium">
+                          <span className="min-w-0 break-words font-medium">
                             {paymentDisplayName(m)}
                             {m.provider !== "upi" && m.network ? <span className="text-muted-foreground"> · {m.network}</span> : null}
                           </span>
                         </span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="shrink-0 text-xs text-muted-foreground">
                           {m.provider === "wallet" ? `Balance $${(wallet?.balance ?? 0).toFixed(2)}` : m.currency === "INR" ? "INR" : m.currency}
                         </span>
                       </Button>
@@ -779,6 +779,7 @@ function ShopPage() {
                     </div>
                   </dl>
                   {method?.instructions && <p className="mt-4 text-sm text-muted-foreground">{method.instructions}</p>}
+                  {method?.provider === "upi" && <p className="mt-3 text-sm">Network: {paymentDisplayNetwork(method)}. Pay using PhonePe only. For another method, <Link to="/support" className="underline">contact Support</Link>.</p>}
                   <div className="mt-6 grid gap-4">
                     <label className="block text-sm font-medium">
                       {method?.reference_label ?? "Transaction reference"}

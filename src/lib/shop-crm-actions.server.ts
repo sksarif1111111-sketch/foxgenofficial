@@ -62,7 +62,7 @@ async function resync(orderId: string | null, customerId: string | null) {
   if (orderId) await db.from("shop_orders").update({ updated_at: new Date().toISOString() }).eq("id", orderId);
   if (customerId) await db.rpc("shop_enqueue_customer", { _id: customerId });
   const { kickCrmSync } = await import("@/lib/shop-crm.server");
-  kickCrmSync();
+  await kickCrmSync();
 }
 
 export async function messageCustomer(input: { order_id?: string; customer_id?: string; message: string; channels: Array<"telegram" | "email" | "account"> }): Promise<ActionResult> {
