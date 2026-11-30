@@ -32,9 +32,23 @@ type Release = {
   file: string;
   logo?: string;
   recommended?: boolean;
+  comingSoon?: boolean;
 };
 
 const RELEASES: Release[] = [
+  {
+    ...FOXGEN_540,
+    tag: "Recommended",
+    logo: BRAND.mark,
+    recommended: true,
+  },
+  {
+    ...FOXGEN_550,
+    tag: "Coming soon",
+    notes: "Full FoxGEN branding and English interface. Available soon.",
+    logo: BRAND.mark,
+    comingSoon: true,
+  },
   {
     name: "FoxGEN Pro",
     version: "6.20",
@@ -42,7 +56,6 @@ const RELEASES: Release[] = [
     notes: "No screen shaking, no send cooldown and the new premium panel.",
     href: "/foxgen-pro-6.20.zip",
     file: "FoxGEN-Pro-6.20.zip",
-    recommended: true,
   },
   {
     name: "FoxGEN Pro · Lovable edition",
@@ -59,16 +72,6 @@ const RELEASES: Release[] = [
     notes: "Original build with licence gate on lovable.dev.",
     href: "/foxgen-pro-extension.zip",
     file: "FoxGEN-Pro-5.1.5.zip",
-  },
-  {
-    ...FOXGEN_550,
-    tag: "New edition",
-    logo: BRAND.mark,
-  },
-  {
-    ...FOXGEN_540,
-    tag: "New edition",
-    logo: BRAND.mark,
   },
 ];
 
@@ -130,7 +133,9 @@ export default function DownloadPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-semibold">{r.name}</p>
                     <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">v{r.version}</span>
-                    {r.recommended ? (
+                    {r.comingSoon ? (
+                      <span className="rounded-md bg-warning/20 px-1.5 py-0.5 text-[11px] font-medium text-warning-foreground">Coming soon</span>
+                    ) : r.recommended ? (
                       <span className="rounded-md bg-primary px-1.5 py-0.5 text-[11px] font-medium text-primary-foreground">Recommended</span>
                     ) : (
                       <span className="text-xs text-muted-foreground">{r.tag}</span>
@@ -138,14 +143,14 @@ export default function DownloadPage() {
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">{r.notes}</p>
                 </div>
-                <ExtensionDownloadButton
+                {r.comingSoon ? <span className="inline-flex h-10 shrink-0 items-center rounded-md border border-dashed border-border px-4 text-sm text-muted-foreground">Coming soon</span> : <ExtensionDownloadButton
                   href={r.href}
                   file={r.file}
                   variant={r.recommended ? "default" : "outline"}
                   className="h-10 shrink-0 px-4"
                 >
                   {r.version === FOXGEN_540.version || r.version === FOXGEN_550.version ? `Download ${r.version}` : 'Download'}
-                </ExtensionDownloadButton>
+                </ExtensionDownloadButton>}
               </div>
             ))}
           </div>

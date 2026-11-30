@@ -3,7 +3,7 @@ import { orderEvent } from "@/lib/shop.server";
 
 export type ActionResult = { status: number; body: Record<string, unknown> };
 const ok = (extra: Record<string, unknown> = {}): ActionResult => ({ status: 200, body: { ok: true, ...extra } });
-const fail = (status: number, error: string, message?: string): ActionResult => ({ status, body: { ok: false, error, ...(message ? { message } : {}) } });
+const fail = (status: number, error: string, message?: string): ActionResult => ({ status, body: { ok: false, error, code: error, ...(message ? { message } : {}) } });
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Run an action once per request key; retries replay the stored response and never repeat side effects. */
@@ -131,12 +131,9 @@ export async function approveAndDeliver(input: { order_id: string; fields: Deliv
   await orderEvent(order.id, existing.data ? "fulfillment_updated" : "fulfillment_added", "crm", "instructions");
   const delivery: Record<string, string> = {};
   const isTelegram = order.channel === "telegram";
-  // Website orders also get a Telegram copy when the buyer's profile has a linked Telegram ID.
-  let telegramChat: number | null = order.telegram_user_id;
-  if (!telegramChat && order.customer_external_id) {
-    const linked = await db.from("profiles").select("telegram_user_id").eq("id", order.customer_external_id).maybeSingle();
-    telegramChat = linked.data?.telegram_user_id ?? null;
-  }
+  // Telegram only to the chat recorded on this exact order (verified bot buyer). Website accounts have no
+  // verified Telegram link, so credentials are never routed through a looked-up profile.
+  const telegramChat: number | null = order.telegram_user_id;
   if (telegramChat) { const r = await sendTelegramDelivery(order.id, "crm", telegramChat); delivery["telegram"] = r.ok ? "sent" : r.reason ?? "failed"; }
   else delivery["telegram"] = "no_telegram";
   if (!isTelegram) {
@@ -146,7 +143,7 @@ export async function approveAndDeliver(input: { order_id: string; fields: Deliv
   if (delivery["telegram"] !== "sent" && delivery["email"] !== "sent") {
     await orderEvent(order.id, "delivery_failed", "crm", Object.entries(delivery).map(([k, v]) => `${k}=${v}`).join(", "));
     await resync(order.id, order.customer_external_id);
-    return { status: 409, body: { ok: false, error: "DELIVERY_FAILED", message: "No delivery channel reached the customer. The order stays awaiting fulfillment.", delivery } };
+    return { status: 409, body: { ok: false, error: "DELIVERY_FAILED", code: "DELIVERY_FAILED", message: "No delivery channel reached the customer. The order stays awaiting fulfillment.", delivery } };
   }
   if (!isTelegram) delivery["account"] = "visible_in_my_orders";
   const now = new Date().toISOString();

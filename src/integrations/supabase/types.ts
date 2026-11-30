@@ -1410,6 +1410,48 @@ export type Database = {
           },
         ]
       }
+      product_stock_alerts: {
+        Row: {
+          created_at: string
+          id: string
+          notified_at: string | null
+          notify_pending_at: string | null
+          product_id: string
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notified_at?: string | null
+          notify_pending_at?: string | null
+          product_id: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notified_at?: string | null
+          notify_pending_at?: string | null
+          product_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_stock_alerts_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_stock_alerts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           availability: string
@@ -1591,6 +1633,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          bot_blocked_at: string | null
           created_at: string
           credits_available: number
           credits_earned: number
@@ -1599,6 +1642,7 @@ export type Database = {
           id: string
           last_name: string | null
           member_number: number | null
+          promo_opt_out: boolean
           referral_code: string
           referred_by: string | null
           status: string
@@ -1608,6 +1652,7 @@ export type Database = {
           web_token: string
         }
         Insert: {
+          bot_blocked_at?: string | null
           created_at?: string
           credits_available?: number
           credits_earned?: number
@@ -1616,6 +1661,7 @@ export type Database = {
           id?: string
           last_name?: string | null
           member_number?: number | null
+          promo_opt_out?: boolean
           referral_code: string
           referred_by?: string | null
           status?: string
@@ -1625,6 +1671,7 @@ export type Database = {
           web_token?: string
         }
         Update: {
+          bot_blocked_at?: string | null
           created_at?: string
           credits_available?: number
           credits_earned?: number
@@ -1633,6 +1680,7 @@ export type Database = {
           id?: string
           last_name?: string | null
           member_number?: number | null
+          promo_opt_out?: boolean
           referral_code?: string
           referred_by?: string | null
           status?: string
@@ -1891,23 +1939,35 @@ export type Database = {
       }
       shop_customer_accounts: {
         Row: {
+          country_code: string | null
           created_at: string
           email: string | null
+          first_name: string | null
+          last_name: string | null
           member_number: number
+          middle_name: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          country_code?: string | null
           created_at?: string
           email?: string | null
+          first_name?: string | null
+          last_name?: string | null
           member_number?: number
+          middle_name?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          country_code?: string | null
           created_at?: string
           email?: string | null
+          first_name?: string | null
+          last_name?: string | null
           member_number?: number
+          middle_name?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -2781,6 +2841,7 @@ export type Database = {
         Args: { _customer?: string; _profile?: string }
         Returns: number
       }
+      shop_inr_rate: { Args: never; Returns: number }
       shop_mark_delayed: { Args: never; Returns: number }
       shop_member_summaries: { Args: { _ids: string[] }; Returns: Json }
       shop_pause_crm_when_drained: { Args: never; Returns: undefined }

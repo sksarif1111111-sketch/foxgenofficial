@@ -1,5 +1,16 @@
 # Roadmap
 
+## Store + bot upgrade (Nov 30 2026)
+- [x] CRM fixes: allowlisted https CRM URL, Telegram delivery only to the order's own verified chat, `error`+`code` on action errors, logged retry-job failures; payment-proofs bucket already private.
+- [x] Custom domain: site_url (foxyaihub.com) replaces remaining hardcoded fallbacks.
+- [x] Payments: Solana disabled, USDT (BEP-20, BNB Smart Chain) on website + bot, no International bank, one Visa/Mastercard coming-soon line, compact bot checkout with balance and no Add funds; INR fallback price = USD × inr_per_usd in the order function.
+- [x] Bot catalogue: in-stock first, ○/● green/red buttons, short photo caption + Details, View on website, Notify me / back-in-stock alerts, /start prod_<id>, website Buy on Telegram.
+- [x] Sign-in: email + password only, duplicate email → log in, first/middle/last name + country saved to account and CRM, editable on Account page.
+- [x] Tutorials = website buying guide; Extension page recommends 5.40, 5.50 coming soon.
+- [ ] Scheduled broadcasts + Admin Broadcasts tab (rules saved in memory).
+- [ ] Prices by country (₹ big for India, $ big elsewhere, header switch, admin INR-per-USD field).
+- [ ] Coupons: Admin Coupons tab, server-side discount at website + bot checkout, FOXGEN STUDENT = 10%.
+
 ## Compact sign-in pop-up (Nov 30 2026)
 - [x] Shared current-page modal, Google/email only, signup first/optional middle names in existing Auth metadata, code/link verification and recovery preserved; disabled unused social providers.
 - [x] Warm champagne/silver day/night switch; 11 rule tests, 320/390/754/1280px checks, actual password sign-in/account readback/reload/logout and mocked signup/invalid-code/cooldown verified; no runtime errors. Google account selection requires a real provider roundtrip.

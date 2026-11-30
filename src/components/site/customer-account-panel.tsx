@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -7,6 +7,8 @@ import { ArrowUpRight, CheckCircle, Copy, GraduationCap, Receipt, ShoppingBag, U
 import { supabase } from "@/integrations/supabase/client";
 import { customerAccountSummary, customerMyOrders } from "@/lib/customer-shop.functions";
 import { studentVoucher } from "@/lib/customer-account.policy";
+import { customerSignupMetadata } from "@/lib/customer-auth.policy";
+import { countryOptions, flagOf } from "@/lib/countries";
 import { memberLabel } from "@/lib/member-number";
 import { CustomerNotices } from "@/components/site/customer-notices";
 import { ReviewCountdown } from "@/components/site/review-countdown";
@@ -23,6 +25,10 @@ export function CustomerAccountPanel({ user, memberNumber, signOut }: { user: Us
   const orders = useQuery({ queryKey: ["customer-account-orders", user.id], queryFn: () => loadOrders() });
   const savedName = typeof user.user_metadata["display_name"] === "string" ? user.user_metadata["display_name"] : "";
   const [name, setName] = useState(savedName);
+  const meta = (k: string) => typeof user.user_metadata[k] === "string" ? String(user.user_metadata[k]) : "";
+  const [first, setFirst] = useState(meta("first_name")); const [middle, setMiddle] = useState(meta("middle_name"));
+  const [last, setLast] = useState(meta("last_name")); const [country, setCountry] = useState(meta("country_code"));
+  const countries = useMemo(() => countryOptions(), []);
   const [student, setStudent] = useState(user.user_metadata["is_student"] === true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -43,12 +49,12 @@ export function CustomerAccountPanel({ user, memberNumber, signOut }: { user: Us
       setPw(""); setPw2(""); setPwMsg("Your password has been changed.");
     } catch { setPwErr("Could not change your password. Please try again."); } finally { setPwBusy(false); }
   };
-  useEffect(() => { setName(savedName); setTelegram(savedTelegram); setStudent(user.user_metadata["is_student"] === true); }, [savedName, savedTelegram, user]);
+  useEffect(() => { setFirst(meta("first_name")); setMiddle(meta("middle_name")); setLast(meta("last_name")); setCountry(meta("country_code")); setName(savedName); setTelegram(savedTelegram); setStudent(user.user_metadata["is_student"] === true); }, [savedName, savedTelegram, user]);
   const voucher = studentVoucher(user.user_metadata["is_student"] === true);
   const save = async (event: React.FormEvent) => {
     event.preventDefault(); setBusy(true); setNotice(""); setError("");
     try {
-      const result = await supabase.auth.updateUser({ data: { display_name: name.trim(), is_student: student, telegram_username: telegram.trim().replace(/^@/, "").slice(0, 32) } });
+      const result = await supabase.auth.updateUser({ data: { ...(first.trim() ? customerSignupMetadata(first, middle, last, country) : { display_name: name.trim() }), is_student: student, telegram_username: telegram.trim().replace(/^@/, "").slice(0, 32) } });
       if (result.error) { setError("Could not save your details. Please try again."); return; }
       setNotice("Your details have been saved.");
       await queryClient.invalidateQueries({ queryKey: ["customer-account-summary", user.id] });
@@ -70,7 +76,9 @@ export function CustomerAccountPanel({ user, memberNumber, signOut }: { user: Us
     </div>}
     <div className="grid gap-8 lg:grid-cols-[1fr_1fr]">
       <section><h2 className="title-2 flex items-center gap-2"><UserCircle size={22}/>Personal details</h2>
-        <form onSubmit={save} className="mt-4 space-y-4"><div className="space-y-2"><Label htmlFor="customer-display-name">Your name</Label><Input id="customer-display-name" autoComplete="name" maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Your name"/></div>
+        <form onSubmit={save} className="mt-4 space-y-4"><div className="grid gap-3 sm:grid-cols-3"><div className="space-y-2"><Label htmlFor="customer-first-name">First name</Label><Input id="customer-first-name" autoComplete="given-name" maxLength={80} value={first} onChange={e => setFirst(e.target.value)}/></div><div className="space-y-2"><Label htmlFor="customer-middle-name">Middle name</Label><Input id="customer-middle-name" autoComplete="additional-name" maxLength={80} value={middle} onChange={e => setMiddle(e.target.value)}/></div><div className="space-y-2"><Label htmlFor="customer-last-name">Last name</Label><Input id="customer-last-name" autoComplete="family-name" maxLength={80} value={last} onChange={e => setLast(e.target.value)}/></div></div>
+          {!first.trim() && <div className="space-y-2"><Label htmlFor="customer-display-name">Your name</Label><Input id="customer-display-name" autoComplete="name" maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Your name"/></div>}
+          <div className="space-y-2"><Label htmlFor="customer-country">Country</Label><select id="customer-country" value={country} onChange={e => setCountry(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-2 text-base sm:text-sm"><option value="">Choose country</option>{countries.map(c => <option key={c.code} value={c.code}>{flagOf(c.code)} {c.name}</option>)}</select></div>
           <div className="space-y-2"><Label htmlFor="customer-telegram">Telegram username</Label><Input id="customer-telegram" autoComplete="off" maxLength={33} value={telegram} onChange={e => setTelegram(e.target.value)} placeholder="@yourname"/><p className="caption-4 text-muted-foreground">So our team can reach you on Telegram about your orders.</p></div>
           <div className="flex items-center justify-between gap-4 border-y border-border py-4"><Label htmlFor="customer-student" className="flex items-center gap-2"><GraduationCap size={22}/>I'm a student</Label><Switch id="customer-student" checked={student} onCheckedChange={setStudent}/></div>
           {error && <p role="alert" className="body-6 text-destructive">{error}</p>}{notice && <p role="status" className="body-6 text-success">{notice}</p>}

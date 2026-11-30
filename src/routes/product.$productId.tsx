@@ -10,6 +10,10 @@ import { Button } from "@/components/ui/button";
 import { ProductDocumentation } from "@/components/site/product-documentation";
 import { cleanProductText, productSections, deliveryMethodLabel } from "@/lib/product-content";
 import { BRAND } from "@/lib/brand";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { publicSiteInfo } from "@/lib/site.functions";
+import { TelegramLogo } from "@phosphor-icons/react/dist/ssr";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -111,6 +115,7 @@ function ProductPage() {
               {p.stock_label.includes("available") && <p className="caption-3 mt-2 text-muted-foreground">{cleanProductText(p.stock_label)}</p>}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">{purchase}<Button asChild variant="outline" className="h-12 rounded-lg"><Link to="/support">Contact support</Link></Button></div>
+            <BuyOnTelegram productId={p.id} />
             <p className="caption-3 mt-4 flex items-start gap-2 text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Every payment is checked before your order is confirmed.</p>
             {methods.length > 0 && <p className="caption-4 mt-3 text-muted-foreground">Payment: {methods.map(cleanProductText).join(", ")}</p>}
             {reviewMinutes > 0 && <p className="caption-4 mt-2 text-muted-foreground">Typical payment review: {reviewMinutes} minutes</p>}
@@ -123,4 +128,13 @@ function ProductPage() {
       <SiteFooter />
     </div>
   );
+}
+
+/** Opens this exact product in the store's Telegram bot via /start prod_<id>. */
+function BuyOnTelegram({ productId }: { productId: string }) {
+  const load = useServerFn(publicSiteInfo);
+  const { data } = useQuery({ queryKey: ["site-info"], queryFn: () => load() });
+  const bot = data?.links.bot_username?.replace(/^@/, "");
+  if (!bot || !/^[A-Za-z0-9_]{5,32}$/.test(bot)) return null;
+  return <a href={`https://t.me/${bot}?start=prod_${productId}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border text-sm font-semibold hover:bg-card"><TelegramLogo size={18} className="text-primary" />Buy on Telegram</a>;
 }

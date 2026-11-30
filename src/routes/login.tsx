@@ -11,7 +11,7 @@ export const Route = createFileRoute("/login")({
   validateSearch: (s: Record<string, unknown>) => ({ redirect: safeCustomerRedirect(s["redirect"]) }),
   head: () => ({ meta: [
     { title: "Sign in & create account — Foxgen AI Store" },
-    { name: "description", content: "Sign in to Foxgen AI Store with email or Google to place and track your website orders." },
+    { name: "description", content: "Sign in to Foxgen AI Store with your email and password to place and track your website orders." },
     { property: "og:title", content: "Your account — Foxgen AI Store" },
     { property: "og:description", content: "Secure shopping with email verification and your preferred sign-in method." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },

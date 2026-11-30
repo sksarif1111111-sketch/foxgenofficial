@@ -1,9 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { shopActionSchema } from "@/lib/shop-actions.contract";
 
+/** CRM compatibility: every error body carries both `error` and `code` with the same value. */
+function withCode(body: unknown) {
+  if (body && typeof body === "object" && typeof (body as Record<string, unknown>)["error"] === "string" && !("code" in body)) return { ...body, code: (body as Record<string, unknown>)["error"] };
+  if (body && typeof body === "object" && (body as Record<string, unknown>)["ok"] === false && (body as Record<string, unknown>)["delivery"] === "delivery_failed" && !("error" in body)) return { ...body, error: "DELIVERY_FAILED", code: "DELIVERY_FAILED" };
+  return body;
+}
+
 export const Route = createFileRoute("/api/public/shop/v1/actions")({
   server: { handlers: { POST: async ({ request }) => {
-    const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+    const json = (body: unknown, status = 200) => Response.json(withCode(body), { status, headers: { "Cache-Control": "no-store" } });
     const key = process.env["SHOP_CRM_ACTION_KEY"];
     const { keyMatches } = await import("@/lib/shop-api.server");
     const supplied = /^Bearer ([^\s,]+)$/.exec(request.headers.get("authorization") ?? "")?.[1];

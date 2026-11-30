@@ -288,6 +288,13 @@
       "when": 1795995297744,
       "tag": "0040_add_usdt_bep20_method",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796037488676,
+      "tag": "0041_bep20_stock_alerts_signup_fields",
+      "breakpoints": true
     }
   ]
 }

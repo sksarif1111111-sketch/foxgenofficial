@@ -17,7 +17,7 @@ export async function walletFundingBot(profileId: string, chatId: number, action
     const methods=await db.from('payment_methods').select('id,name,provider,recipient,currency').eq('channel','telegram').eq('enabled',true).order('display_order');
     if(methods.error) throw new Error('Could not load funding methods');
     const eligible=(methods.data??[]).filter(m=>['upi','binance_id','usdt_bep20'].includes(m.provider)&&m.recipient&&['INR','USDT'].includes(m.currency));
-    await send("🔴 <b>DEPOSIT</b>\n<blockquote>💱 Rate: ₹100 = $1 USD / USDT\n✅ Funds are added after payment approval.\n🛍️ Spend your wallet balance in Shop.</blockquote>\nChoose a payment method 👇", [...eligible.map(m=>[{text:`${m.provider==='upi'?'🇮🇳':m.provider==='usdt_bep20'?'💎':'🟡'} ${m.name}`,callback_data:`fundmethod:${m.id}`}]),[{text:'💳 Visa / Mastercard · Coming Soon',callback_data:'soon'}],[{text:'🏦 International bank · Coming Soon',callback_data:'soon'}],[{text:'👛 Wallet',callback_data:'wallet'}]]);
+    await send("🔴 <b>DEPOSIT</b>\n<blockquote>💱 Rate: ₹100 = $1 USD / USDT\n✅ Funds are added after payment approval.\n🛍️ Spend your wallet balance in Shop.</blockquote>\nChoose a payment method 👇\n<i>💳 Visa / Mastercard — coming soon</i>", [...eligible.map(m=>[{text:`${m.provider==='upi'?'🇮🇳':m.provider==='usdt_bep20'?'💎':'🟡'} ${m.name}`,callback_data:`fundmethod:${m.id}`}]),[{text:'👛 Wallet',callback_data:'wallet'}]]);
     return true;
   }
   if(action==='fundcancel'){
@@ -67,7 +67,7 @@ export async function walletFundingBot(profileId: string, chatId: number, action
     if(!method.data?.recipient){await send('Payment method unavailable. Start Add funds again.');return true;}
     const config=method.data.config as Record<string,unknown>|null;
     const qr=typeof config?.['qr_url']==='string' ? config['qr_url'] : null;
-    const image=qr?.startsWith('/') ? new URL(qr,'https://foxgenofficial.lovable.app').href : qr?.startsWith('https://') ? qr : null;
+    const image=qr?.startsWith('/') ? new URL(qr,(await import('./hub.server').then(m=>m.getSettings()))['site_url']||'https://foxyaihub.com').href : qr?.startsWith('https://') ? qr : null;
     await send(`💳 <b>${esc(method.data.name)}</b>\n━━━━━━━━━━━━━━\n💰 Amount to pay: <b>${amount.data} ${esc(method.data.currency)}</b>\nRecipient: <code>${esc(method.data.recipient)}</code>\n${esc(String(config?.['account_name']||config?.['recipient_name']||''))}\n\nAfter approval: $${walletUsd(amount.data, method.data.currency).toFixed(2)} wallet funds.\nSend your transaction reference, then a payment screenshot.`,[[{text:'📋 Copy recipient',copy_text:{text:method.data.recipient}},{text:'📋 Copy amount',copy_text:{text:String(amount.data)}}],[{text:'✖ Cancel',callback_data:'fundcancel'}]],image); return true;
   }
   if (!session.reference) {

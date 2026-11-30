@@ -15,10 +15,23 @@ export async function crmSyncStatus() {
   return { configured: Boolean(process.env["FOXGEN_CRM_API_KEY"]), lastSuccess: [last.data?.sent_at, memberLast.data?.sent_at].filter((s): s is string => Boolean(s)).sort().at(-1) ?? null, pending: (pending.count ?? 0) + (memberPending.count ?? 0), stuck: (stuck.count ?? 0) + (memberStuck.count ?? 0) };
 }
 
-/** CRM sync endpoint: CRM_BASE_URL env, then the crm_base_url setting, then the default CRM. */
+const DEFAULT_CRM = "https://foxgencrm.lovable.app";
+/** Hosts the CRM key may ever be sent to; the editable setting can only pick one of these. */
+export const CRM_HOST_ALLOWLIST = ["foxgencrm.lovable.app"];
+/** Accept only https URLs; settings values must also be on the allowlist. Returns the origin or null. */
+export function safeCrmBase(value: string | undefined, fromEnv: boolean): string | null {
+  if (!value?.trim()) return null;
+  try {
+    const u = new URL(value.trim());
+    if (u.protocol !== "https:" || u.username || u.password) return null;
+    if (!fromEnv && !CRM_HOST_ALLOWLIST.includes(u.hostname.toLowerCase())) return null;
+    return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
+  } catch { return null; }
+}
+/** CRM sync endpoint: CRM_BASE_URL env, then an allowlisted crm_base_url setting, then the default CRM. */
 export async function crmSyncUrl() {
   const settings = await getSettings();
-  const base = (process.env["CRM_BASE_URL"] || settings["crm_base_url"] || "https://foxgencrm.lovable.app").trim().replace(/\/+$/, "");
+  const base = safeCrmBase(process.env["CRM_BASE_URL"], true) ?? safeCrmBase(settings["crm_base_url"], false) ?? DEFAULT_CRM;
   return `${base}/api/public/store/sync`;
 }
 

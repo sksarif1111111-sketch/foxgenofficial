@@ -9,6 +9,8 @@ import { styledKeyboard, type TelegramButton } from './telegram-navigation';
 import { categoryOf, categoryLabel } from './store-categories';
 import { storeTelegramProof } from './payment-proof.server';
 import type { Json } from '@/integrations/supabase/types';
+import { BRAND } from './brand';
+import { botCaption, sortForCatalogue } from './telegram-catalogue';
 type Button = TelegramButton;
 type Keyboard = Button[][];
 const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -24,12 +26,12 @@ export async function buyerStats(profile: Pick<Profile, 'id'>) {
   const s = agg.data as { placed: number; completed: number; pending: number; totals: Array<{ currency: string; total: number }> };
   return { placed: Number(s.placed ?? Number(s.completed) + Number(s.pending)), completed: Number(s.completed), pending: Number(s.pending), balance, spent: (s.totals ?? []).map(t => `${Number(t.total).toFixed(2)} ${t.currency === 'XTR' ? '⭐' : t.currency}`).join(' · ') || '0.00 USD' };
 }
-const LIST_COLUMNS = 'id,name,emoji,price_usdt,price_inr,price_stars,stock_mode,stock_quantity,availability,max_per_order,shop_order,created_at';
+const LIST_COLUMNS = 'id,name,emoji,image_url,logo_url,price_usdt,price_inr,price_stars,stock_mode,stock_quantity,availability,max_per_order,shop_order,created_at';
 /** Live publication and stock are read on each visit; one bounded catalogue query. */
 export async function cachedProductList(): Promise<ShopProduct[]> {
   const { data, error } = await db.from('products').select(LIST_COLUMNS).eq('shop_published', true).eq('supplier_removed', false).neq('status', 'archived').order('shop_order').order('id').limit(1000);
   if (error) throw new Error('Could not load products');
-  return (data ?? []).map(r => shapeProduct(r as Record<string, unknown>, 'website'));
+  return sortForCatalogue((data ?? []).map(r => shapeProduct(r as Record<string, unknown>, 'website')));
 }
 type ProductRow = Record<string, unknown> & { id: string; min_per_order: number | null; warranty_label: string | null; product_type: string; telegram_image_file_id: string | null; telegram_image_source: string | null };
 /** One product read: returns the raw row (extra fields) plus the shaped product, or null if not for sale. */
@@ -41,7 +43,7 @@ async function productOnce(id: string) {
 export async function marketplaceBot(input: { profile: Profile; chatId: number; action: string; text: string; settings: Record<string,string>; callbackId?: string; photoId?: string; render?: (body: string, keys: Keyboard, image?: string | null) => Promise<string | undefined | void> }) {
   const { profile, chatId, action, text, settings } = input;
   const send = async (body: string, keys: Keyboard = home, image?: string | null, cached?: { fileId: string | null; source: string | null; productId: string }) => {
-    if (image?.startsWith('/')) image = new URL(image, settings['shop_url'] || 'https://foxgenofficial.lovable.app').href;
+    if (image?.startsWith('/')) image = new URL(image, settings['site_url'] || 'https://foxyaihub.com').href;
     if (input.render) {
       const url = image && /^https:\/\//.test(image) && body.length <= 1024 ? image : undefined;
       // Reuse Telegram's stored copy of this exact product image instead of the remote URL.
@@ -105,21 +107,44 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     if(state?.state==='search'&&text&&!text.startsWith('/')) { const q=text.trim().slice(0,120).toLowerCase();filtered=all.filter(p=>p.name.toLowerCase().includes(q));await clear();page=1; }
     const pages=Math.max(1,Math.ceil(filtered.length/8));page=Math.min(pages,Math.max(1,page));
     const rows=filtered.slice((page-1)*8,page*8);
-    await send(`<b>${esc(settings['store_name']||'FOXGEN AI STORE')} · PRODUCTS</b>\n<blockquote>Page ${page}/${pages} · ${filtered.length} products\nTap a product to see price, stock and buy.</blockquote>${rows.length?'':`\n${all.length ? 'No products found.' : 'No products available right now. Check back soon.'}`}`,[...rows.map(p=>[{text:`${p.emoji||'🛍️'} ${p.name}`.slice(0,60),callback_data:`prod:${p.id}`}]),...(action.startsWith('category:')||state?.state==='search'?[]:[[{text:'◀ Previous',callback_data:`shop:${Math.max(1,page-1)}`},{text:'Next ▶',callback_data:`shop:${Math.min(pages,page+1)}`}]]),[{text:'🔄 Refresh',callback_data:'shop'},{text:'🔍 Search',callback_data:'search'},{text:'Categories',callback_data:'categories'}],...(all.length?[]:[[support]]),...home]);return true;
+    await send(`<b>${esc(settings['store_name']||'FOXGEN AI STORE')} · PRODUCTS</b>\n<blockquote>Page ${page}/${pages} · ${filtered.length} products\nTap a product to see price, stock and buy.</blockquote>${rows.length?'':`\n${all.length ? 'No products found.' : 'No products available right now. Check back soon.'}`}`,[...rows.map(p=>[{text:`${p.purchasable?'○':'●'} ${p.emoji||'🛍️'} ${p.name}`.slice(0,60),callback_data:`prod:${p.id}`,style:(p.purchasable?'success':'danger') as Button['style']}]),...(action.startsWith('category:')||state?.state==='search'?[]:[[{text:'◀ Previous',callback_data:`shop:${Math.max(1,page-1)}`},{text:'Next ▶',callback_data:`shop:${Math.min(pages,page+1)}`}]]),[{text:'🔄 Refresh',callback_data:'shop'},{text:'🔍 Search',callback_data:'search'},{text:'Categories',callback_data:'categories'}],...(all.length?[]:[[support]]),...home]);return true;
   }
+  const site=(settings['site_url']||'https://foxyaihub.com').replace(/\/+$/,'');
   if(action.startsWith('prod:')) {
     const found=await productOnce(action.slice(5));
     if(!found){await send('Product unavailable.');return true;}
-    const {p}=found;const row={data:found.row};
-    const body=`<b>${esc(p.name)}</b>\nPrice: ${esc(dualPrice(p))}\n${esc(p.stock_label)}\n${row.data.warranty_label?`Warranty: ${esc(row.data.warranty_label)}\n`:''}Product type: ${esc(row.data.product_type)}\nDelivery: ${p.requires_buyer_email?'Email required':'Telegram chat'}\n\n${esc(p.description||p.short_description||'')}\n${p.installation_instructions?`\n<b>How to use</b>\n${esc(p.installation_instructions)}`:''}\n${esc(p.terms||'')}`;
-    await send(body.slice(0,3900),[...(p.purchasable?[[{text:'🛒 Buy · choose quantity',callback_data:`qty:${p.id}`}]]:[]),[support,{text:'⬅ Shop',callback_data:'shop'}]],p.image_url,{fileId:found.row.telegram_image_file_id,source:found.row.telegram_image_source,productId:p.id});return true;
+    const {p}=found;
+    const web:Button={text:'🌐 View on website',url:`${site}/product/${p.id}`};
+    const image=p.image_url||p.logo_url||BRAND.mark;
+    if(!p.purchasable){
+      const sub=await db.from('product_stock_alerts').select('id').eq('profile_id',profile.id).eq('product_id',p.id).is('notified_at',null).maybeSingle();
+      await send(`<b>${esc(p.name)}</b>\n● <b>Out of stock</b>\nPrice: ${esc(dualPrice(p))}\n\n${sub.data?'🔔 You will be notified when it is back.':'Tap Notify me and we will message you when it is back in stock.'}`,[[sub.data?{text:'🔕 Cancel notification',callback_data:`unnotify:${p.id}`}:{text:'🔔 Notify me',callback_data:`notify:${p.id}`,style:'success'}],[web],[support,{text:'⬅ Shop',callback_data:'shop'}]],image,{fileId:found.row.telegram_image_file_id,source:found.row.telegram_image_source,productId:p.id});
+      return true;
+    }
+    await send(botCaption(p),[[{text:'🛒 Buy · choose quantity',callback_data:`qty:${p.id}`}],[{text:'📄 Details',callback_data:`details:${p.id}`},web],[support,{text:'⬅ Shop',callback_data:'shop'}]],image,{fileId:found.row.telegram_image_file_id,source:found.row.telegram_image_source,productId:p.id});return true;
+  }
+  if(action.startsWith('details:')) {
+    const found=await productOnce(action.slice(8));
+    if(!found){await send('Product unavailable.');return true;}
+    const {p}=found;const row=found.row;
+    const body=`<b>${esc(p.name)}</b>\n${row.warranty_label?`Warranty: ${esc(row.warranty_label)}\n`:''}Product type: ${esc(row.product_type)}\nDelivery: ${p.requires_buyer_email?'Email required':'Telegram chat'}\n\n${esc(p.description||p.short_description||'')}\n${p.installation_instructions?`\n<b>How to use</b>\n${esc(p.installation_instructions)}`:''}\n${esc(p.terms||'')}`;
+    await send(body.slice(0,3900),[...(p.purchasable?[[{text:'🛒 Buy · choose quantity',callback_data:`qty:${p.id}`}]]:[]),[{text:'⬅ Back',callback_data:`prod:${p.id}`},{text:'⬅ Shop',callback_data:'shop'}]]);return true;
+  }
+  if(action.startsWith('notify:')||action.startsWith('unnotify:')) {
+    const on=action.startsWith('notify:');const id=action.slice(on?7:9);
+    const found=await productOnce(id);if(!found){await send('Product unavailable.');return true;}
+    if(on){const r=await db.from('product_stock_alerts').upsert({profile_id:profile.id,product_id:id,notify_pending_at:null,notified_at:null},{onConflict:'profile_id,product_id'});if(r.error)throw new Error('Could not save alert');}
+    else await db.from('product_stock_alerts').delete().eq('profile_id',profile.id).eq('product_id',id);
+    await send(on?`🔔 <b>You'll be notified</b>\nWe will message you as soon as ${esc(found.p.name)} is back in stock.`:'🔕 Notification cancelled.',[[on?{text:'🔕 Cancel notification',callback_data:`unnotify:${id}`}:{text:'🔔 Notify me',callback_data:`notify:${id}`}],[{text:'⬅ Shop',callback_data:'shop'}],...home]);return true;
   }
   const confirm=async(id:string,qty:number)=>{
     const [found,methods,balance]=await Promise.all([productOnce(id),db.from('payment_methods').select('*').eq('channel','telegram').eq('enabled',true).order('display_order'),walletBalance(profile.id)]);
     const p=found?.p;if(!p||!p.purchasable||!Number.isInteger(qty)||qty<(found.row.min_per_order??1)||qty>maxUnits(p)){await send('Quantity unavailable. Open the product again.');return;}
     if(methods.error) throw new Error('Could not load payment methods');
-    const s={balance};
-    await send(`🧾 <b>ORDER SUMMARY</b>\n━━━━━━━━━━━━━━\n🛍️ Product: ${esc(p.name)}\n🔢 Quantity: ${qty}\n💵 Unit price: ${esc(dualPrice(p))}\n━━━━━━━━━━━━━━\n💰 Total: ${esc(dualPrice({price_usdt:p.price_usdt===null?null:p.price_usdt*qty,price_inr:p.price_inr===null?null:p.price_inr*qty}))}\n👛 Your balance: $${s.balance.toFixed(2)} USD / USDT\n\nChoose a payment method 👇\nWallet purchases deduct dollars, not referral credits. UPI / Binance payments require review.`,[...paymentMenu(p.id,qty,methods.data??[],p,s.balance),...(p.price_stars?[[{text:`⭐ Telegram Stars · ${p.price_stars*qty}`,callback_data:`buystars:${p.id}:${qty}`}]]:[]),[{text:'💳 Visa / Mastercard · Coming Soon',callback_data:'soon'}],[{text:'🏦 International bank · Coming Soon',callback_data:'soon'}],[{text:'💰 Add funds',callback_data:'addfunds'}],[{text:'⬅ Change quantity',callback_data:`qty:${p.id}`}],...home]);
+    const total=p.price_usdt===null?null:Math.round(p.price_usdt*qty*100)/100;
+    const totalInr=p.price_inr===null?null:Math.round(p.price_inr*qty*100)/100;
+    const enough=total!==null&&balance>=total;
+    await send(`🧾 <b>${esc(p.name)}</b> × ${qty}\n💵 Total: <b>${total===null?'—':`$${total.toFixed(2)}`}</b>${totalInr===null?'':` (₹${totalInr.toFixed(2)} for INR)`}\n👛 Your balance: <b>$${balance.toFixed(2)}</b>${total!==null&&!enough?'\n<i>Balance is not enough — choose another method below.</i>':''}\n<i>💳 Visa / Mastercard — coming soon</i>`,[...paymentMenu(p.id,qty,methods.data??[],p,balance,total),...(p.price_stars?[[{text:`⭐ Telegram Stars · ${p.price_stars*qty}`,callback_data:`buystars:${p.id}:${qty}`}]]:[]),[{text:'⬅ Change quantity',callback_data:`qty:${p.id}`}],...home]);
   };
   if(action==='soon'){await send('Coming Soon — this payment method is not supported yet.');return true;}
   if(action.startsWith('qty:')) {

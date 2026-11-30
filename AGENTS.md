@@ -49,3 +49,9 @@
 - Bot hot path: short in-memory caches, sessions read only for text/photos, logging after reply; keeps taps fast.
 - Licence credits change only via locking `license_adjust_credits`; extension credit calls reroute to `/api/public/license/credits-*`, so balances never go negative.
 - Customer sign-in uses one root-mounted dialog and shared form; `/login` retains public OAuth/email callbacks, signup waits for Auth verification, and names stay in non-authorizing Auth metadata so all entry points share one flow.
+
+- The CRM key is sent only to https URLs from CRM_BASE_URL or an allowlisted crm_base_url host (`safeCrmBase`); an editable setting must never redirect credentials.
+- CRM delivery to Telegram uses only the order's own telegram_user_id; never resolve a chat through customer_external_id, so credentials cannot reach another person.
+- Bot catalogue order and photo captions come from `src/lib/telegram-catalogue.ts` (purchasable first, caption ≤1024 with long text behind Details) so the bot matches the website and never drops product images.
+- Back-in-stock alerts: a products trigger marks `product_stock_alerts` pending and the marketplace cron sends them once; keeps restock messaging off the admin save path.
+- Missing INR prices are derived from price_usdt × `inr_per_usd` inside `shop_create_order_atomic`; display code must use the same rate so the shown price equals the charged price.

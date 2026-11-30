@@ -209,7 +209,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
 
         const storeName = S("store_name", "FoxGEN Store");
         const storeTagline = S("store_tagline", "Premium digital products at affordable prices.");
-        const siteUrl = S("site_url", "https://foxgenofficial.lovable.app");
+        const siteUrl = S("site_url", "https://foxyaihub.com");
         const supportUrl = S("support_url", "https://t.me/FoXGENSPORT");
         const youtubeUrl = S("youtube_url", "https://youtube.com/@mirza-p7x6s");
         const whatsappUrl = S("whatsapp_url", "https://whatsapp.com/channel/0029VbDK6SHKLaHn5vxOQa0v");
@@ -294,8 +294,11 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
         // ---------- /start ----------
         if (text.startsWith("/start")) {
           const payload = text.split(/\s+/)[1] ?? "";
-          const { profile: startedProfile } = await ensureProfile(from, payload);
-          await send(await homeBody(startedProfile), buildHomeKeyboard(startedProfile.status === "active"));
+          const productStart = /^prod_([0-9a-f-]{36})$/i.exec(payload)?.[1];
+          const { profile: startedProfile } = await ensureProfile(from, productStart ? "" : payload);
+          // Website "Buy on Telegram" links open that exact product.
+          const opened = productStart ? await (await import("@/lib/telegram-marketplace.server")).marketplaceBot({ profile: startedProfile, chatId, action: `prod:${productStart.toLowerCase()}`, text: "", settings, render }) : false;
+          if (!opened) await send(await homeBody(startedProfile), buildHomeKeyboard(startedProfile.status === "active"));
           later(tg("setMyCommands", {
             commands: [
               { command: "start", description: `${E("brand", "🦊")} Open ${storeName}` },
