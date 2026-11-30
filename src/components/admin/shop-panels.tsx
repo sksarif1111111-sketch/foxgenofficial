@@ -1,4 +1,6 @@
 import { walletUsd } from "@/lib/wallet-rate";
+import { ProductPasteSetup } from "@/components/admin/product-setup";
+import type { ProductSetupResult } from "@/lib/product-setup";
 import { InventoryManager } from "@/components/admin/inventory-manager";
 import { marketplaceAssignInventory, marketplaceGenerateImage, marketplaceFillMissingImages, marketplacePictureQuota } from "@/lib/marketplace-admin.functions";
 import { formatReset, msUntilReset } from "@/lib/image-quota";
@@ -104,6 +106,7 @@ export function BuyingPanel({ notify }: { notify: Notify }) {
   const fSaveEmail = useServerFn(shopSaveEmailDraft);
   const fSaveSettings = useServerFn(adminSaveSettings);
   const [slaDraft, setSlaDraft] = useState("30");
+  const [inrDraft, setInrDraft] = useState("100");
 
   const [summary, setSummary] = useState<BuyingSummary | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -130,7 +133,7 @@ export function BuyingPanel({ notify }: { notify: Notify }) {
     try {
       const [s, o] = await Promise.all([fSummary({ data: undefined }), fOrders({ data: { status, search } })]);
       if(version!==loadVersion.current)return;
-      setSummary(s);setSlaDraft(String(s.deliverySlaMinutes));setRows(o as Row[]);
+      setSummary(s);setSlaDraft(String(s.deliverySlaMinutes));setInrDraft(String(s.inrPerUsd));setRows(o as Row[]);
     } catch {if(version===loadVersion.current)setLoadError('Could not load orders. Try Refresh.');}
     finally {if(version===loadVersion.current)setLoading(false);}
   }, [fOrders, fSummary, search, status]);
@@ -190,6 +193,13 @@ export function BuyingPanel({ notify }: { notify: Notify }) {
           await fSaveSettings({ data: { values: { shop_delivery_sla_minutes: String(minutes) } } });
           notify("Delivery SLA saved.");
         })}>Save SLA</Button>
+        <Field label="INR per USD"><input type="number" min="1" max="10000" step="0.01" value={inrDraft} onChange={e => setInrDraft(e.target.value)} className={input} /></Field>
+        <Button variant="outline" disabled={busy} onClick={() => void act(async () => {
+          const rate = Number(inrDraft);
+          if (!Number.isFinite(rate) || rate < 1 || rate > 10000) throw new Error("Enter an INR rate between 1 and 10,000.");
+          await fSaveSettings({ data: { values: { inr_per_usd: String(rate) } } });
+          notify("INR display rate saved. Existing configured INR prices stay unchanged.");
+        })}>Save INR rate</Button>
       </div>
       <div className={card}>
         <p className="text-[11px] uppercase tracking-widest text-muted-foreground">Confirmed revenue by currency</p>
@@ -535,6 +545,13 @@ const emptyProduct = {
   reseller_product_id: "",
   duration_label: "",
   warranty_label: "",
+  activation_method: "",
+  delivery_time: "",
+  requirements: "",
+  activation_steps: "",
+  important_notes: "",
+  replacement_policy: "",
+  extra_sections: [] as Array<{ title: string; text: string }>,
   category_id: "",
   min_per_order: "1",
   credits_per_interval: "",
@@ -646,6 +663,13 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
       reseller_product_id: row["reseller_product_id"] ? String(row["reseller_product_id"]) : "",
       duration_label: String(row["duration_label"] ?? ""),
       warranty_label: String(row["warranty_label"] ?? ""),
+      activation_method: String(row["activation_method"] ?? ""),
+      delivery_time: String(row["delivery_time"] ?? ""),
+      requirements: Array.isArray(row["requirements"]) ? (row["requirements"] as string[]).join("\n") : "",
+      activation_steps: Array.isArray(row["activation_steps"]) ? (row["activation_steps"] as string[]).join("\n") : "",
+      important_notes: Array.isArray(row["important_notes"]) ? (row["important_notes"] as string[]).join("\n") : "",
+      replacement_policy: String(row["replacement_policy"] ?? ""),
+      extra_sections: Array.isArray(row["extra_sections"]) ? row["extra_sections"] as Array<{ title: string; text: string }> : [],
       category_id: String(row["category_id"] ?? ""),
       min_per_order: String(row["min_per_order"] ?? 1),
       credits_per_interval: row["credits_per_interval"] === null ? "" : String(row["credits_per_interval"]),
@@ -667,6 +691,29 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
       status: String(row["status"] ?? "active"),
     });
 
+  const applySetup = (result: ProductSetupResult) => {
+    if (!draft) return;
+    setDraft({
+      ...draft,
+      name: result.name || draft.name,
+      short_description: result.short_description || draft.short_description,
+      description: result.description || draft.description,
+      features: result.features.length ? result.features.join("\n") : draft.features,
+      terms: result.terms || draft.terms,
+      duration_label: result.duration_label || draft.duration_label,
+      warranty_label: result.warranty_label || draft.warranty_label,
+      activation_method: result.activation_method || draft.activation_method,
+      delivery_method: result.delivery_method || draft.delivery_method,
+      delivery_time: result.delivery_time || draft.delivery_time,
+      requirements: result.requirements.length ? result.requirements.join("\n") : draft.requirements,
+      activation_steps: result.activation_steps.length ? result.activation_steps.join("\n") : draft.activation_steps,
+      important_notes: result.important_notes.length ? result.important_notes.join("\n") : draft.important_notes,
+      replacement_policy: result.replacement_policy || draft.replacement_policy,
+      extra_sections: result.extra_sections.length ? result.extra_sections : draft.extra_sections,
+    });
+    notify("Setup applied to the editor. Review it, then press Save product.");
+  };
+
   const save = async () => {
     if (!draft || actionLock.current) return;
     actionLock.current=true;setBusy(true);
@@ -686,6 +733,13 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
           featured: draft.featured,
           duration_label: draft.duration_label,
           warranty_label: draft.warranty_label,
+          activation_method: (draft.activation_method || null) as "ready_made_account" | "own_email_activation" | "redeem_link" | "invite" | "license_key" | null,
+          delivery_time: draft.delivery_time,
+          requirements: draft.requirements.split("\n").map((item) => item.trim()).filter(Boolean),
+          activation_steps: draft.activation_steps.split("\n").map((item) => item.trim()).filter(Boolean),
+          important_notes: draft.important_notes.split("\n").map((item) => item.trim()).filter(Boolean),
+          replacement_policy: draft.replacement_policy,
+          extra_sections: draft.extra_sections,
           category_id: draft.category_id || null,
           min_per_order: Number(draft.min_per_order || 1),
           credits_per_interval: numOrNull(draft.credits_per_interval),
@@ -824,6 +878,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
       {draft && (
         <div id="product-editor" className={`${card} scroll-mt-24 space-y-3 border-primary/40`}>
           <h3 className="text-lg font-bold">{draft.id ? "Edit product" : "New product"}</h3>
+          <ProductPasteSetup draft={draft} onApply={applySetup} />
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Name">
               <input className={input} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
@@ -856,6 +911,14 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
             <Field label="Bot category"><select className={input} value={draft.category_id} onChange={e=>setDraft({...draft,category_id:e.target.value})}><option value="">Uncategorised</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
             <Field label="Warranty">
               <input className={input} value={draft.warranty_label} onChange={e => setDraft({...draft,warranty_label:e.target.value})} />
+            </Field>
+            <Field label="Delivery time">
+              <input className={input} value={draft.delivery_time} onChange={e => setDraft({...draft,delivery_time:e.target.value})} />
+            </Field>
+            <Field label="Activation method">
+              <select className={input} value={draft.activation_method} onChange={e => setDraft({...draft,activation_method:e.target.value})}>
+                <option value="">Not specified</option><option value="ready_made_account">Ready-made account</option><option value="own_email_activation">Own email activation</option><option value="redeem_link">Redeem link</option><option value="invite">Invite</option><option value="license_key">Licence key</option>
+              </select>
             </Field>
             <Field label="Minimum quantity">
               <input type="number" min="1" max="100" className={input} value={draft.min_per_order} onChange={e=>setDraft({...draft,min_per_order:e.target.value})} />
@@ -914,6 +977,18 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
           </Field>
           <Field label="Features (one per line)">
             <textarea rows={4} className={input} value={draft.features} onChange={(e) => setDraft({ ...draft, features: e.target.value })} />
+          </Field>
+          <Field label="Requirements (one per line)">
+            <textarea rows={3} className={input} value={draft.requirements} onChange={(e) => setDraft({ ...draft, requirements: e.target.value })} />
+          </Field>
+          <Field label="Activation steps (one per line)">
+            <textarea rows={4} className={input} value={draft.activation_steps} onChange={(e) => setDraft({ ...draft, activation_steps: e.target.value })} />
+          </Field>
+          <Field label="Important notes (one per line)">
+            <textarea rows={3} className={input} value={draft.important_notes} onChange={(e) => setDraft({ ...draft, important_notes: e.target.value })} />
+          </Field>
+          <Field label="Replacement policy">
+            <textarea rows={2} className={input} value={draft.replacement_policy} onChange={(e) => setDraft({ ...draft, replacement_policy: e.target.value })} />
           </Field>
           <Field label="Product terms">
             <textarea rows={2} className={input} value={draft.terms} onChange={(e) => setDraft({ ...draft, terms: e.target.value })} />

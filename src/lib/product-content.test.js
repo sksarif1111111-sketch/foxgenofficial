@@ -29,4 +29,19 @@ describe("product documentation", () => {
     expect(overview.text).not.toContain("month");
     expect(deliveryMethodLabel("unknown")).toBeNull();
   });
+  it("renders parsed requirements, activation steps, delivery time and policies", () => {
+    const sections = productSections({
+      requirements: ["Use your own email"],
+      activation_steps: ["Open the invite", "Accept access"],
+      delivery_time: "Within 30 minutes",
+      important_notes: ["Do not share access"],
+      replacement_policy: "Replacement only if access cannot be provided",
+      extra_sections: [{ title: "Support", text: "Contact the store" }],
+    });
+    expect(sections.find(s => s.id === "activation").text).toContain("2. Accept access");
+    expect(sections.find(s => s.id === "delivery").text).toContain("Within 30 minutes");
+    expect(sections.find(s => s.id === "terms").text).toContain("Do not share access");
+    expect(sections.find(s => s.id === "warranty").text).toContain("Replacement only if access cannot be provided");
+    expect(sections.find(s => s.id === "overview").text).toContain("Contact the store");
+  });
 });

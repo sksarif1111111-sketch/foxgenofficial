@@ -37,6 +37,7 @@ import { ProofUpload, type ProofFile } from "@/components/site/proof-upload";
 import { validDeliveryEmails, customerErrorMessage } from "@/lib/store-order.policy";
 import { ReviewCountdown } from "@/components/site/review-countdown";
 import { CouponBox, type AppliedCoupon } from "@/components/site/coupon-box";
+import { useCurrency } from "@/components/site/currency-provider";
 
 type ShopSearch = { product?: string; category?: string; q?: string; buy?: boolean; view?: "orders" };
 
@@ -171,6 +172,7 @@ function ShopPage() {
   const navigate = useNavigate({ from: "/shop" });
   const loadCatalog = useServerFn(shopCatalog);
   const { user, ready } = useCustomerSession();
+  const { currency } = useCurrency();
   const place = useServerFn(customerPlaceOrder);
   const submit = useServerFn(customerSubmitPayment);
   const confirmEmails = useServerFn(customerConfirmEmails);
@@ -313,8 +315,10 @@ function ShopPage() {
     if (search.product) void navigate({ search: (prev) => ({ ...prev, product: undefined }) });
   };
 
-  const unitPrice = method?.currency === "INR" ? (product?.price_inr ?? null) : (product?.price_usdt ?? null);
-  const totalCurrency = method?.currency === "INR" ? "INR" : "USDT";
+  const unitPrice = method
+    ? method.currency === "INR" ? (product?.price_inr ?? null) : (product?.price_usdt ?? null)
+    : currency === "INR" ? (product?.price_inr ?? null) : (product?.price_usdt ?? null);
+  const totalCurrency: "INR" | "USDT" = method ? (method.currency === "INR" ? "INR" : "USDT") : currency === "INR" ? "INR" : "USDT";
   const total = unitPrice === null ? null : coupon && coupon.currency === totalCurrency ? coupon.total : unitPrice * quantity;
   const walletShort = method?.provider === "wallet" && total !== null && (wallet?.balance ?? 0) < total;
   const fmtMoney = (value: number) => (totalCurrency === "INR" ? `₹${value.toFixed(2)}` : `${value.toFixed(2)} USDT`);

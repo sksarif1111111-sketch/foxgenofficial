@@ -60,6 +60,7 @@ function activation(value: string): ActivationMethod | "" {
 
 function delivery(value: string): string {
   const v = value.toLowerCase();
+  if (!v) return "";
   if (/telegram/.test(v)) return "telegram";
   if (/licen[cs]e|key/.test(v)) return "license_key";
   if (/download|file/.test(v)) return "download";
@@ -77,6 +78,14 @@ export function parseProductDetails(raw: string): ProductSetupResult {
   for (const original of lines) {
     const line = clean(original);
     if (!line) continue;
+    const inline = /^([^:]{2,60}):\s*(.+)$/.exec(line);
+    const inlineMatch = inline ? HEADINGS.find(([, pattern]) => pattern.test(heading(inline[1] ?? ""))) : undefined;
+    if (inlineMatch && inline) {
+      active = inlineMatch[0];
+      extraTitle = "";
+      (text[active] ??= []).push(inline[2] ?? "");
+      continue;
+    }
     const key = heading(line);
     const matched = HEADINGS.find(([, pattern]) => pattern.test(key));
     if (matched) {

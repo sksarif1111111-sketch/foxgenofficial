@@ -56,3 +56,4 @@
 - Back-in-stock alerts: a products trigger marks `product_stock_alerts` pending and the marketplace cron sends them once; keeps restock messaging off the admin save path.
 - Missing INR prices are derived from price_usdt × `inr_per_usd` inside `shop_create_order_atomic`; display code must use the same rate so the shown price equals the charged price.
 - Coupons: `shop_coupons`/`shop_coupon_redemptions` are server-only; the discount is computed only inside `shop_create_order_atomic` via `shop_coupon_evaluate` (previews use the same function), and redemptions are deleted by trigger when an order is cancelled/rejected/expired; so a client can never set its own price.
+- Broadcast queue: service-only tables + a 15-minute worker; policy helpers own caps/quiet hours and delivery rows own dedupe/retry. Currency context is display-only; charging stays server-side.

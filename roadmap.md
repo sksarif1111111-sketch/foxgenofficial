@@ -7,17 +7,17 @@
 - [x] Bot catalogue: in-stock first, ○/● green/red buttons, short photo caption + Details, View on website, Notify me / back-in-stock alerts, /start prod_<id>, website Buy on Telegram.
 - [x] Sign-in: email + password only, duplicate email → log in, first/middle/last name + country saved to account and CRM, editable on Account page.
 - [x] Tutorials = website buying guide; Extension page recommends 5.40, 5.50 coming soon.
-- [ ] Scheduled broadcasts + Admin Broadcasts tab (rules saved in memory).
-- [ ] Prices by country (₹ big for India, $ big elsewhere, header switch, admin INR-per-USD field).
-- [ ] Product Paste & Setup: free parser plus optional AI, structured fields, website/bot previews, manual save only, price/stock untouched.
-- [ ] Signup email UX: clear sent-to state, 60-second resend and actionable errors; live inbox delivery depends on domain/provider.
+- [x] Scheduled broadcasts + Admin Broadcasts tab: real-data campaigns, targets, opt-out, 2/day cap, 30-minute user gap, quiet hours, rate-limit retry, block-rate pause and delivery reporting.
+- [x] Prices by country (₹ big for India, $ big elsewhere, header switch, admin INR-per-USD field, website + bot).
+- [x] Product Paste & Setup: free deterministic parser, structured fields, website/bot previews, manual save only, price/stock untouched.
+- [x] Signup email UX: clear sent-to state, 60-second resend and actionable errors; live inbox delivery depends on domain/provider.
 - [x] Coupons: Admin Coupons tab (create/edit/disable, usage, Announce → Broadcast), server-side discount at website + bot checkout, released on cancel/reject/expiry, FOXGEN STUDENT (also FOXGENSTUDENT10) = 10%, CRM gets subtotal/discount/coupon_code.
 - [x] Extension page shows only FoxGEN Pro 5.40 (download) + 5.50 coming soon with install/activation guide; Tutorials = full website buying guide + FAQ + WhatsApp button.
 
 ## Compact sign-in pop-up (Nov 30 2026)
 - [x] Shared current-page modal, Google/email only, signup first/optional middle names in existing Auth metadata, code/link verification and recovery preserved; disabled unused social providers.
 - [x] Warm champagne/silver day/night switch; 11 rule tests, 320/390/754/1280px checks, actual password sign-in/account readback/reload/logout and mocked signup/invalid-code/cooldown verified; no runtime errors. Google account selection requires a real provider roundtrip.
-- [ ] Branded OTP email — requires sender domain setup; default confirmation links remain available.
+- [ ] Branded OTP email — recheck notify.foxyaihub.com sender/DNS and finish managed email setup; default confirmation links remain available.
 
 ## Final comprehensive pass (Nov 28 2026)
 - [x] Telegram My Orders navigation/details, empty/retry states, expired unpaid orders, live catalogue, home/profile shortcuts, loading feedback and 30-minute funding inactivity.
@@ -25,7 +25,7 @@
 - [x] Admin daily/week currency-separated figures, overdue filter/bulk review, per-channel delivery results, wallet quick actions, member search/history pagination and product picture preview.
 - [x] 167 existing/focused tests passed; 12 real-database transport-mocked scenarios and signed-in mobile website proof/order, Admin bulk approve/private evidence/wallet/member search flows checked; 390/1280px light/dark checkout verified.
 - [x] Changed-file, migration, flow and secret checklist recorded; temporary fixtures removed. Whole-system production readiness is not claimed.
-- [ ] Live email delivery — blocked by missing RESEND_API_KEY and verified sender.
+- [ ] Live branded OTP inbox roundtrip — waiting for notify.foxyaihub.com DNS verification; managed sending needs no third-party API key.
 - [ ] Real Telegram customer delivery, Google/email signup inbox roundtrips and Cloudflare picture generation — require recipient/provider interaction or working provider credentials; mocked transport is not a live-provider test.
 - [ ] Publish reviewed changes and verify hosted webhook/scheduler behaviour — requires deployment.
 

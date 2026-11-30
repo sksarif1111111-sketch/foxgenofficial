@@ -30,14 +30,17 @@ export type PublicOffer = {
 
 /** Live promotional offers for the storefront (status active and inside the date window). */
 export const publicOffers = createServerFn({ method: "GET" }).handler(async (): Promise<{ offers: PublicOffer[] }> => {
-  const { db } = await import("@/lib/hub.server");
+  const { db, getSettings } = await import("@/lib/hub.server");
   const { shopProductRows } = await import("@/lib/shop.server");
   const { offerIsLive, sortOffers } = await import("@/lib/offers");
   const { data, error } = await db.from("store_offers").select("*").eq("status", "active").limit(100);
   if (error) throw new Error("Offers are temporarily unavailable.");
   const live = sortOffers((data ?? []).filter((o) => offerIsLive(o)));
   if (!live.length) return { offers: [] };
-  const products = new Map((await shopProductRows("website")).map((p) => [p.id, p]));
+  const settings = await getSettings();
+  const configuredRate = Number(settings["inr_per_usd"] ?? 100);
+  const inrRate = Number.isFinite(configuredRate) && configuredRate >= 1 && configuredRate <= 10000 ? configuredRate : 100;
+  const products = new Map((await shopProductRows("website", inrRate)).map((p) => [p.id, p]));
   const offers: PublicOffer[] = [];
   for (const o of live) {
     const p = o.product_id ? products.get(o.product_id) : undefined;

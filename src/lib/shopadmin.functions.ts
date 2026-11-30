@@ -9,6 +9,7 @@ const idInput = z.object({ id: z.string().uuid() });
 
 export type BuyingSummary = {
   deliverySlaMinutes: number;
+  inrPerUsd: number;
   crmSync: { configured: boolean; lastSuccess: string | null; pending: number; stuck: number };
   ordersOverdue: number;
   deliveryDeadlines: string[];
@@ -52,7 +53,9 @@ export const shopSummary = createServerFn({ method: "POST" }).middleware([requir
   }
   return {
     operations: operationalMetrics(rows,walletRows),
-    deliverySlaMinutes, crmSync,
+    deliverySlaMinutes,
+    inrPerUsd: Number(settings["inr_per_usd"] ?? 100) || 100,
+    crmSync,
     deliveryDeadlines: rows.filter(r => ["payment_confirmed", "awaiting_fulfillment"].includes(r.status) && r.confirmed_at).map(r => String(r.confirmed_at)),
     ordersOverdue: rows.filter(r => deliveryClock(r, deliverySlaMinutes)?.overdue).length,
     pendingReview: rows.filter((r) => r.status === "under_review" || r.status === "payment_submitted").length,

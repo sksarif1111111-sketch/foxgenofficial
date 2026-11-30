@@ -7,7 +7,8 @@ import { shopCatalog } from "@/lib/shop.functions";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ProductLogo } from "@/components/site/product-logo";
-import { PriceTag, ProductCard } from "@/components/site/product-card";
+import { ProductCard } from "@/components/site/product-card";
+import { useCurrency } from "@/components/site/currency-provider";
 import { supplierIsStale } from "@/lib/offers";
 import { shortDate, timeAgo } from "@/lib/format";
 
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/offers")({
 function OffersPage() {
   const loadOffers = useServerFn(publicOffers);
   const loadCatalog = useServerFn(shopCatalog);
+  const { currency, priceParts } = useCurrency();
   const offersQ = useQuery({ queryKey: ["public-offers"], queryFn: () => loadOffers() });
   const catalogQ = useQuery({ queryKey: ["home-catalog"], queryFn: () => loadCatalog() });
   const offers = offersQ.data?.offers ?? [];
@@ -95,7 +97,7 @@ function OffersPage() {
                         {p && (
                           <div className="flex items-center justify-between gap-3 border-t border-border pt-3 text-sm">
                             <span className="truncate text-muted-foreground">{p.name}</span>
-                            <PriceTag product={p} />
+                            {p.price_usdt !== null && <span className="font-display font-bold tabular-nums">{priceParts(p, currency)?.primary}</span>}
                           </div>
                         )}
                         {o.ends_at && (

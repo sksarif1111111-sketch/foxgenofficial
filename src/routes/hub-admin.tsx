@@ -5,7 +5,6 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   adminApproveReferral,
   adminBotStatus,
-  adminBroadcast,
   adminClearLogs,
   adminDeleteReward,
   adminLicenseDurations,
@@ -31,6 +30,7 @@ import { ExtensionAccessForm, ExtensionAccessHeader } from "@/components/admin/e
 import { ExtensionRelease } from "@/components/admin/extension-release";
 import { BuyingPanel, ShopProductsPanel, WalletPanel } from "@/components/admin/shop-panels";
 import { ManagementDashboard } from "@/components/admin/management-dashboard";
+import { BroadcastPanel } from "@/components/admin/broadcast-panel";
 import { Button } from "@/components/ui/button";
 import { AdminShell, useAdminAccess, type AdminNavId } from "@/components/admin/admin-shell";
 import { RefreshCw } from "lucide-react";
@@ -176,7 +176,6 @@ function HubAdmin() {
   const fSaveSettings = useServerFn(adminSaveSettings);
   const fBot = useServerFn(adminBotStatus);
   const fWebhook = useServerFn(adminSetWebhook);
-  const fBroadcast = useServerFn(adminBroadcast);
   const fReferrals = useServerFn(adminReferrals);
   const fApproveReferral = useServerFn(adminApproveReferral);
   const fRejectReferral = useServerFn(adminRejectReferral);
@@ -288,52 +287,7 @@ function HubAdmin() {
           <ExtensionAccessForm onUnlocked={() => void loadSection(section)} />
         </div>
       )}
-      {section === "Broadcast" && (
-        <div className="grid gap-4 xl:grid-cols-2">
-          <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
-            <p className="font-semibold">Broadcast to all members</p>
-            <p className="mt-1 text-sm text-muted-foreground">Sends a Telegram message to every member. Basic HTML (bold, links) is allowed.</p>
-            <textarea value={broadcast} onChange={(e) => setBroadcast(e.target.value)} rows={6} maxLength={3000} className="mt-3 w-full rounded-lg border border-input bg-background p-3 text-sm" />
-            <Button
-              className="mt-3"
-              disabled={!broadcast.trim()}
-              onClick={async () => {
-                if (!window.confirm("Send this message to every member now?")) return;
-                try {
-                  const res = await fBroadcast({ data: { message: broadcast } });
-                  setFlash(`Sent to ${res.sent} of ${res.total} members.`);
-                  setBroadcast("");
-                } catch (err) {
-                  setFlash(err instanceof Error ? err.message : "Broadcast failed.");
-                }
-              }}
-            >
-              Send broadcast
-            </Button>
-          </div>
-          <div className="space-y-3 rounded-xl border border-border bg-card p-5 shadow-soft">
-            <p className="font-semibold">Bot messages</p>
-            {MESSAGE_FIELDS.map((key) => (
-              <label key={key} className="block space-y-1.5 text-xs font-medium text-muted-foreground">
-                {key === "referral_message" ? "Referral share message" : "Pricing message"}
-                <textarea
-                  defaultValue={settings[key] ?? ""}
-                  rows={4}
-                  onBlur={async (e) => {
-                    try {
-                      await fSaveSettings({ data: { values: { [key]: e.target.value } } });
-                      setFlash("Message saved.");
-                    } catch {
-                      setFlash("Could not save this message.");
-                    }
-                  }}
-                  className="w-full rounded-lg border border-input bg-background p-3 text-sm font-normal text-foreground"
-                />
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
+      {section === "Broadcast" && <BroadcastPanel notify={setFlash} initialMessage={broadcast} />}
 
       {section === "Shop" && <ShopProductsPanel notify={setFlash} />}
       {section === "Buying" && (

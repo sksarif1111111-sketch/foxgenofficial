@@ -317,6 +317,10 @@ export const adminSaveSettings = createServerFn({ method: "POST" }).middleware([
     const { setSetting } = await import("@/lib/hub.server");
     const sla = data.values["shop_delivery_sla_minutes"];
     if (sla !== undefined && (!Number.isInteger(Number(sla)) || Number(sla) < 1 || Number(sla) > 1440)) throw new Error("Delivery SLA must be 1–1440 minutes.");
+    const inrRate = data.values["inr_per_usd"];
+    if (inrRate !== undefined && (!Number.isFinite(Number(inrRate)) || Number(inrRate) < 1 || Number(inrRate) > 10000)) throw new Error("INR per USD must be between 1 and 10,000.");
+    const broadcastEnabled = data.values["broadcast_autopilot_enabled"];
+    if (broadcastEnabled !== undefined && !["true", "false"].includes(broadcastEnabled)) throw new Error("Broadcast autopilot must be on or off.");
     for (const [key, value] of Object.entries(data.values)) await setSetting(key, value);
     return { ok: true };
   });
@@ -386,19 +390,11 @@ export const adminSetWebhook = createServerFn({ method: "POST" }).middleware([re
 export const adminBroadcast = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
   .inputValidator((input: unknown) => z.object({ message: z.string().trim().min(1).max(3000) }).parse(input))
   .handler(async ({ data }) => {
-    const { db, tg } = await import("@/lib/hub.server");
-    const { data: rows } = await db.from("profiles").select("telegram_user_id").limit(5000);
-    let sent = 0;
-    for (const row of rows ?? []) {
-      const res = await tg("sendMessage", {
-        chat_id: row.telegram_user_id,
-        text: data.message,
-        parse_mode: "HTML",
-      });
-      if (res.ok) sent += 1;
-    }
-    await db.from("announcements").insert({ title: "Broadcast", message: data.message, status: "published" });
-    return { sent, total: (rows ?? []).length };
+    const { db } = await import("@/lib/hub.server");
+    const now = new Date().toISOString();
+    const { error } = await db.from("shop_broadcast_campaigns").insert({ name: "Quick broadcast", kind: "manual", target: "all", message: data.message, status: "scheduled", schedule_at: now, next_run_at: now });
+    if (error) throw new Error("Could not schedule this broadcast.");
+    return { sent: 0, total: 0 };
   });
 
 export const adminReferrals = createServerFn({ method: "POST" }).middleware([requireAdminPassword])

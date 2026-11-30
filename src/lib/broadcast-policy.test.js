@@ -14,6 +14,12 @@ test("a user can receive at most two promotions per Kolkata day", () => {
   expect(userCanReceivePromotion({ sentToday: 2, now })).toBe(false);
 });
 
+test("two private promotions cannot arrive less than 30 minutes apart", () => {
+  const now = new Date("2026-11-30T10:00:00Z");
+  expect(userCanReceivePromotion({ sentToday: 1, lastSentAt: "2026-11-30T09:31:00Z", now })).toBe(false);
+  expect(userCanReceivePromotion({ sentToday: 1, lastSentAt: "2026-11-30T09:30:00Z", now })).toBe(true);
+});
+
 test("opted-out and blocked users never receive promotions", () => {
   const now = new Date("2026-11-30T10:00:00Z");
   expect(userCanReceivePromotion({ sentToday: 0, promoOptOut: true, now })).toBe(false);

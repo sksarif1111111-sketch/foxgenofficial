@@ -1,12 +1,14 @@
 import { queryOptions } from "@tanstack/react-query";
-import { createServerFn, getRequestHeader } from "@tanstack/react-start";
+import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { resolveInrRate } from "@/lib/currency";
 
 export const displayPreferences = createServerFn({ method: "GET" }).handler(async () => {
   const { getSettings } = await import("@/lib/hub.server");
   const settings = await getSettings();
-  const detected = (getRequestHeader("cf-ipcountry") ?? "").trim().toUpperCase();
-  const cookie = getRequestHeader("cookie") ?? "";
+  const request = getRequest();
+  const detected = (request.headers.get("cf-ipcountry") ?? "").trim().toUpperCase();
+  const cookie = request.headers.get("cookie") ?? "";
   const preference = /(?:^|;\s*)foxgen_currency=INR(?:;|$)/.test(cookie)
     ? "INR"
     : /(?:^|;\s*)foxgen_currency=USD(?:;|$)/.test(cookie)

@@ -29,6 +29,7 @@ import { Route as TutorialsRouteImport } from './routes/tutorials'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ProductProductIdRouteImport } from './routes/product.$productId'
 import { Route as ApiAdminPaymentProofIdRouteImport } from './routes/api/admin/payment-proof/$id'
+import { Route as ApiPublicCronBroadcastsRouteImport } from './routes/api/public/cron/broadcasts'
 import { Route as ApiPublicCronCrmSyncRouteImport } from './routes/api/public/cron/crm-sync'
 import { Route as ApiPublicCronMarketplaceRouteImport } from './routes/api/public/cron/marketplace'
 import { Route as ApiPublicCronSupplierSyncRouteImport } from './routes/api/public/cron/supplier-sync'
@@ -147,6 +148,11 @@ const ApiAdminPaymentProofIdRoute = ApiAdminPaymentProofIdRouteImport.update({
   path: '/api/admin/payment-proof/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronBroadcastsRoute = ApiPublicCronBroadcastsRouteImport.update({
+  id: '/api/public/cron/broadcasts',
+  path: '/api/public/cron/broadcasts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronCrmSyncRoute = ApiPublicCronCrmSyncRouteImport.update({
   id: '/api/public/cron/crm-sync',
   path: '/api/public/cron/crm-sync',
@@ -261,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/product/$productId': typeof ProductProductIdRoute
   '/api/admin/payment-proof/$id': typeof ApiAdminPaymentProofIdRoute
+  '/api/public/cron/broadcasts': typeof ApiPublicCronBroadcastsRoute
   '/api/public/cron/crm-sync': typeof ApiPublicCronCrmSyncRoute
   '/api/public/cron/marketplace': typeof ApiPublicCronMarketplaceRoute
   '/api/public/cron/supplier-sync': typeof ApiPublicCronSupplierSyncRoute
@@ -300,6 +307,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/product/$productId': typeof ProductProductIdRoute
   '/api/admin/payment-proof/$id': typeof ApiAdminPaymentProofIdRoute
+  '/api/public/cron/broadcasts': typeof ApiPublicCronBroadcastsRoute
   '/api/public/cron/crm-sync': typeof ApiPublicCronCrmSyncRoute
   '/api/public/cron/marketplace': typeof ApiPublicCronMarketplaceRoute
   '/api/public/cron/supplier-sync': typeof ApiPublicCronSupplierSyncRoute
@@ -340,6 +348,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/product/$productId': typeof ProductProductIdRoute
   '/api/admin/payment-proof/$id': typeof ApiAdminPaymentProofIdRoute
+  '/api/public/cron/broadcasts': typeof ApiPublicCronBroadcastsRoute
   '/api/public/cron/crm-sync': typeof ApiPublicCronCrmSyncRoute
   '/api/public/cron/marketplace': typeof ApiPublicCronMarketplaceRoute
   '/api/public/cron/supplier-sync': typeof ApiPublicCronSupplierSyncRoute
@@ -381,6 +390,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/product/$productId'
     | '/api/admin/payment-proof/$id'
+    | '/api/public/cron/broadcasts'
     | '/api/public/cron/crm-sync'
     | '/api/public/cron/marketplace'
     | '/api/public/cron/supplier-sync'
@@ -420,6 +430,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/product/$productId'
     | '/api/admin/payment-proof/$id'
+    | '/api/public/cron/broadcasts'
     | '/api/public/cron/crm-sync'
     | '/api/public/cron/marketplace'
     | '/api/public/cron/supplier-sync'
@@ -459,6 +470,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/product/$productId'
     | '/api/admin/payment-proof/$id'
+    | '/api/public/cron/broadcasts'
     | '/api/public/cron/crm-sync'
     | '/api/public/cron/marketplace'
     | '/api/public/cron/supplier-sync'
@@ -499,6 +511,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRoute
   ProductProductIdRoute: typeof ProductProductIdRoute
   ApiAdminPaymentProofIdRoute: typeof ApiAdminPaymentProofIdRoute
+  ApiPublicCronBroadcastsRoute: typeof ApiPublicCronBroadcastsRoute
   ApiPublicCronCrmSyncRoute: typeof ApiPublicCronCrmSyncRoute
   ApiPublicCronMarketplaceRoute: typeof ApiPublicCronMarketplaceRoute
   ApiPublicCronSupplierSyncRoute: typeof ApiPublicCronSupplierSyncRoute
@@ -660,6 +673,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminPaymentProofIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/broadcasts': {
+      id: '/api/public/cron/broadcasts'
+      path: '/api/public/cron/broadcasts'
+      fullPath: '/api/public/cron/broadcasts'
+      preLoaderRoute: typeof ApiPublicCronBroadcastsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/crm-sync': {
       id: '/api/public/cron/crm-sync'
       path: '/api/public/cron/crm-sync'
@@ -803,6 +823,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRoute,
   ProductProductIdRoute: ProductProductIdRoute,
   ApiAdminPaymentProofIdRoute: ApiAdminPaymentProofIdRoute,
+  ApiPublicCronBroadcastsRoute: ApiPublicCronBroadcastsRoute,
   ApiPublicCronCrmSyncRoute: ApiPublicCronCrmSyncRoute,
   ApiPublicCronMarketplaceRoute: ApiPublicCronMarketplaceRoute,
   ApiPublicCronSupplierSyncRoute: ApiPublicCronSupplierSyncRoute,
