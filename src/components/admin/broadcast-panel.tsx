@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { broadcastCampaignAction, broadcastCampaigns, broadcastPreview, broadcastRunNow, broadcastSaveCampaign, broadcastSetMaster } from "@/lib/broadcasts.functions";
+import { broadcastDateTimeToIso, toBroadcastDateTimeInput } from "@/lib/broadcast-schedule";
 
 const card = "rounded-2xl border border-border bg-card p-5 shadow-soft";
 const input = "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
@@ -42,7 +43,7 @@ export function BroadcastPanel({ notify, initialMessage = "" }: { notify: (messa
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    setDraft((current) => ({ ...current, schedule_at: current.schedule_at || new Date(Date.now() + 5 * 60000).toISOString().slice(0, 16) }));
+    setDraft((current) => ({ ...current, schedule_at: current.schedule_at || toBroadcastDateTimeInput(new Date(Date.now() + 5 * 60000)) }));
   }, []);
   useEffect(() => {
     if (initialMessage.trim()) setDraft((current) => ({ ...current, kind: "manual", message: initialMessage, name: current.name || "Coupon announcement" }));
@@ -57,7 +58,7 @@ export function BroadcastPanel({ notify, initialMessage = "" }: { notify: (messa
     product_id: draft.product_id || null,
     coupon_id: draft.coupon_id || null,
     message: draft.message,
-    schedule_at: new Date(draft.schedule_at).toISOString(),
+    schedule_at: broadcastDateTimeToIso(draft.schedule_at),
     repeat_interval: draft.repeat_interval,
   });
 
@@ -77,7 +78,7 @@ export function BroadcastPanel({ notify, initialMessage = "" }: { notify: (messa
     try {
       await saveFn({ data: inputFor() });
       notify("Campaign scheduled. It will send only inside 09:00–22:00 IST.");
-      setDraft({ ...emptyDraft, schedule_at: new Date(Date.now() + 5 * 60000).toISOString().slice(0, 16) });
+      setDraft({ ...emptyDraft, schedule_at: toBroadcastDateTimeInput(new Date(Date.now() + 5 * 60000)) });
       setEditing(null); setPreview("");
       await load();
     } catch (error) { notify(error instanceof Error ? error.message : "Could not save campaign."); }
@@ -97,7 +98,7 @@ export function BroadcastPanel({ notify, initialMessage = "" }: { notify: (messa
     setDraft({
       name: campaign.name, kind: campaign.kind as typeof draft.kind, target: campaign.target as typeof draft.target,
       channel_chat_id: campaign.channel_chat_id ?? "", product_id: campaign.product_id ?? "", coupon_id: campaign.coupon_id ?? "",
-      message: campaign.message, schedule_at: new Date(campaign.schedule_at).toISOString().slice(0, 16), repeat_interval: campaign.repeat_interval as typeof draft.repeat_interval,
+      message: campaign.message, schedule_at: toBroadcastDateTimeInput(new Date(campaign.schedule_at)), repeat_interval: campaign.repeat_interval as typeof draft.repeat_interval,
     });
     setPreview("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -126,7 +127,7 @@ export function BroadcastPanel({ notify, initialMessage = "" }: { notify: (messa
           {draft.target === "channel" && <label className="text-xs text-muted-foreground">Channel or group chat ID<input className={`${input} mt-1`} value={draft.channel_chat_id} onChange={(event) => setDraft({ ...draft, channel_chat_id: event.target.value })} placeholder="-100… or @channel" /></label>}
           {draft.kind !== "manual" && draft.kind !== "coupon" && <label className="text-xs text-muted-foreground">Product {["hot_offer", "new_product", "best_seller"].includes(draft.kind) ? "(optional automatic choice)" : ""}<select className={`${input} mt-1`} value={draft.product_id} onChange={(event) => setDraft({ ...draft, product_id: event.target.value })}><option value="">Choose automatically</option>{(data?.products ?? []).map((product) => <option key={product.id} value={product.id}>{product.name}{product.shop_published ? "" : " · hidden"}</option>)}</select></label>}
           {draft.kind === "coupon" && <label className="text-xs text-muted-foreground">Coupon<select className={`${input} mt-1`} value={draft.coupon_id} onChange={(event) => setDraft({ ...draft, coupon_id: event.target.value })}><option value="">Choose coupon</option>{(data?.coupons ?? []).map((coupon) => <option key={coupon.id} value={coupon.id}>{coupon.code} · {coupon.discount_type === "percent" ? `${coupon.value}%` : `$${coupon.value}`}{coupon.active ? "" : " · inactive"}</option>)}</select></label>}
-          <label className="text-xs text-muted-foreground">Start at (UTC)<input type="datetime-local" className={`${input} mt-1`} value={draft.schedule_at} onChange={(event) => setDraft({ ...draft, schedule_at: event.target.value })} /></label>
+          <label className="text-xs text-muted-foreground">Start at (your device time)<input type="datetime-local" className={`${input} mt-1`} value={draft.schedule_at} onChange={(event) => setDraft({ ...draft, schedule_at: event.target.value })} /></label>
           <label className="text-xs text-muted-foreground">Repeat<select className={`${input} mt-1`} value={draft.repeat_interval} onChange={(event) => setDraft({ ...draft, repeat_interval: event.target.value as typeof draft.repeat_interval })}><option value="none">One time</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
         </div>
         {draft.kind === "manual" && <textarea aria-label="Broadcast message" className={`${input} mt-3`} rows={5} maxLength={3500} value={draft.message} onChange={(event) => setDraft({ ...draft, message: event.target.value })} placeholder="Message with basic Telegram HTML" />}

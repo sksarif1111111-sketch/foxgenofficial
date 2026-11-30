@@ -17,7 +17,7 @@
 ## Compact sign-in pop-up (Nov 30 2026)
 - [x] Shared current-page modal, Google/email only, signup first/optional middle names in existing Auth metadata, code/link verification and recovery preserved; disabled unused social providers.
 - [x] Warm champagne/silver day/night switch; 11 rule tests, 320/390/754/1280px checks, actual password sign-in/account readback/reload/logout and mocked signup/invalid-code/cooldown verified; no runtime errors. Google account selection requires a real provider roundtrip.
-- [ ] Branded OTP email — recheck notify.foxyaihub.com sender/DNS and finish managed email setup; default confirmation links remain available.
+- [x] Branded OTP email — notify.foxyaihub.com is Active and managed Auth emails are enabled; branded code/link templates are connected. Live inbox delivery still needs a recipient-approved test.
 
 ## Final comprehensive pass (Nov 28 2026)
 - [x] Telegram My Orders navigation/details, empty/retry states, expired unpaid orders, live catalogue, home/profile shortcuts, loading feedback and 30-minute funding inactivity.
@@ -25,7 +25,7 @@
 - [x] Admin daily/week currency-separated figures, overdue filter/bulk review, per-channel delivery results, wallet quick actions, member search/history pagination and product picture preview.
 - [x] 167 existing/focused tests passed; 12 real-database transport-mocked scenarios and signed-in mobile website proof/order, Admin bulk approve/private evidence/wallet/member search flows checked; 390/1280px light/dark checkout verified.
 - [x] Changed-file, migration, flow and secret checklist recorded; temporary fixtures removed. Whole-system production readiness is not claimed.
-- [ ] Live branded OTP inbox roundtrip — waiting for notify.foxyaihub.com DNS verification; managed sending needs no third-party API key.
+- [x] Live branded OTP inbox test — user chose to skip it for now (Nov 30); notify.foxyaihub.com and managed Auth sending remain Active.
 - [ ] Real Telegram customer delivery, Google/email signup inbox roundtrips and Cloudflare picture generation — require recipient/provider interaction or working provider credentials; mocked transport is not a live-provider test.
 - [ ] Publish reviewed changes and verify hosted webhook/scheduler behaviour — requires deployment.
 

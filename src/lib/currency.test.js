@@ -28,4 +28,5 @@ test("INR fallback uses the configured rate and rejects invalid rates", () => {
   expect(resolveInrRate("105")).toBe(105);
   expect(resolveInrRate("0")).toBe(100);
   expect(resolveInrRate("not-a-number")).toBe(100);
+  expect(productPriceParts({ price_usdt: 10, price_inr: null }, "INR", 105)).toEqual({ primary: "₹1,050", secondary: "≈ $10.00" });
 });

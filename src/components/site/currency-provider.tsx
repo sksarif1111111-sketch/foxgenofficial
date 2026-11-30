@@ -31,7 +31,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
       setPreference(currency);
       document.cookie = `foxgen_currency=${currency}; Path=/; Max-Age=31536000; SameSite=Lax`;
     },
-    priceParts: productPriceParts,
+    priceParts: (product, currency) => productPriceParts(product, currency, data.inrRate),
   }), [accountCountry, data.detectedCountry, data.inrRate, preference]);
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
 }

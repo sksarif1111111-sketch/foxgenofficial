@@ -22,10 +22,11 @@ const inr = (value: number) => `₹${Math.round(value).toLocaleString("en-IN")}`
 export function productPriceParts(
   product: { price_usdt: number | null; price_inr: number | null },
   currency: DisplayCurrency,
+  inrRate = 100,
 ): { primary: string; secondary: string | null } | null {
   if (product.price_usdt === null) return null;
   if (currency === "INR") {
-    const inrValue = product.price_inr ?? product.price_usdt * 100;
+    const inrValue = product.price_inr ?? product.price_usdt * resolveInrRate(inrRate);
     return { primary: inr(inrValue), secondary: `≈ ${usd(product.price_usdt)}` };
   }
   return { primary: usd(product.price_usdt), secondary: null };
