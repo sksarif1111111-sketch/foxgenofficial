@@ -29,6 +29,7 @@ import {
   shopSendDelivery,
   shopSendTelegramDelivery,
   shopSetProductState,
+  shopSetupAllProducts,
   shopDeleteProduct,
   shopSummary,
   shopWalletAccounts,
@@ -591,6 +592,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
   const [loading,setLoading]=useState(true);
   const [generating,setGenerating] = useState(false);
   const fFillImages = useServerFn(marketplaceFillMissingImages);
+  const fSetupAll = useServerFn(shopSetupAllProducts);
   const fQuota = useServerFn(marketplacePictureQuota);
   const [quota, setQuota] = useState<{ used: number; estimatedCap: number; left: number; limited: boolean } | null>(null);
   const [nowTick, setNowTick] = useState(() => Date.now());
@@ -779,6 +781,14 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
           </p>
         )}
         <Button variant="ghost" type="button" className={ghostBtn} disabled={generating||busy} onClick={() => { setGenerating(true); void act(async () => { const r = await fFillImages(); notify(`${r.made} picture(s) created.`); }, "Missing pictures checked.").finally(() => { setGenerating(false); refreshQuota(); }); }}>{generating ? "Creating pictures…" : "Create missing pictures"}</Button>
+        <Button variant="ghost" type="button" className={ghostBtn} disabled={busy} onClick={() => void act(async () => {
+          const preview = await fSetupAll({ data: { apply: false } });
+          if (!preview.items.length) { notify("Every product with a description is already set up."); return; }
+          const list = preview.items.slice(0, 12).map(i => `• ${i.name}: ${i.fields.join(", ")}`).join("\n");
+          if (!window.confirm(`Setup all will fill empty detail fields for ${preview.items.length} product(s) from their saved description. Price and stock are never changed.\n\n${list}${preview.items.length > 12 ? "\n…" : ""}\n\nApply now?`)) return;
+          const r = await fSetupAll({ data: { apply: true } });
+          notify(`${r.updated} product(s) set up.`);
+        }, "Setup all finished.")}>⚡ Setup all</Button>
         <Button variant="ghost" type="button" disabled={busy} className={primaryBtn} onClick={() => { setDraft({ ...emptyProduct }); window.setTimeout(() => document.getElementById("product-editor")?.scrollIntoView({ behavior: "smooth" }), 60); }}>
           + Add Product
         </Button>

@@ -10,7 +10,7 @@ import { categoryOf, categoryLabel } from './store-categories';
 import { storeTelegramProof } from './payment-proof.server';
 import type { Json } from '@/integrations/supabase/types';
 import { BRAND } from './brand';
-import { botCaption, sortForCatalogue } from './telegram-catalogue';
+import { botProductCard, sortForCatalogue, type ProductStats } from './telegram-catalogue';
 type Button = TelegramButton;
 type Keyboard = Button[][];
 const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -40,7 +40,13 @@ async function productOnce(id: string, inrRate = 100) {
   if (!data || !data.shop_published || data.status === 'archived' || data.supplier_removed) return null;
   return { row: data as unknown as ProductRow, p: shapeProduct(data as Record<string, unknown>, 'website', inrRate) };
 }
-export async function marketplaceBot(input: { profile: Profile; chatId: number; action: string; text: string; settings: Record<string,string>; callbackId?: string; photoId?: string; render?: (body: string, keys: Keyboard, image?: string | null) => Promise<string | undefined | void> }) {
+/** Real delivered sales and buyer ratings for one product; null when unavailable. */
+export async function productStats(id: string): Promise<ProductStats | null> {
+  const r = await db.rpc('product_public_stats', { _product_ids: [id] });
+  const row = (r.data as Array<{ sold: number; rating_avg: number | null; rating_count: number }> | null)?.[0];
+  return row ? { sold: Number(row.sold), ratingAvg: row.rating_avg === null ? null : Number(row.rating_avg), ratingCount: Number(row.rating_count) } : null;
+}
+export async function marketplaceBot(input: { profile: Profile; chatId: number; action: string; text: string; settings: Record<string,string>; callbackId?: string; photoId?: string; render?: (body: string, keys: Keyboard, image?: string | null, opts?: { preview?: boolean }) => Promise<string | undefined | void> }) {
   const { profile, chatId, action, text, settings } = input;
   const configuredRate = Number(settings['inr_per_usd'] || 100);
   const inrRate = Number.isFinite(configuredRate) && configuredRate >= 1 && configuredRate <= 10000 ? configuredRate : 100;
@@ -61,6 +67,14 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     }
     const result = await tg('sendMessage',{chat_id:chatId,text:body,parse_mode:'HTML',disable_web_page_preview:true,reply_markup:{inline_keyboard:styledKeyboard(keys)}});
     if (!result.ok) throw new Error('Telegram message failed');
+  };
+  /** Product card: one text message with the picture as a large preview above it. */
+  const sendCard = async (body: string, keys: Keyboard, image: string) => {
+    if (image.startsWith('/')) image = new URL(image, settings['site_url'] || 'https://foxyaihub.com').href;
+    if (!/^https:\/\//.test(image)) { await send(body, keys); return; }
+    if (input.render) { await input.render(body, keys, image, { preview: true }); return; }
+    const r = await tg('sendMessage',{chat_id:chatId,text:body,parse_mode:'HTML',link_preview_options:{url:image,show_above_text:true,prefer_large_media:true},reply_markup:{inline_keyboard:styledKeyboard(keys)}});
+    if (!r.ok) throw new Error('Telegram message failed');
   };
   const support: Button = { text:'💬 Help', url:settings['support_url'] || 'https://t.me/FoXGENSPORT' };
   // Sessions only matter for typed text or photos; button taps never read them.
@@ -127,17 +141,21 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
   }
   const site=(settings['site_url']||'https://foxyaihub.com').replace(/\/+$/,'');
   if(action.startsWith('prod:')) {
-    const found=await productOnce(action.slice(5), inrRate);
+    const id=action.slice(5);
+    const [found,stats]=await Promise.all([productOnce(id, inrRate),productStats(id).catch(()=>null)]);
     if(!found){await send('Product unavailable.');return true;}
     const {p}=found;
     const web:Button={text:'🌐 View on website',url:`${site}/product/${p.id}`};
     const image=p.image_url||p.logo_url||BRAND.mark;
+    const card=botProductCard({...p,warranty_label:found.row.warranty_label}, botCurrency, stats);
     if(!p.purchasable){
       const sub=await db.from('product_stock_alerts').select('id').eq('profile_id',profile.id).eq('product_id',p.id).is('notified_at',null).maybeSingle();
-      await send(`<b>${esc(p.name)}</b>\n● <b>Out of stock</b>\nPrice: ${esc(dualPrice(p, botCurrency))}\n\n${sub.data?'🔔 You will be notified when it is back.':'Tap Notify me and we will message you when it is back in stock.'}`,[[sub.data?{text:'🔕 Cancel notification',callback_data:`unnotify:${p.id}`}:{text:'🔔 Notify me',callback_data:`notify:${p.id}`,style:'success'}],[web],[support,{text:'⬅ Shop',callback_data:'shop'}]],image,{fileId:found.row.telegram_image_file_id,source:found.row.telegram_image_source,productId:p.id});
+      await sendCard(`${card}\n\n${sub.data?'🔔 You will be notified when it is back.':'Tap Notify me and we will message you when it is back in stock.'}`,[[sub.data?{text:'🔕 Cancel notification',callback_data:`unnotify:${p.id}`}:{text:'🔔 Notify me',callback_data:`notify:${p.id}`,style:'success'}],[web],[support,{text:'⬅ Shop',callback_data:'shop'}]],image);
       return true;
     }
-    await send(botCaption(p, botCurrency),[[{text:'🛒 Buy · choose quantity',callback_data:`qty:${p.id}`}],[{text:'📄 Details',callback_data:`details:${p.id}`},web],[support,{text:'⬅ Shop',callback_data:'shop'}]],image,{fileId:found.row.telegram_image_file_id,source:found.row.telegram_image_source,productId:p.id});return true;
+    const limit=maxUnits(p);const min=found.row.min_per_order??1;
+    const quick=[1,2,5,10].filter(n=>n>=min&&n<=limit);
+    await sendCard(`${card}\n\n🛒 <b>Choose quantity</b>`,[...(quick.length?[quick.map(n=>({text:String(n),callback_data:`buy:${p.id}:${n}`}))]:[]),[{text:'✏️ Custom quantity',callback_data:`customqty:${p.id}`}],[web],[support,{text:'⬅ Shop',callback_data:'shop'}]],image);return true;
   }
   if(action.startsWith('details:')) {
     const found=await productOnce(action.slice(8), inrRate);
@@ -147,6 +165,16 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     const extras=p.extra_sections.map(section=>`\n<b>${esc(section.title)}</b>\n${esc(section.text)}`).join('\n');
     const body=`<b>${esc(p.name)}</b>\n${row.warranty_label?`Warranty: ${esc(row.warranty_label)}\n`:''}${p.delivery_time?`Delivery time: ${esc(p.delivery_time)}\n`:''}Product type: ${esc(row.product_type)}\nDelivery: ${p.requires_buyer_email?'Email required':'Telegram chat'}\n\n${esc(p.description||p.short_description||'')}\n${lines('Features',p.features)}${lines('Requirements',p.requirements)}${p.installation_instructions?`\n<b>How to use</b>\n${esc(p.installation_instructions)}`:''}${lines('Activation steps',p.activation_steps)}${extras}${lines('Important notes',p.important_notes)}${p.replacement_policy?`\n<b>Replacement policy</b>\n${esc(p.replacement_policy)}`:''}\n${esc(p.terms||'')}`;
     await send(body.slice(0,3900),[...(p.purchasable?[[{text:'🛒 Buy · choose quantity',callback_data:`qty:${p.id}`}]]:[]),[{text:'⬅ Back',callback_data:`prod:${p.id}`},{text:'⬅ Shop',callback_data:'shop'}]]);return true;
+  }
+  if(action.startsWith('rate:')) {
+    const [,orderId,raw]=action.split(':');const rating=Number(raw);
+    if(!orderId||!Number.isInteger(rating)||rating<1||rating>5){await send('Rating unavailable.');return true;}
+    const o=await db.from('shop_orders').select('id,status').eq('id',orderId).eq('profile_id',profile.id).maybeSingle();
+    if(!o.data||o.data.status!=='delivered'){await send('Only delivered orders can be rated.',[[{text:'📦 My Orders',callback_data:'myorders'}],...home]);return true;}
+    const items=await db.from('shop_order_items').select('product_id').eq('order_id',orderId);
+    const rows=[...new Set((items.data??[]).map(i=>i.product_id).filter((v):v is string=>!!v))].map(product_id=>({order_id:orderId,product_id,profile_id:profile.id,rating,updated_at:new Date().toISOString()}));
+    if(rows.length){const r=await db.from('product_reviews').upsert(rows,{onConflict:'order_id,product_id'});if(r.error)throw new Error('Could not save rating');}
+    await send(`${'⭐'.repeat(rating)}\n<b>Thank you for your rating!</b>`,[[{text:'🛍️ Shop',callback_data:'shop'}],...home]);return true;
   }
   if(action.startsWith('notify:')||action.startsWith('unnotify:')) {
     const on=action.startsWith('notify:');const id=action.slice(on?7:9);

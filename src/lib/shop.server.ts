@@ -518,6 +518,8 @@ export async function sendTelegramDelivery(orderId: string, actor = "admin", cha
     const updated = await db.from("shop_orders").update({ status: "delivered", delivered_at: order.delivered_at ?? now, updated_at: now }).eq("id", orderId);
     if (updated.error) return { ok: false, reason: "delivery_record_failed" };
     await orderEvent(orderId, "delivered", actor, "Telegram fulfillment");
+    // Ask for a 1–5 rating; best effort, never affects delivery.
+    if (order.profile_id) void tg("sendMessage", { chat_id: targetChat, text: "⭐ <b>Rate your purchase · 1–5</b>\nHow was your order?", parse_mode: "HTML", reply_markup: { inline_keyboard: [[1, 2, 3, 4, 5].map(n => ({ text: `${n}⭐`, callback_data: `rate:${orderId}:${n}` }))] } }).catch(() => undefined);
     return { ok: true };
   } finally { await releaseLock(lock); }
 }

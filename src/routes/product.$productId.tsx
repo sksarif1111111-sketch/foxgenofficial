@@ -67,7 +67,7 @@ function ProductMissing() {
 }
 
 function ProductPage() {
-  const { product: p, related, methods, reviewMinutes } = Route.useLoaderData();
+  const { product: p, related, methods, reviewMinutes, stats } = Route.useLoaderData();
   const category = categoryOf(p.name);
   const name = cleanProductText(p.name);
   const summary = cleanProductText(p.short_description);
@@ -113,7 +113,9 @@ function ProductPage() {
             <div className="my-6 border-y border-border py-5"><PriceTag product={p} size="lg" />
               {p.duration_label && <p className="body-6 mt-2 text-muted-foreground">{cleanProductText(p.duration_label)}</p>}
               {p.stock_label.includes("available") && <p className="caption-3 mt-2 text-muted-foreground">{cleanProductText(p.stock_label)}</p>}
+              {stats && (stats.sold > 0 || stats.ratingCount > 0) && <p className="caption-3 mt-2 text-foreground">{[stats.sold > 0 ? `🔥 ${stats.sold} sold` : "", stats.ratingCount > 0 && stats.ratingAvg !== null ? `⭐ ${stats.ratingAvg.toFixed(1)} (${stats.ratingCount} ratings)` : ""].filter(Boolean).join(" · ")}</p>}
             </div>
+            <QuickFacts facts={[["Duration", p.duration_label], ["Warranty", p.warranty_label ?? null], ["Delivery format", p.activation_method ? p.activation_method.replace(/_/g, " ") : null], ["Delivery type", delivery || null], ["Delivery time", p.delivery_time]]} />
             <div className="grid gap-3 sm:grid-cols-2">{purchase}<Button asChild variant="outline" className="h-12 rounded-lg"><Link to="/support">Contact support</Link></Button></div>
             <BuyOnTelegram productId={p.id} />
             <p className="caption-3 mt-4 flex items-start gap-2 text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Every payment is checked before your order is confirmed.</p>
@@ -137,4 +139,11 @@ function BuyOnTelegram({ productId }: { productId: string }) {
   const bot = data?.links.bot_username?.replace(/^@/, "");
   if (!bot || !/^[A-Za-z0-9_]{5,32}$/.test(bot)) return null;
   return <a href={`https://t.me/${bot}?start=prod_${productId}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border text-sm font-semibold hover:bg-card"><TelegramLogo size={18} className="text-primary" />Buy on Telegram</a>;
+}
+
+/** Small fact cards (duration, warranty, delivery) shown only when the product has the value. */
+function QuickFacts({ facts }: { facts: Array<[string, string | null | undefined]> }) {
+  const shown = facts.filter((f): f is [string, string] => !!f[1] && !!cleanProductText(f[1]));
+  if (!shown.length) return null;
+  return <dl className="mb-6 grid grid-cols-2 gap-2">{shown.map(([label, value]) => <div key={label} className="min-w-0 rounded-lg border border-border bg-card px-3 py-2.5"><dt className="caption-4 text-muted-foreground">{label}</dt><dd className="body-6 mt-0.5 break-words font-semibold capitalize">{cleanProductText(value)}</dd></div>)}</dl>;
 }

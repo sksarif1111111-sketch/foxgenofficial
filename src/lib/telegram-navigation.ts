@@ -3,6 +3,7 @@ export type TelegramKeyboard = TelegramButton[][];
 export function styledKeyboard(keyboard: TelegramKeyboard): TelegramKeyboard {
   return keyboard.map(row => row.map(button => ({ ...button, style: button.style ?? (/^(cancel|support)/.test(button.callback_data ?? '') ? 'danger' : /^(prod:|qty:|buy:|pay:|fundsubmit|redeem)/.test(button.callback_data ?? '') ? 'success' : 'primary') })));
 }
+export type RenderOptions = { preview?: boolean };
 type TelegramResult = { ok: boolean; result?: unknown; description?: string; error_code?: number; parameters?: { retry_after?: number } };
 type TelegramCall = (method: string, body: Record<string, unknown>) => Promise<TelegramResult>;
 
@@ -10,8 +11,27 @@ type TelegramCall = (method: string, body: Record<string, unknown>) => Promise<T
 export function telegramRenderer(call: TelegramCall, chatId: number, messageId?: number, hasPhoto = false) {
   let currentMessageId=messageId;
   let currentHasPhoto=hasPhoto;
-  return async (body: string, keyboard: TelegramKeyboard, image?: string | null): Promise<string | undefined> => {
+  return async (body: string, keyboard: TelegramKeyboard, image?: string | null, opts?: RenderOptions): Promise<string | undefined> => {
     const reply_markup = { inline_keyboard: styledKeyboard(keyboard) };
+    if (opts?.preview && image) {
+      // One text message (4096 limit) with the product image as a large preview above it.
+      const link_preview_options = { url: image, show_above_text: true, prefer_large_media: true };
+      if (currentMessageId && !currentHasPhoto) {
+        const edited = await call('editMessageText', { chat_id: chatId, message_id: currentMessageId, text: body, parse_mode: 'HTML', link_preview_options, reply_markup });
+        if (edited.ok || edited.description?.includes('message is not modified')) return;
+        if (edited.error_code === 429 || edited.parameters?.retry_after) return;
+      }
+      const sent = await call('sendMessage', { chat_id: chatId, text: body, parse_mode: 'HTML', link_preview_options, reply_markup });
+      if (!sent.ok) {
+        if (sent.error_code === 429 || sent.parameters?.retry_after) return;
+        throw new Error(`Telegram screen failed: ${sent.description ?? 'unknown error'}`);
+      }
+      if (currentMessageId) await call('editMessageReplyMarkup', { chat_id: chatId, message_id: currentMessageId, reply_markup: { inline_keyboard: [] } });
+      const nextId=(sent.result as {message_id?:number}|undefined)?.message_id;
+      if(nextId)currentMessageId=nextId;
+      currentHasPhoto=false;
+      return;
+    }
     if (currentMessageId) {
       const method = image ? 'editMessageMedia' : currentHasPhoto && body.length <= 1024 ? 'editMessageCaption' : 'editMessageText';
       const content = image ? { media: { type: 'photo', media: image, caption: body, parse_mode: 'HTML' } }
@@ -49,7 +69,7 @@ export function telegramLoadingRenderer(render: ReturnType<typeof telegramRender
     if(!finished)pending=render('Loading…',[[{text:'🏠 Home',callback_data:'menu'}]]).catch(()=>undefined);
   },Math.max(0,delay-(Date.now()-receivedAt))):null;
   const finish=async()=>{finished=true;if(timer)clearTimeout(timer);if(pending)await pending;};
-  return {finish,render:async(body:string,keyboard:TelegramKeyboard,image?:string|null)=>{await finish();return render(body,keyboard,image);}};
+  return {finish,render:async(body:string,keyboard:TelegramKeyboard,image?:string|null,opts?:RenderOptions)=>{await finish();return render(body,keyboard,image,opts);}};
 }
 
 /** Largest photo file_id from a Telegram message result, if any. */
@@ -65,4 +85,16 @@ export function telegramHomeKeyboard(active: boolean, icon: (key: string, fallba
     [{ text: `${icon('invite', '👥')} ${active ? 'Refer & Earn' : 'Complete tasks'}`, callback_data: active ? 'invite' : 'tasks' }, { text: `${icon('rewards', '🎁')} Free Rewards`, callback_data: 'rewards' }],
     [{ text: `${icon('support', '💬')} Support`, callback_data: 'support' }, { text: `${icon('help', 'ℹ️')} Help`, callback_data: 'help' }],
   ];
+}
+/** Persistent menu under the chat; each label maps to an existing bot action. */
+export const REPLY_MENU: Array<Array<{ text: string; action: string }>> = [
+  [{ text: '🎁 Free Products', action: 'rewards' }, { text: '🛒 Catalog', action: 'categories' }, { text: '🛍 Shop All', action: 'shop' }],
+  [{ text: '👛 Wallet', action: 'wallet' }, { text: '📜 Order History', action: 'myorders' }],
+  [{ text: '👤 My Profile', action: 'storeprofile' }, { text: '💬 Support', action: 'support' }],
+];
+export const replyMenuMarkup = () => ({ keyboard: REPLY_MENU.map(r => r.map(b => ({ text: b.text }))), resize_keyboard: true, is_persistent: true });
+/** "/action" for a tapped reply-menu label, otherwise null. */
+export function replyMenuCommand(text: string): string | null {
+  const hit = REPLY_MENU.flat().find(b => b.text === text.trim());
+  return hit ? `/${hit.action}` : null;
 }

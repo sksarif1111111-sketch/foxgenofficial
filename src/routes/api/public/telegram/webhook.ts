@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { Profile } from "@/lib/hub.server";
-import { telegramRenderer, telegramLoadingRenderer, telegramHomeKeyboard, styledKeyboard } from "@/lib/telegram-navigation";
+import { telegramRenderer, telegramLoadingRenderer, telegramHomeKeyboard, styledKeyboard, replyMenuCommand, replyMenuMarkup } from "@/lib/telegram-navigation";
 import { botFailureMessage, isReadOnlyBotAction } from "@/lib/telegram-recovery";
 import { telegramUpdateSchema } from '@/lib/telegram-update.schema';
 
@@ -184,7 +184,9 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
         const chatId = update.message?.chat.id ?? update.callback_query?.message?.chat.id;
         if (!from || !chatId) return Response.json({ ok: true });
 
-        const text = update.message?.text?.trim() ?? "";
+        const typedText = update.message?.text?.trim() ?? "";
+        // Persistent menu labels behave exactly like their slash commands.
+        const text = replyMenuCommand(typedText) ?? typedText;
         const cb = update.callback_query?.data ?? "";
         const settings = settingsLoaded;
 
@@ -299,6 +301,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
           // Website "Buy on Telegram" links open that exact product.
           const opened = productStart ? await (await import("@/lib/telegram-marketplace.server")).marketplaceBot({ profile: startedProfile, chatId, action: `prod:${productStart.toLowerCase()}`, text: "", settings, render }) : false;
           if (!opened) await send(await homeBody(startedProfile), buildHomeKeyboard(startedProfile.status === "active"));
+          later(tg("sendMessage", { chat_id: chatId, text: "⌨️ Quick menu is ready below.", reply_markup: replyMenuMarkup() }));
           later(tg("setMyCommands", {
             commands: [
               { command: "start", description: `${E("brand", "🦊")} Open ${storeName}` },

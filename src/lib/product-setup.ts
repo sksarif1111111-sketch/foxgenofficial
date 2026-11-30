@@ -136,3 +136,15 @@ export function parseProductDetails(raw: string): ProductSetupResult {
     extra_sections: extras.filter((section) => section.text.trim()).slice(0, 8),
   };
 }
+
+const SETUP_FILL_KEYS = ["features", "requirements", "activation_steps", "important_notes", "extra_sections", "duration_label", "warranty_label", "replacement_policy", "delivery_time", "activation_method", "terms"] as const;
+const isEmpty = (v: unknown) => v === null || v === undefined || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && v.length === 0);
+/** Fields the parser found in a saved description that are still empty on the product. Never touches name, price or stock. */
+export function planSetupFill(row: Record<string, unknown>): Record<string, unknown> {
+  const description = typeof row["description"] === "string" ? row["description"] : "";
+  if (!description.trim()) return {};
+  const parsed = parseProductDetails(description) as unknown as Record<string, unknown>;
+  const patch: Record<string, unknown> = {};
+  for (const key of SETUP_FILL_KEYS) if (isEmpty(row[key]) && !isEmpty(parsed[key])) patch[key] = parsed[key];
+  return patch;
+}

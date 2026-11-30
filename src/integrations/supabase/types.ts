@@ -1410,6 +1410,51 @@ export type Database = {
           },
         ]
       }
+      product_reviews: {
+        Row: {
+          created_at: string
+          id: string
+          order_id: string
+          product_id: string
+          profile_id: string
+          rating: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          order_id: string
+          product_id: string
+          profile_id: string
+          rating: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          order_id?: string
+          product_id?: string
+          profile_id?: string
+          rating?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "shop_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_stock_alerts: {
         Row: {
           created_at: string
@@ -3051,6 +3096,15 @@ export type Database = {
       license_adjust_credits: {
         Args: { p_delta: number; p_license_id: string; p_reason: string }
         Returns: Json
+      }
+      product_public_stats: {
+        Args: { _product_ids: string[] }
+        Returns: {
+          product_id: string
+          rating_avg: number
+          rating_count: number
+          sold: number
+        }[]
       }
       redeem_reward: {
         Args: { _generated_key: string; _reward_id: string; _user_id: string }

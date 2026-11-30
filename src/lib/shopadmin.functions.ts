@@ -533,3 +533,30 @@ export const shopWalletDeduct = createServerFn({ method: "POST" }).middleware([r
     await logActivity("wallet", "Wallet deducted", "warning", `${data.amount} USD: ${data.note}`);
     return { ok: true };
   });
+
+/* ---------------------------- Batch Paste & Setup --------------------------- */
+
+export type SetupAllItem = { id: string; name: string; fields: string[] };
+/** Runs the free parser over every product description and fills ONLY empty detail fields; never price or stock. */
+export const shopSetupAllProducts = createServerFn({ method: "POST" })
+  .middleware([requireAdminPassword])
+  .inputValidator((d: unknown) => z.object({ apply: z.boolean() }).parse(d))
+  .handler(async ({ data }): Promise<{ items: SetupAllItem[]; updated: number }> => {
+    const { db } = await import("@/lib/hub.server");
+    const { planSetupFill } = await import("@/lib/product-setup");
+    const { data: rows, error } = await db.from("products").select("id,name,description,features,requirements,activation_steps,important_notes,extra_sections,duration_label,warranty_label,replacement_policy,delivery_time,activation_method,terms").neq("status", "archived").not("description", "is", null).limit(1000);
+    if (error) throw new Error("Could not read products");
+    const items: SetupAllItem[] = [];
+    let updated = 0;
+    for (const row of rows ?? []) {
+      const patch = planSetupFill(row as Record<string, unknown>);
+      const fields = Object.keys(patch);
+      if (!fields.length) continue;
+      items.push({ id: row.id, name: row.name, fields });
+      if (data.apply) {
+        const r = await db.from("products").update({ ...patch, updated_at: new Date().toISOString() } as never).eq("id", row.id);
+        if (!r.error) updated++;
+      }
+    }
+    return { items: items.slice(0, 200), updated };
+  });

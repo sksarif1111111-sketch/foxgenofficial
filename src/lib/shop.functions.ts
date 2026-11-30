@@ -84,11 +84,12 @@ export const shopCatalog = createServerFn({ method: "POST" }).handler(async (): 
 });
 
 export type ProductDetail = {
-  product: ShopCatalog["products"][number] & { installation_instructions: string | null; tutorial_url: string | null; warranty_label?: string | null };
+  product: ShopCatalog["products"][number] & { installation_instructions: string | null; tutorial_url: string | null; warranty_label?: string | null; activation_method: string | null; delivery_time: string | null };
   related: ShopCatalog["products"];
   methods: string[];
   reviewMinutes: number;
   lastSupplierSync: string | null;
+  stats: { sold: number; ratingAvg: number | null; ratingCount: number } | null;
 };
 
 /** Public product page data; only published, non-archived products are returned. */
@@ -109,14 +110,17 @@ export const shopProductDetail = createServerFn({ method: "GET" })
     ]);
     const full = rows.find((p) => p.id === data.id);
     if (!full) return null;
+    const { productStats } = await import("@/lib/telegram-marketplace.server");
+    const stats = await productStats(full.id).catch(() => null);
     const cat = categoryOf(full.name);
     const related = rows.filter((p) => p.id !== full.id && p.purchasable && categoryOf(p.name) === cat).slice(0, 4).map(toCatalogProduct);
     return {
-      product: { ...toCatalogProduct(full), installation_instructions: full.installation_instructions, tutorial_url: full.tutorial_url, warranty_label: full.warranty_label ?? null },
+      product: { ...toCatalogProduct(full), installation_instructions: full.installation_instructions, tutorial_url: full.tutorial_url, warranty_label: full.warranty_label ?? null, activation_method: full.activation_method, delivery_time: full.delivery_time },
       related,
       methods: (methods as Array<Record<string, unknown>>).map((m) => String(m["name"])),
       reviewMinutes: minutes,
       lastSupplierSync: lastSync,
+      stats,
     };
   });
 
