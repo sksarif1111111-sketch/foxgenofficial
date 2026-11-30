@@ -1,4 +1,7 @@
 export const FUNDING_SESSION_MS = 30 * 60_000;
+export function canReviewCheckout(user: { email_confirmed_at?: string } | null): boolean {
+  return Boolean(user?.email_confirmed_at);
+}
 export const ORDER_STATUSES: Record<string, string> = {
   awaiting_payment: 'Awaiting payment', payment_submitted: 'Under review',
   under_review: 'Under review', awaiting_email: 'Email needed',

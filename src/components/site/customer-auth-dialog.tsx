@@ -7,6 +7,7 @@ import { CustomerAuthForm } from "@/components/site/customer-auth-form";
 import { safeCustomerRedirect } from "@/lib/customer-auth.policy";
 
 const AuthDialogContext = createContext<(redirect?: string) => void>(() => {});
+export function useCustomerSignIn() { return useContext(AuthDialogContext); }
 export function CustomerAuthDialog({ children }: { children: ReactNode }) {
   const [destination, setDestination] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -29,6 +30,6 @@ export function CustomerAuthDialog({ children }: { children: ReactNode }) {
   </AuthDialogContext.Provider>;
 }
 export function SignInButton({ redirect = "/account", onClick, ...props }: ComponentProps<typeof Button> & { redirect?: string }) {
-  const open = useContext(AuthDialogContext);
+  const open = useCustomerSignIn();
   return <Button {...props} type="button" onClick={event => { onClick?.(event); if (!event.defaultPrevented) open(redirect); }}/>;
 }

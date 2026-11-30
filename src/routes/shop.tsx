@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useCustomerSession } from "@/components/site/customer-session";
-import { SignInButton } from "@/components/site/customer-auth-dialog";
+import { SignInButton, useCustomerSignIn } from "@/components/site/customer-auth-dialog";
 import { customerPlaceOrder, customerSubmitPayment, customerConfirmEmails, customerCancelOrder, customerMyOrders } from "@/lib/customer-shop.functions";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -34,7 +34,8 @@ import { PriceTag, ProductCard, StockPill } from "@/components/site/product-card
 import { MORE_CATEGORY, STORE_CATEGORIES, categoryLabel, categoryOf } from "@/lib/store-categories";
 import { cleanProductText } from "@/lib/product-content";
 import { ProofUpload, type ProofFile } from "@/components/site/proof-upload";
-import { validDeliveryEmails, customerErrorMessage } from "@/lib/store-order.policy";
+import { validDeliveryEmails, customerErrorMessage, canReviewCheckout } from "@/lib/store-order.policy";
+import { paymentDisplayName, paymentDisplayNetwork } from "@/lib/payment-display";
 import { ReviewCountdown } from "@/components/site/review-countdown";
 import { CouponBox, type AppliedCoupon } from "@/components/site/coupon-box";
 import { useCurrency } from "@/components/site/currency-provider";
@@ -172,6 +173,10 @@ function ShopPage() {
   const navigate = useNavigate({ from: "/shop" });
   const loadCatalog = useServerFn(shopCatalog);
   const { user, ready } = useCustomerSession();
+  const openSignIn = useCustomerSignIn();
+  const signedIn = canReviewCheckout(user);
+  const pendingStep = useRef<"quantity" | "review" | null>(null);
+  const promptedProduct = useRef<string | null>(null);
   const { currency } = useCurrency();
   const place = useServerFn(customerPlaceOrder);
   const submit = useServerFn(customerSubmitPayment);
@@ -225,14 +230,38 @@ function ShopPage() {
 
   // Deep link from Home: /shop?product=<id> opens that product.
   useEffect(() => {
-    if (!catalog || !search.product) return;
+    if (!catalog || !search.product || !ready) return;
     const match = catalog.products.find((p) => p.id === search.product);
     if (match) {
       setProduct(match);
       setQuantity(match.min_units);
-      setStep(search.buy && match.purchasable ? "quantity" : "detail");
+      if (search.buy && match.purchasable && !signedIn) {
+        setStep("detail");
+        pendingStep.current = "quantity";
+        if (promptedProduct.current !== match.id) {
+          promptedProduct.current = match.id;
+          openSignIn(`/shop?product=${match.id}&buy=true`);
+        }
+      } else setStep(search.buy && match.purchasable ? "quantity" : "detail");
     }
-  }, [catalog, search.product, search.buy]);
+  }, [catalog, search.product, search.buy, ready, signedIn, openSignIn]);
+
+  useEffect(() => {
+    if (signedIn && pendingStep.current) {
+      setStep(pendingStep.current);
+      pendingStep.current = null;
+    } else if (ready && !signedIn && step === "review") setStep("quantity");
+  }, [signedIn, ready, step]);
+
+  const enterCheckout = (next: "quantity" | "review") => {
+    if (!product || !ready) return;
+    if (!signedIn) {
+      pendingStep.current = next;
+      openSignIn(`/shop?product=${product.id}&buy=true`);
+      return;
+    }
+    setStep(next);
+  };
 
   useEffect(() => {
     if (search.view === "orders") setStep("orders");
@@ -347,7 +376,7 @@ function ShopPage() {
           {method && (
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">Payment</dt>
-              <dd className="truncate text-right font-medium">{method.name}</dd>
+              <dd className="truncate text-right font-medium">{paymentDisplayName(method)}</dd>
             </div>
           )}
           <div className="flex items-baseline justify-between border-t border-border pt-3">
@@ -566,7 +595,7 @@ function ShopPage() {
                 )}
                 <div className="mt-6 flex flex-col gap-2">
                   {product.purchasable ? (
-                    <Button variant="ghost" type="button" onClick={() => setStep("quantity")} className={`${btnPrimary} h-12 w-full`}>
+                    <Button variant="ghost" type="button" disabled={!ready} onClick={() => enterCheckout("quantity")} className={`${btnPrimary} h-12 w-full`}>
                       Buy now
                     </Button>
                   ) : (
@@ -586,7 +615,7 @@ function ShopPage() {
                   {catalog && catalog.methods.length > 0 && (
                     <li className="flex items-start gap-3">
                       <Wallet className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                      <span className="text-muted-foreground">Pay with {catalog.methods.map((m) => m.name).join(", ")}.</span>
+                      <span className="text-muted-foreground">Pay with {catalog.methods.map(paymentDisplayName).join(", ")}.</span>
                     </li>
                   )}
                 </ul>
@@ -641,7 +670,7 @@ function ShopPage() {
                       ))}
                   </div>
                   <div className="mt-8 flex flex-wrap gap-2">
-                    <Button variant="ghost" type="button" onClick={() => setStep("review")} className={btnPrimary}>
+                    <Button variant="ghost" type="button" onClick={() => enterCheckout("review")} className={btnPrimary}>
                       Continue
                     </Button>
                     <Button variant="ghost" type="button" onClick={() => setStep("detail")} className={btnGhost}>
@@ -651,7 +680,7 @@ function ShopPage() {
                 </Panel>
               )}
 
-              {step === "review" && (
+              {step === "review" && signedIn && (
                 <Panel>
                   <h2 className="text-xl font-semibold">Choose a payment method</h2>
                   <div className="mt-5 grid gap-2.5">
@@ -669,8 +698,8 @@ function ShopPage() {
                             {method?.id === m.id && <Check className="size-3" />}
                           </span>
                           <span className="font-medium">
-                            {m.name}
-                            {m.network ? <span className="text-muted-foreground"> · {m.network}</span> : null}
+                            {paymentDisplayName(m)}
+                            {m.provider !== "upi" && m.network ? <span className="text-muted-foreground"> · {m.network}</span> : null}
                           </span>
                         </span>
                         <span className="text-xs text-muted-foreground">
@@ -682,8 +711,9 @@ function ShopPage() {
                   {method && <CouponBox productId={product.id} quantity={quantity} currency={totalCurrency} applied={coupon} onChange={(c)=>{setCoupon(c);checkoutKey.current='';}} disabled={busy} />}
                   {walletShort && <p className="mt-3 text-xs text-destructive">Your wallet balance is not enough for this order. Ask support to add funds.</p>}
                   {catalog?.methods.some((m) => m.currency === "INR") && product.price_inr === null && (
-                    <p className="mt-3 text-xs text-muted-foreground">UPI is unavailable for this product until an INR price is configured.</p>
+                    <p className="mt-3 text-xs text-muted-foreground">PhonePe is unavailable for this product until an INR price is configured.</p>
                   )}
+                  {availableMethods.some(m => m.provider === "upi") && <p className="mt-3 text-xs text-muted-foreground">Pay using PhonePe only. For another method, <Link to="/support" className="underline">contact Support</Link>.</p>}
                   <div data-robot-avoid="order" className="mt-8 flex flex-wrap gap-2">
                     <Button variant="ghost"
                       type="button"
@@ -736,8 +766,8 @@ function ShopPage() {
                     <div className="flex items-center justify-between gap-3 px-4 py-3">
                       <dt className="text-sm text-muted-foreground">Method</dt>
                       <dd className="text-sm font-medium">
-                        {draft.payment_method_name}
-                        {draft.payment_network ? ` · ${draft.payment_network}` : ""}
+                        {method ? paymentDisplayName(method) : draft.payment_method_name}
+                        {method?.provider !== "upi" && draft.payment_network ? ` · ${draft.payment_network}` : ""}
                       </dd>
                     </div>
                     <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">

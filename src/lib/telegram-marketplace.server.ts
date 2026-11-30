@@ -11,6 +11,7 @@ import { storeTelegramProof } from './payment-proof.server';
 import type { Json } from '@/integrations/supabase/types';
 import { BRAND } from './brand';
 import { botProductCard, sortForCatalogue, type ProductStats } from './telegram-catalogue';
+import { paymentDisplayName, paymentDisplayNetwork } from './payment-display';
 type Button = TelegramButton;
 type Keyboard = Button[][];
 const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -227,12 +228,12 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     let o:Awaited<ReturnType<typeof createOrder>>;
     try{o=await createOrder({couponCode,channel:'telegram',profileId:profile.id,telegramUserId:profile.telegram_user_id,customerName:[profile.first_name,profile.last_name].filter(Boolean).join(' '),productId:id??'',quantity:Number(q),paymentMethodId:methodId,checkoutKey:input.callbackId?`telegram:${input.callbackId}`:undefined});}
     catch(e){const m=e instanceof Error?e.message:'';if(couponCode&&!/stock|unavailable|wallet|Invalid|mismatch|method/i.test(m)){await setBotCouponChoice(profile.id,null);await send(`🎟 ${esc(m)}\nThe coupon was removed. Open the order summary again.`,[[{text:'🧾 Order summary',callback_data:`buy:${id}:${q}`}],...home]);return true;}throw e;}
-    if(couponCode) void setBotCouponChoice(profile.id,null);
+    if(couponCode) await setBotCouponChoice(profile.id,null);
     if(o.currency==='XTR') { const p=await shopProductById(id??'','telegram');await tg('sendInvoice',{chat_id:chatId,title:(p?.name||'Order').slice(0,32),description:`Order ${o.order_number}`,payload:o.id,currency:'XTR',prices:[{label:'Order total',amount:o.stars_total}]}); }
     else if(o.payment_reference?.startsWith('WALLET-')) {await detail(o.id);return true;}
     else {
       const m=await db.from('payment_methods').select('*').eq('id',o.payment_method_id??'').maybeSingle();const config=m.data?.config as Record<string,unknown>|undefined;
-      await send(`💳 <b>${esc(o.payment_method_name)}</b>\n━━━━━━━━━━━━━━\n🧾 Order: ${esc(o.order_number)}\n💰 Amount: <b>${o.total} ${esc(o.currency)}</b>\nRecipient: <code>${esc(o.payment_recipient)}</code>\n${esc(config?.['account_name']||config?.['recipient_name']||'')}\n${esc(m.data?.instructions||'Send the exact amount, then submit the transaction ID and payment screenshot.')}\n\n⏳ Payment remains under review until approved.`,[[{text:'📋 Copy recipient',copy_text:{text:o.payment_recipient||''}},{text:'📋 Copy amount',copy_text:{text:String(o.total)}}],[{text:'🧾 Send transaction ID',callback_data:`proof:${o.id}`}],[{text:'📸 Send payment screenshot',callback_data:`proof:${o.id}`}],[{text:'✖ Cancel order',callback_data:`cancelshop:${o.id}`}],[{text:'📦 Order details',callback_data:`order:${o.id}`}],...home],typeof config?.['qr_url']==='string'?config['qr_url']:null);
+      await send(`💳 <b>${esc(m.data ? paymentDisplayName(m.data) : o.payment_method_name)}</b>\n━━━━━━━━━━━━━━\n🧾 Order: ${esc(o.order_number)}\n💰 Amount: <b>${o.total} ${esc(o.currency)}</b>\n${m.data ? `Network: ${esc(paymentDisplayNetwork(m.data) ?? '—')}\n` : ''}Recipient: <code>${esc(o.payment_recipient)}</code>\n${esc(config?.['account_name']||config?.['recipient_name']||'')}\n${esc(m.data?.instructions||'Send the exact amount, then submit the transaction ID and payment screenshot.')}\n${m.data?.provider === 'upi' ? '\nPay using PhonePe only. For another method, contact Support.\n' : ''}\n⏳ Payment remains under review until approved.`,[[{text:'📋 Copy recipient',copy_text:{text:o.payment_recipient||''}},{text:'📋 Copy amount',copy_text:{text:String(o.total)}}],[{text:'🧾 Send transaction ID',callback_data:`proof:${o.id}`}],[{text:'📸 Send payment screenshot',callback_data:`proof:${o.id}`}],[{text:'✖ Cancel order',callback_data:`cancelshop:${o.id}`}],[{text:'📦 Order details',callback_data:`order:${o.id}`}],...home],typeof config?.['qr_url']==='string'?config['qr_url']:null);
     }return true;
   }
   if(action.startsWith('proof:')){const o=await db.from('shop_orders').select('id,status').eq('id',action.slice(6)).eq('profile_id',profile.id).eq('channel','telegram').maybeSingle();if(o.data?.status!=='awaiting_payment'){await send('This order is not awaiting payment.');return true;}await saveState('reference',{orderId:o.data.id});await send('📸 Send your payment screenshot or transaction ID / UTR first. Both are needed for payment review.');return true;}

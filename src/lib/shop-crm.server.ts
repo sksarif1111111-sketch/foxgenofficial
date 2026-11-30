@@ -1,6 +1,7 @@
 import { db, getSettings } from "@/lib/hub.server";
 import { deliverySlaMinutes } from "@/lib/shop-fulfillment";
 import { crmSyncRecords, type CrmSnapshot } from "@/lib/shop-crm.payload";
+import { scheduleRequestWork } from "./request-work.server";
 
 export async function crmSyncStatus() {
   const [last, pending, stuck, memberLast, memberPending, memberStuck] = await Promise.all([
@@ -35,17 +36,10 @@ export async function crmSyncUrl() {
   return `${base}/api/public/store/sync`;
 }
 
-let kickInFlight: Promise<unknown> | null = null;
-let kickAgain = false;
 /** Best-effort immediate CRM send after a commit; the cron job remains the retry. Never throws. */
-export function kickCrmSync() {
+export async function kickCrmSync() {
   if (!process.env["FOXGEN_CRM_API_KEY"]) return;
-  if (kickInFlight) { kickAgain = true; return; }
-  kickInFlight = (async () => {
-    try { do { kickAgain = false; await flushCrmOutbox(); } while (kickAgain); }
-    catch (e) { console.error("crm immediate sync failed", e instanceof Error ? e.message : e); }
-    finally { kickInFlight = null; }
-  })();
+  await scheduleRequestWork("crm-sync", flushCrmOutbox);
 }
 
 export async function flushCrmOutbox() {

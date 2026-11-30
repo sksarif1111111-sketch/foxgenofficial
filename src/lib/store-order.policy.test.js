@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test';
-import { sessionIsFresh, paymentExpired, validDeliveryEmails, matchesMemberSearch, customerErrorMessage } from './store-order.policy';
+import { sessionIsFresh, paymentExpired, validDeliveryEmails, matchesMemberSearch, customerErrorMessage, canReviewCheckout } from './store-order.policy';
+test('Review requires a signed-in verified email identity', () => {
+  expect(canReviewCheckout(null)).toBe(false);
+  expect(canReviewCheckout({})).toBe(false);
+  expect(canReviewCheckout({email_confirmed_at:'2026-12-01T00:00:00Z'})).toBe(true);
+});
 const time = Date.parse('2026-11-28T00:00:00Z');
 test('funding expires after exactly thirty minutes of inactivity', () => {
   expect(sessionIsFresh('2026-11-28T00:00:00Z', time + 29 * 60000)).toBe(true);

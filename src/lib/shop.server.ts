@@ -250,7 +250,7 @@ export async function websitePaymentMethods() {
 
 export async function orderEvent(orderId: string, event: string, actor: string, details?: string) {
   await db.from("shop_order_events").insert({ order_id: orderId, event, actor, details: details ?? null });
-  void import("@/lib/shop-crm.server").then(m => m.kickCrmSync(), () => undefined);
+  await (await import("@/lib/shop-crm.server")).kickCrmSync();
 }
 
 export async function unpaidExpiryMinutes() {
@@ -300,7 +300,7 @@ export async function createOrder(input: {
     const { couponErrorMessage } = await import("@/lib/coupons");
     throw new Error(couponErrorMessage(result.error?.message) ?? result.error?.message ?? "Could not create order.");
   }
-  void import("@/lib/shop-crm.server").then(m => m.kickCrmSync(), () => undefined);
+  await (await import("@/lib/shop-crm.server")).kickCrmSync();
   return result.data as unknown as import("@/integrations/supabase/types").Database["public"]["Tables"]["shop_orders"]["Row"];
 }
 
@@ -332,7 +332,7 @@ export async function submitPayment(orderId: string, reference: string, evidence
     })
     .eq("id", orderId)
     .in("status", ["awaiting_payment", "payment_submitted"]);
-  if (!error) void import("@/lib/shop-crm.server").then(m => m.kickCrmSync(), () => undefined);
+  if (!error) await (await import("@/lib/shop-crm.server")).kickCrmSync();
   if (error) {
     throw new Error("This transaction reference has already been submitted for another order.");
   }
