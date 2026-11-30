@@ -49,30 +49,6 @@ const RELEASES: Release[] = [
     logo: BRAND.mark,
     comingSoon: true,
   },
-  {
-    name: "FoxGEN Pro",
-    version: "6.20",
-    tag: "Latest · Smooth send fix",
-    notes: "No screen shaking, no send cooldown and the new premium panel.",
-    href: "/foxgen-pro-6.20.zip",
-    file: "FoxGEN-Pro-6.20.zip",
-  },
-  {
-    name: "FoxGEN Pro · Lovable edition",
-    version: "6.3.0",
-    tag: "Stable",
-    notes: "Reliable activation, direct Approve action.",
-    href: "/foxgen-pro-lovable-extension.zip",
-    file: "FoxGEN-Pro-Lovable-6.3.0.zip",
-  },
-  {
-    name: "FoxGEN Pro · Classic",
-    version: "5.1.5",
-    tag: "Classic",
-    notes: "Original build with licence gate on lovable.dev.",
-    href: "/foxgen-pro-extension.zip",
-    file: "FoxGEN-Pro-5.1.5.zip",
-  },
 ];
 
 const STEPS = [
@@ -80,6 +56,20 @@ const STEPS = [
   { icon: ToggleRight, title: "Developer mode", text: "Open your browser’s Extensions page and switch on Developer mode." },
   { icon: FolderOpen, title: "Load unpacked", text: "Click “Load unpacked” and choose the extracted folder." },
   { icon: KeyRound, title: "Activate", text: "Open lovable.dev and paste your FoxGEN licence key." },
+];
+
+const ACTIVATE = [
+  "Buy a FoxGEN Pro licence key in the Shop — it arrives by email and in My Orders.",
+  "Open lovable.dev and sign in to your Lovable account.",
+  "Click the FoxGEN Pro icon or panel that appears on the page.",
+  "Paste your licence key exactly as delivered and press Activate.",
+  "When it shows active, reload the Lovable tab once and start building.",
+];
+const TROUBLE = [
+  "Open your browser’s Extensions page, press Reload on FoxGEN Pro, then refresh the Lovable tab.",
+  "Make sure you installed V5.40 from this page and removed older builds.",
+  "Copy the key again without extra spaces.",
+  "Still stuck? Message support with your order number.",
 ];
 
 export default function DownloadPage() {
@@ -176,6 +166,24 @@ export default function DownloadPage() {
             ))}
           </ol>
           <p className="mt-6 text-sm text-muted-foreground">Replacing an older version? Remove it from the Extensions page first, then load the new folder.</p>
+        </section>
+
+        <section aria-labelledby="activate-title">
+          <div className="mb-6 flex items-center gap-3">
+            <KeyRound className="size-5 text-primary" />
+            <h2 id="activate-title" className="text-2xl font-bold sm:text-3xl">Activate your licence</h2>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <ol className="space-y-3 rounded-2xl border border-border bg-card p-5 text-sm shadow-soft">
+              {ACTIVATE.map((t, i) => <li key={t} className="flex gap-3"><span className="font-mono text-xs text-primary">0{i + 1}</span><span className="text-muted-foreground">{t}</span></li>)}
+            </ol>
+            <div className="rounded-2xl border border-border bg-card p-5 text-sm shadow-soft">
+              <p className="font-semibold">Activation not working?</p>
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-muted-foreground">
+                {TROUBLE.map((t) => <li key={t}>{t}</li>)}
+              </ul>
+            </div>
+          </div>
         </section>
       </main>
       <SiteFooter />

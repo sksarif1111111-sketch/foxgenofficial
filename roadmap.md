@@ -9,7 +9,8 @@
 - [x] Tutorials = website buying guide; Extension page recommends 5.40, 5.50 coming soon.
 - [ ] Scheduled broadcasts + Admin Broadcasts tab (rules saved in memory).
 - [ ] Prices by country (₹ big for India, $ big elsewhere, header switch, admin INR-per-USD field).
-- [ ] Coupons: Admin Coupons tab, server-side discount at website + bot checkout, FOXGEN STUDENT = 10%.
+- [x] Coupons: Admin Coupons tab (create/edit/disable, usage, Announce → Broadcast), server-side discount at website + bot checkout, released on cancel/reject/expiry, FOXGEN STUDENT (also FOXGENSTUDENT10) = 10%, CRM gets subtotal/discount/coupon_code.
+- [x] Extension page shows only FoxGEN Pro 5.40 (download) + 5.50 coming soon with install/activation guide; Tutorials = full website buying guide + FAQ + WhatsApp button.
 
 ## Compact sign-in pop-up (Nov 30 2026)
 - [x] Shared current-page modal, Google/email only, signup first/optional middle names in existing Auth metadata, code/link verification and recovery preserved; disabled unused social providers.

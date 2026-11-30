@@ -266,9 +266,13 @@ export async function createOrder(input: {
   quantity: number;
   paymentMethodId?: string | null;
   checkoutKey?: string;
+  couponCode?: string | null;
 }) {
   const result = await db.rpc("shop_create_order_atomic", { _input: input });
-  if (result.error || !result.data) throw new Error(result.error?.message ?? "Could not create order.");
+  if (result.error || !result.data) {
+    const { couponErrorMessage } = await import("@/lib/coupons");
+    throw new Error(couponErrorMessage(result.error?.message) ?? result.error?.message ?? "Could not create order.");
+  }
   void import("@/lib/shop-crm.server").then(m => m.kickCrmSync(), () => undefined);
   return result.data as unknown as import("@/integrations/supabase/types").Database["public"]["Tables"]["shop_orders"]["Row"];
 }

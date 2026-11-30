@@ -1,4 +1,4 @@
-export const STUDENT_VOUCHER_CODE = "FOXGENSTUDENT10";
+export const STUDENT_VOUCHER_CODE = "FOXGEN STUDENT";
 type AccountOrder = { channel: string; customer_user_id: string | null; status: string; currency: string; total: number | null };
 export function accountOrderSummary(orders: AccountOrder[], userId: string) {
   const own = orders.filter(o => o.channel === "website" && o.customer_user_id === userId);

@@ -7,4 +7,4 @@ test("spending counts only confirmed purchases, separated by currency", () => {
 test("account totals never include Telegram orders or another buyer", () => {
   expect(accountOrderSummary([order("delivered", 12, "USDT", { channel: "telegram" }), order("delivered", 9, "USDT", { customer_user_id: "other" })], "buyer").orderCount).toBe(0);
 });
-test("students see the owner's exact voucher code without inferred discount", () => { expect(studentVoucher(true)).toBe("FOXGENSTUDENT10"); expect(studentVoucher(false)).toBe(null); });
+test("students see the FOXGEN STUDENT coupon code", () => { expect(studentVoucher(true)).toBe("FOXGEN STUDENT"); expect(studentVoucher(false)).toBe(null); });

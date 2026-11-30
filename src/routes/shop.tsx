@@ -36,6 +36,7 @@ import { cleanProductText } from "@/lib/product-content";
 import { ProofUpload, type ProofFile } from "@/components/site/proof-upload";
 import { validDeliveryEmails, customerErrorMessage } from "@/lib/store-order.policy";
 import { ReviewCountdown } from "@/components/site/review-countdown";
+import { CouponBox, type AppliedCoupon } from "@/components/site/coupon-box";
 
 type ShopSearch = { product?: string; category?: string; q?: string; buy?: boolean; view?: "orders" };
 
@@ -194,6 +195,7 @@ function ShopPage() {
   const [busy, setBusy] = useState(false);
   const actionLock=useRef(false);
   const checkoutKey=useRef('');
+  const [coupon,setCoupon]=useState<AppliedCoupon|null>(null);
   const [orderPage,setOrderPage]=useState(1);
   const ordersVersion=useRef(0);
   const [ordersLoading,setOrdersLoading]=useState(false);
@@ -307,13 +309,13 @@ function ShopPage() {
   const goToList = () => {
     setStep("list");
     setProduct(null);
-    setDraft(null);checkoutKey.current='';
+    setDraft(null);checkoutKey.current='';setCoupon(null);
     if (search.product) void navigate({ search: (prev) => ({ ...prev, product: undefined }) });
   };
 
   const unitPrice = method?.currency === "INR" ? (product?.price_inr ?? null) : (product?.price_usdt ?? null);
   const totalCurrency = method?.currency === "INR" ? "INR" : "USDT";
-  const total = unitPrice === null ? null : unitPrice * quantity;
+  const total = unitPrice === null ? null : coupon && coupon.currency === totalCurrency ? coupon.total : unitPrice * quantity;
   const walletShort = method?.provider === "wallet" && total !== null && (wallet?.balance ?? 0) < total;
   const fmtMoney = (value: number) => (totalCurrency === "INR" ? `₹${value.toFixed(2)}` : `${value.toFixed(2)} USDT`);
   const inCheckout = ["quantity", "review", "pay", "email", "done"].includes(step);
@@ -673,6 +675,7 @@ function ShopPage() {
                       </Button>
                     ))}
                   </div>
+                  {method && <CouponBox productId={product.id} quantity={quantity} currency={totalCurrency} applied={coupon} onChange={(c)=>{setCoupon(c);checkoutKey.current='';}} disabled={busy} />}
                   {walletShort && <p className="mt-3 text-xs text-destructive">Your wallet balance is not enough for this order. Ask support to add funds.</p>}
                   {catalog?.methods.some((m) => m.currency === "INR") && product.price_inr === null && (
                     <p className="mt-3 text-xs text-muted-foreground">UPI is unavailable for this product until an INR price is configured.</p>
@@ -686,7 +689,7 @@ function ShopPage() {
                           if (!method) return;
                           checkoutKey.current ||= crypto.randomUUID();
                           const order = await place({
-                            data: { productId: product.id, quantity, paymentMethodId: method.id, checkoutKey:checkoutKey.current },
+                            data: { productId: product.id, quantity, paymentMethodId: method.id, checkoutKey:checkoutKey.current, ...(coupon ? { couponCode: coupon.code } : {}) },
                           });
                           setDraft(order);
                           if (method?.provider === "wallet") {

@@ -295,6 +295,13 @@
       "when": 1796037488676,
       "tag": "0041_bep20_stock_alerts_signup_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796038638035,
+      "tag": "0042_coupons",
+      "breakpoints": true
     }
   ]
 }

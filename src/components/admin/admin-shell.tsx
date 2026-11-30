@@ -36,6 +36,7 @@ import {
   ShieldCheck,
   Store,
   Tag,
+  Ticket,
   Trophy,
   UserPlus,
   type LucideIcon,
@@ -49,7 +50,7 @@ import { BRAND } from "@/lib/brand";
 export type AdminNavId =
   | "Dashboard" | "Analytics" | "Activity"
   | "Bot" | "Broadcast" | "Branding" | "Links"
-  | "Shop" | "Catalog" | "Products" | "Offers" | "Buying"
+  | "Shop" | "Catalog" | "Products" | "Offers" | "Coupons" | "Buying"
   | "Rewards" | "Licenses" | "Referrals" | "Users" | "Leaderboard"
   | "Tasks" | "TasksYouTube" | "TasksWhatsApp" | "TasksFacebook" | "TasksTelegram"
   | "Integrations" | "SyncHistory"
@@ -82,6 +83,7 @@ export const ADMIN_NAV: NavGroup[] = [
     items: [
       { id: "Shop", label: "Products", icon: Store, hint: "Add, edit, feature, publish or delete products. Changes appear in the store and bot." },
       { id: "Offers", label: "Promotional offers", icon: Tag, hint: "Banner and offer cards on the Home and Latest Offers pages." },
+      { id: "Coupons", label: "Coupons", icon: Ticket, hint: "Create, edit or disable discount codes and see how often they are used." },
       { id: "Catalog", label: "Categories & payments", icon: Layers, hint: "Categories, communities and payment methods." },
       { id: "Products", label: "Product links", icon: Package, hint: "Downloadable products, files and links." },
       { id: "Buying", label: "Orders & payments", icon: Receipt, hint: "Review payments, deliver orders and manage wallets." },

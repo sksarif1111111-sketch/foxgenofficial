@@ -143,8 +143,14 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     if(methods.error) throw new Error('Could not load payment methods');
     const total=p.price_usdt===null?null:Math.round(p.price_usdt*qty*100)/100;
     const totalInr=p.price_inr===null?null:Math.round(p.price_inr*qty*100)/100;
-    const enough=total!==null&&balance>=total;
-    await send(`🧾 <b>${esc(p.name)}</b> × ${qty}\n💵 Total: <b>${total===null?'—':`$${total.toFixed(2)}`}</b>${totalInr===null?'':` (₹${totalInr.toFixed(2)} for INR)`}\n👛 Your balance: <b>$${balance.toFixed(2)}</b>${total!==null&&!enough?'\n<i>Balance is not enough — choose another method below.</i>':''}\n<i>💳 Visa / Mastercard — coming soon</i>`,[...paymentMenu(p.id,qty,methods.data??[],p,balance,total),...(p.price_stars?[[{text:`⭐ Telegram Stars · ${p.price_stars*qty}`,callback_data:`buystars:${p.id}:${qty}`}]]:[]),[{text:'⬅ Change quantity',callback_data:`qty:${p.id}`}],...home]);
+    const { botCouponChoice, quoteCoupon, setBotCouponChoice } = await import('./coupons.server');
+    const chosen=await botCouponChoice(profile.id);
+    let cq:Awaited<ReturnType<typeof quoteCoupon>>|null=null;
+    if(chosen&&total!==null){cq=await quoteCoupon({code:chosen,productId:p.id,quantity:qty,channel:'telegram',currency:'USDT',customerKey:`tg:${profile.telegram_user_id}`});if(!cq.ok)await setBotCouponChoice(profile.id,null);}
+    const couponLine=cq?.ok?`\n🎟 <b>${esc(cq.code)}</b> applied — ${cq.type==='percent'?`${cq.value}% off`:'discount'} (−$${cq.discount.toFixed(2)})\n💵 New total: <b>$${cq.total.toFixed(2)}</b>`:cq&&!cq.ok?`\n<i>🎟 ${esc(cq.error)}</i>`:'';
+    const payTotal=cq?.ok?cq.total:total;
+    const enough=payTotal!==null&&balance>=payTotal;
+    await send(`🧾 <b>${esc(p.name)}</b> × ${qty}\n💵 Total: <b>${total===null?'—':`$${total.toFixed(2)}`}</b>${totalInr===null?'':` (₹${totalInr.toFixed(2)} for INR)`}${couponLine}\n👛 Your balance: <b>$${balance.toFixed(2)}</b>${total!==null&&!enough?'\n<i>Balance is not enough — choose another method below.</i>':''}\n<i>💳 Visa / Mastercard — coming soon</i>`,[...paymentMenu(p.id,qty,methods.data??[],p,balance,payTotal),[cq?.ok?{text:'✖ Remove coupon',callback_data:`couponrm:${p.id}:${qty}`}:{text:'🎟 Apply coupon',callback_data:`coupon:${p.id}:${qty}`}],...(p.price_stars?[[{text:`⭐ Telegram Stars · ${p.price_stars*qty}`,callback_data:`buystars:${p.id}:${qty}`}]]:[]),[{text:'⬅ Change quantity',callback_data:`qty:${p.id}`}],...home]);
   };
   if(action==='soon'){await send('Coming Soon — this payment method is not supported yet.');return true;}
   if(action.startsWith('qty:')) {
@@ -153,6 +159,9 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
   }
   if(action.startsWith('customqty:')){await saveState('quantity',{productId:action.slice(10)});await send('Send a whole number of units.');return true;}
   if(state?.state==='quantity'&&text&&!text.startsWith('/')){const data=state.data as Record<string,unknown>;await clear();await confirm(String(data['productId']),Number(text));return true;}
+  if(action.startsWith('coupon:')){const [,id,q]=action.split(':');await saveState('coupon',{productId:id,quantity:Number(q)});await send('🎟 Send your coupon code.');return true;}
+  if(action.startsWith('couponrm:')){const [,id,q]=action.split(':');const { setBotCouponChoice } = await import('./coupons.server');await setBotCouponChoice(profile.id,null);await confirm(id??'',Number(q));return true;}
+  if(state?.state==='coupon'&&text&&!text.startsWith('/')){const data=state.data as Record<string,unknown>;await clear();const { setBotCouponChoice } = await import('./coupons.server');await setBotCouponChoice(profile.id,text.trim().slice(0,40));await confirm(String(data['productId']),Number(data['quantity']));return true;}
   if(action.startsWith('buy:')){const [,id,q]=action.split(':');await confirm(id??'',Number(q));return true;}
   if(action.startsWith('pay:')||action.startsWith('buystars:')) {
     const [,id,q,method]=action.split(':');
@@ -166,7 +175,12 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
       if(selected.error||!selected.data){await send('Payment method unavailable. Please reopen the order summary.');return true;}
       methodId=selected.data.id;
     }
-    const o=await createOrder({channel:'telegram',profileId:profile.id,telegramUserId:profile.telegram_user_id,customerName:[profile.first_name,profile.last_name].filter(Boolean).join(' '),productId:id??'',quantity:Number(q),paymentMethodId:methodId,checkoutKey:input.callbackId?`telegram:${input.callbackId}`:undefined});
+    const { botCouponChoice, setBotCouponChoice } = await import('./coupons.server');
+    const couponCode=action.startsWith('pay:')?await botCouponChoice(profile.id):null;
+    let o:Awaited<ReturnType<typeof createOrder>>;
+    try{o=await createOrder({couponCode,channel:'telegram',profileId:profile.id,telegramUserId:profile.telegram_user_id,customerName:[profile.first_name,profile.last_name].filter(Boolean).join(' '),productId:id??'',quantity:Number(q),paymentMethodId:methodId,checkoutKey:input.callbackId?`telegram:${input.callbackId}`:undefined});}
+    catch(e){const m=e instanceof Error?e.message:'';if(couponCode&&!/stock|unavailable|wallet|Invalid|mismatch|method/i.test(m)){await setBotCouponChoice(profile.id,null);await send(`🎟 ${esc(m)}\nThe coupon was removed. Open the order summary again.`,[[{text:'🧾 Order summary',callback_data:`buy:${id}:${q}`}],...home]);return true;}throw e;}
+    if(couponCode) void setBotCouponChoice(profile.id,null);
     if(o.currency==='XTR') { const p=await shopProductById(id??'','telegram');await tg('sendInvoice',{chat_id:chatId,title:(p?.name||'Order').slice(0,32),description:`Order ${o.order_number}`,payload:o.id,currency:'XTR',prices:[{label:'Order total',amount:o.stars_total}]}); }
     else if(o.payment_reference?.startsWith('WALLET-')) {await detail(o.id);return true;}
     else {

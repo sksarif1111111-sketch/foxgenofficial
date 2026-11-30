@@ -38,6 +38,7 @@ export function crmOrderRecord(order: Row, items: Row[], hasFulfillment: boolean
       payment_method_name: order["payment_method_name"], payment_reference: order["payment_reference"], has_payment_proof: order["has_payment_proof"] === true, proof_submitted_at: order["has_payment_proof"] === true ? order["proof_submitted_at"] ?? null : null, confirmed_at: order["confirmed_at"], delivered_at: order["delivered_at"],
       shop_delivery_sla_minutes: sla, items: items.map(i => ({ product_name: i["product_name"], quantity: i["quantity"] })), has_fulfillment: hasFulfillment,
       original_currency: order["currency"], original_stars_amount: order["stars_total"],
+      subtotal: order["subtotal"] ?? order["total"] ?? null, discount: Number(order["discount"] ?? 0), coupon_code: order["coupon_code"] ?? null,
     },
   };
 }

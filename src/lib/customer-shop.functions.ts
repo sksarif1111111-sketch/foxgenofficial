@@ -27,7 +27,7 @@ async function ownOrder(id: string, userId: string) {
   return data;
 }
 export const customerPlaceOrder = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
- .inputValidator((input: unknown) => z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(50), paymentMethodId: z.string().uuid(), checkoutKey: z.string().uuid().optional() }).parse(input))
+ .inputValidator((input: unknown) => z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(50), paymentMethodId: z.string().uuid(), checkoutKey: z.string().uuid().optional(), couponCode: z.string().trim().max(40).optional() }).parse(input))
  .handler(async ({ data, context }) => {
    // Middleware already verified the caller; this stateless client has no persisted session for getUser().
    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

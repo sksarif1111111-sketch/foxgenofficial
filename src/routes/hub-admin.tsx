@@ -24,6 +24,7 @@ import {
   adminTestTelegramChannels,
 } from "@/lib/hubadmin.functions";
 import { ActivityPanel, CatalogPanel, ProductFilesPanel, ProductsPanel } from "@/components/admin/catalog-panels";
+import { CouponsPanel } from "@/components/admin/coupons-panel";
 import { BotDashboardPanel, IntegrationsPanel, LeaderboardPanel, OffersPanel, SecurityPanel, SyncHistoryPanel } from "@/components/admin/control-panels";
 import { MembersPanel, TasksPanel, type TaskFilter } from "@/components/admin/bot-panels";
 import { ExtensionAccessForm, ExtensionAccessHeader } from "@/components/admin/extension-access";
@@ -62,7 +63,7 @@ export const Route = createFileRoute("/hub-admin")({
 const SECTIONS = [
   "Dashboard", "Analytics", "Activity",
   "Bot", "Broadcast", "Branding", "Links",
-  "Shop", "Catalog", "Products", "Offers", "Buying",
+  "Shop", "Catalog", "Products", "Offers", "Coupons", "Buying",
   "Rewards", "Licenses", "Referrals", "Users", "Leaderboard",
   "Tasks", "TasksYouTube", "TasksWhatsApp", "TasksFacebook", "TasksTelegram",
   "Integrations", "SyncHistory",
@@ -273,6 +274,7 @@ function HubAdmin() {
       {section === "Dashboard" && <BotDashboardPanel onOpen={openSection} />}
       {section === "Analytics" && <ManagementDashboard onOpen={openSection} />}
       {section === "Offers" && <OffersPanel notify={setFlash} />}
+      {section === "Coupons" && <CouponsPanel notify={setFlash} onAnnounce={(text) => { setBroadcast(text); openSection("Broadcast"); }} />}
       {section === "Integrations" && <IntegrationsPanel notify={setFlash} onOpen={openSection} />}
       {section === "SyncHistory" && <SyncHistoryPanel />}
       {section === "Leaderboard" && <LeaderboardPanel />}

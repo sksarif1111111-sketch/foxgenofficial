@@ -1777,6 +1777,24 @@ export type Database = {
         }
         Relationships: []
       }
+      shop_bot_coupon_choices: {
+        Row: {
+          code: string
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       shop_bot_sessions: {
         Row: {
           data: Json
@@ -1805,6 +1823,111 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      shop_coupon_redemptions: {
+        Row: {
+          amount: number
+          coupon_id: string
+          created_at: string
+          currency: string
+          customer_key: string
+          id: string
+          order_id: string
+        }
+        Insert: {
+          amount: number
+          coupon_id: string
+          created_at?: string
+          currency: string
+          customer_key: string
+          id?: string
+          order_id: string
+        }
+        Update: {
+          amount?: number
+          coupon_id?: string
+          created_at?: string
+          currency?: string
+          customer_key?: string
+          id?: string
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_coupon_redemptions_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "shop_coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_coupon_redemptions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "shop_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_coupons: {
+        Row: {
+          active: boolean
+          aliases: string[]
+          channels: string[]
+          code: string
+          created_at: string
+          description: string | null
+          discount_type: string
+          ends_at: string | null
+          id: string
+          max_discount_usd: number | null
+          max_total_uses: number | null
+          min_order_usd: number
+          per_customer_limit: number | null
+          product_ids: string[]
+          starts_at: string | null
+          updated_at: string
+          value: number
+        }
+        Insert: {
+          active?: boolean
+          aliases?: string[]
+          channels?: string[]
+          code: string
+          created_at?: string
+          description?: string | null
+          discount_type?: string
+          ends_at?: string | null
+          id?: string
+          max_discount_usd?: number | null
+          max_total_uses?: number | null
+          min_order_usd?: number
+          per_customer_limit?: number | null
+          product_ids?: string[]
+          starts_at?: string | null
+          updated_at?: string
+          value: number
+        }
+        Update: {
+          active?: boolean
+          aliases?: string[]
+          channels?: string[]
+          code?: string
+          created_at?: string
+          description?: string | null
+          discount_type?: string
+          ends_at?: string | null
+          id?: string
+          max_discount_usd?: number | null
+          max_total_uses?: number | null
+          min_order_usd?: number
+          per_customer_limit?: number | null
+          product_ids?: string[]
+          starts_at?: string | null
+          updated_at?: string
+          value?: number
+        }
+        Relationships: []
       }
       shop_crm_action_requests: {
         Row: {
@@ -2204,6 +2327,7 @@ export type Database = {
           channel: string
           checkout_key: string | null
           confirmed_at: string | null
+          coupon_code: string | null
           created_at: string
           currency: string
           customer_external_id: string | null
@@ -2213,6 +2337,7 @@ export type Database = {
           delayed_at: string | null
           delivered_at: string | null
           delivery_emails: string | null
+          discount: number
           email_body: string | null
           email_confirmed_at: string | null
           email_draft_generated_at: string | null
@@ -2237,6 +2362,7 @@ export type Database = {
           stock_consumed: boolean
           stock_reserved: boolean
           submitted_at: string | null
+          subtotal: number | null
           telegram_charge_id: string | null
           telegram_user_id: number | null
           total: number | null
@@ -2247,6 +2373,7 @@ export type Database = {
           channel?: string
           checkout_key?: string | null
           confirmed_at?: string | null
+          coupon_code?: string | null
           created_at?: string
           currency?: string
           customer_external_id?: string | null
@@ -2256,6 +2383,7 @@ export type Database = {
           delayed_at?: string | null
           delivered_at?: string | null
           delivery_emails?: string | null
+          discount?: number
           email_body?: string | null
           email_confirmed_at?: string | null
           email_draft_generated_at?: string | null
@@ -2280,6 +2408,7 @@ export type Database = {
           stock_consumed?: boolean
           stock_reserved?: boolean
           submitted_at?: string | null
+          subtotal?: number | null
           telegram_charge_id?: string | null
           telegram_user_id?: number | null
           total?: number | null
@@ -2290,6 +2419,7 @@ export type Database = {
           channel?: string
           checkout_key?: string | null
           confirmed_at?: string | null
+          coupon_code?: string | null
           created_at?: string
           currency?: string
           customer_external_id?: string | null
@@ -2299,6 +2429,7 @@ export type Database = {
           delayed_at?: string | null
           delivered_at?: string | null
           delivery_emails?: string | null
+          discount?: number
           email_body?: string | null
           email_confirmed_at?: string | null
           email_draft_generated_at?: string | null
@@ -2323,6 +2454,7 @@ export type Database = {
           stock_consumed?: boolean
           stock_reserved?: boolean
           submitted_at?: string | null
+          subtotal?: number | null
           telegram_charge_id?: string | null
           telegram_user_id?: number | null
           total?: number | null
@@ -2822,6 +2954,18 @@ export type Database = {
       shop_claim_webhook:
         | { Args: { _id: number }; Returns: boolean }
         | { Args: { _id: number; _token: string }; Returns: string }
+      shop_coupon_evaluate: {
+        Args: {
+          _channel: string
+          _code: string
+          _currency: string
+          _customer_key: string
+          _lock?: boolean
+          _product_id: string
+          _subtotal: number
+        }
+        Returns: Json
+      }
       shop_create_order_atomic: { Args: { _input: Json }; Returns: Json }
       shop_crm_customer_id: {
         Args: {

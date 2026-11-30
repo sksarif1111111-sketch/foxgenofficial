@@ -66,7 +66,7 @@ export async function handleShopApi(request: Request, resource: string) {
       if (result.error) throw result.error;
       return json(page(result.data ?? []));
     }
-    let ordersQuery = db.from("shop_orders").select("id,order_number,channel,status,currency,total,stars_total,payment_method_name,created_at,updated_at,confirmed_at,delivered_at");
+    let ordersQuery = db.from("shop_orders").select("id,order_number,channel,status,currency,subtotal,discount,coupon_code,total,stars_total,payment_method_name,created_at,updated_at,confirmed_at,delivered_at");
     if (r === "sales") ordersQuery = ordersQuery.in("status", [...paidStatuses]);
     if (q.channel) ordersQuery = ordersQuery.in("channel", normalizeChannel(q.channel) === "Bot" ? ["bot", "telegram"] : ["web", "website"]);
     const orders = await filter(ordersQuery);
