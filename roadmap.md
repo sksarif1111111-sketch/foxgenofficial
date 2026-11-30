@@ -9,6 +9,8 @@
 - [x] Tutorials = website buying guide; Extension page recommends 5.40, 5.50 coming soon.
 - [ ] Scheduled broadcasts + Admin Broadcasts tab (rules saved in memory).
 - [ ] Prices by country (₹ big for India, $ big elsewhere, header switch, admin INR-per-USD field).
+- [ ] Product Paste & Setup: free parser plus optional AI, structured fields, website/bot previews, manual save only, price/stock untouched.
+- [ ] Signup email UX: clear sent-to state, 60-second resend and actionable errors; live inbox delivery depends on domain/provider.
 - [x] Coupons: Admin Coupons tab (create/edit/disable, usage, Announce → Broadcast), server-side discount at website + bot checkout, released on cancel/reject/expiry, FOXGEN STUDENT (also FOXGENSTUDENT10) = 10%, CRM gets subtotal/discount/coupon_code.
 - [x] Extension page shows only FoxGEN Pro 5.40 (download) + 5.50 coming soon with install/activation guide; Tutorials = full website buying guide + FAQ + WhatsApp button.
 

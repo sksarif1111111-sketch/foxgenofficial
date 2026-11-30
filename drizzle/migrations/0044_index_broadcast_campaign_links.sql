@@ -1,0 +1,2 @@
+CREATE INDEX IF NOT EXISTS shop_broadcast_campaigns_product_id_idx ON public.shop_broadcast_campaigns (product_id);
+CREATE INDEX IF NOT EXISTS shop_broadcast_campaigns_coupon_id_idx ON public.shop_broadcast_campaigns (coupon_id);

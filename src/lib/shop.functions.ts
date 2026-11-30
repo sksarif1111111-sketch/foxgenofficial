@@ -53,10 +53,12 @@ export const shopCatalog = createServerFn({ method: "POST" }).handler(async (): 
     "@/lib/shop.server"
   );
   const { getSettings } = await import("@/lib/hub.server");
-  const [rows, methods, settings, minutes, trending, lastSync] = await Promise.all([
-    shopProductRows("website"),
+  const settings = await getSettings();
+  const inrRate = Number(settings["inr_per_usd"] ?? 100);
+  const safeRate = Number.isFinite(inrRate) && inrRate >= 1 && inrRate <= 10000 ? inrRate : 100;
+  const [rows, methods, minutes, trending, lastSync] = await Promise.all([
+    shopProductRows("website", safeRate),
     websitePaymentMethods(),
-    getSettings(),
     reviewMinutes(),
     trendingProductIds().catch(() => [] as string[]),
     lastSupplierSync().catch(() => null),
@@ -95,8 +97,12 @@ export const shopProductDetail = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<ProductDetail | null> => {
     const { shopProductRows, websitePaymentMethods, reviewMinutes, lastSupplierSync, toCatalogProduct } = await import("@/lib/shop.server");
     const { categoryOf } = await import("@/lib/store-categories");
+    const { getSettings } = await import("@/lib/hub.server");
+    const settings = await getSettings();
+    const configuredRate = Number(settings["inr_per_usd"] ?? 100);
+    const inrRate = Number.isFinite(configuredRate) && configuredRate >= 1 && configuredRate <= 10000 ? configuredRate : 100;
     const [rows, methods, minutes, lastSync] = await Promise.all([
-      shopProductRows("website"),
+      shopProductRows("website", inrRate),
       websitePaymentMethods(),
       reviewMinutes(),
       lastSupplierSync().catch(() => null),

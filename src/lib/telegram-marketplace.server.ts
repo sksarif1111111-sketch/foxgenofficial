@@ -28,20 +28,23 @@ export async function buyerStats(profile: Pick<Profile, 'id'>) {
 }
 const LIST_COLUMNS = 'id,name,emoji,image_url,logo_url,price_usdt,price_inr,price_stars,stock_mode,stock_quantity,availability,max_per_order,shop_order,created_at';
 /** Live publication and stock are read on each visit; one bounded catalogue query. */
-export async function cachedProductList(): Promise<ShopProduct[]> {
+export async function cachedProductList(inrRate = 100): Promise<ShopProduct[]> {
   const { data, error } = await db.from('products').select(LIST_COLUMNS).eq('shop_published', true).eq('supplier_removed', false).neq('status', 'archived').order('shop_order').order('id').limit(1000);
   if (error) throw new Error('Could not load products');
-  return sortForCatalogue((data ?? []).map(r => shapeProduct(r as Record<string, unknown>, 'website')));
+  return sortForCatalogue((data ?? []).map(r => shapeProduct(r as Record<string, unknown>, 'website', inrRate)));
 }
 type ProductRow = Record<string, unknown> & { id: string; min_per_order: number | null; warranty_label: string | null; product_type: string; telegram_image_file_id: string | null; telegram_image_source: string | null };
 /** One product read: returns the raw row (extra fields) plus the shaped product, or null if not for sale. */
-async function productOnce(id: string) {
+async function productOnce(id: string, inrRate = 100) {
   const { data } = await db.from('products').select('*').eq('id', id).maybeSingle();
   if (!data || !data.shop_published || data.status === 'archived' || data.supplier_removed) return null;
-  return { row: data as unknown as ProductRow, p: shapeProduct(data as Record<string, unknown>, 'website') };
+  return { row: data as unknown as ProductRow, p: shapeProduct(data as Record<string, unknown>, 'website', inrRate) };
 }
 export async function marketplaceBot(input: { profile: Profile; chatId: number; action: string; text: string; settings: Record<string,string>; callbackId?: string; photoId?: string; render?: (body: string, keys: Keyboard, image?: string | null) => Promise<string | undefined | void> }) {
   const { profile, chatId, action, text, settings } = input;
+  const configuredRate = Number(settings['inr_per_usd'] || 100);
+  const inrRate = Number.isFinite(configuredRate) && configuredRate >= 1 && configuredRate <= 10000 ? configuredRate : 100;
+  const botCurrency: 'INR' | 'USD' = profile.display_currency ?? (profile.country_code === 'IN' || ['hi','bn'].includes((profile.language_code ?? '').toLowerCase()) ? 'INR' : 'USD');
   const send = async (body: string, keys: Keyboard = home, image?: string | null, cached?: { fileId: string | null; source: string | null; productId: string }) => {
     if (image?.startsWith('/')) image = new URL(image, settings['site_url'] || 'https://foxyaihub.com').href;
     if (input.render) {
@@ -87,9 +90,22 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
   };
   if (action==='menu') { if (session.data) await clear(); return false; }
   if (action==='virtual' || action==='reseller') { await send('This option has been removed.',[[support],...home]); return true; }
+  if (action==='promo_stop' || action==='promo_start') {
+    const enabled = action === 'promo_start';
+    await db.from('profiles').update({ promo_opt_out: !enabled, bot_blocked_at: null, updated_at: new Date().toISOString() }).eq('id', profile.id);
+    await send(enabled ? '🔔 Promotional offers are on. You can stop them at any time.' : '🔕 Promotional offers are off. Order updates and stock alerts you requested still work.', [[{ text: enabled ? '🔕 Stop offers' : '🔔 Enable offers', callback_data: enabled ? 'promo_stop' : 'promo_start' }], ...home]);
+    return true;
+  }
+  if (action==='currency') {
+    const next = botCurrency === 'INR' ? 'USD' : 'INR';
+    await db.from('profiles').update({ display_currency: next, updated_at: new Date().toISOString() }).eq('id', profile.id);
+    profile.display_currency = next;
+    await send(next === 'INR' ? '₹ Prices now show INR first with the approximate dollar value.' : '$ Prices now show US dollars only.', [[{ text: next === 'INR' ? '$ Switch to USD' : '₹ Switch to INR', callback_data: 'currency' }], [{ text: '👤 Profile', callback_data: 'storeprofile' }], ...home]);
+    return true;
+  }
   if (action==='wallet' || action==='storeprofile') {
     const s=await buyerStats(profile);
-    await send(`<b>${action==='wallet'?'WALLET':esc(profile.first_name || 'Customer')}</b>\nUsername: ${profile.telegram_username ? '@'+esc(profile.telegram_username) : 'Not set'}\nCustomer ID: ${memberLabel(profile.member_number)}\nTelegram ID: <code>${profile.telegram_user_id}</code>\nWallet: $${s.balance.toFixed(2)} USD / USDT\nReferral credits: ${profile.credits_available}\nCompleted orders: ${s.completed}\nPending orders: ${s.pending}\nTotal spent: ${esc(s.spent)}\nJoined: ${esc(profile.created_at.slice(0,10))}`,[...(action==='wallet' ? [[{text:'💰 Add funds',callback_data:'addfunds'},{text:'Wallet history',callback_data:'walletlog'}]] : [[{text:'Credits & earnings',callback_data:'me'}, ...(profile.status==='active' ? [{text:'👥 Invite & Earn',callback_data:'invite'}] : [{text:'🔒 Complete tasks',callback_data:'tasks'}])],[{text:'🎁 Free Rewards',callback_data:'rewards'}],[{text:'📋 Copy Member ID',copy_text:{text:memberLabel(profile.member_number)}}]]),[{text:'📦 My Orders',callback_data:'myorders'}],...home]); return true;
+    await send(`<b>${action==='wallet'?'WALLET':esc(profile.first_name || 'Customer')}</b>\nUsername: ${profile.telegram_username ? '@'+esc(profile.telegram_username) : 'Not set'}\nCustomer ID: ${memberLabel(profile.member_number)}\nTelegram ID: <code>${profile.telegram_user_id}</code>\nWallet: $${s.balance.toFixed(2)} USD / USDT\nReferral credits: ${profile.credits_available}\nCompleted orders: ${s.completed}\nPending orders: ${s.pending}\nTotal spent: ${esc(s.spent)}\nJoined: ${esc(profile.created_at.slice(0,10))}`,[...(action==='wallet' ? [[{text:'💰 Add funds',callback_data:'addfunds'},{text:'Wallet history',callback_data:'walletlog'}]] : [[{text:'Credits & earnings',callback_data:'me'}, ...(profile.status==='active' ? [{text:'👥 Invite & Earn',callback_data:'invite'}] : [{text:'🔒 Complete tasks',callback_data:'tasks'}])],[{text:'🎁 Free Rewards',callback_data:'rewards'}],[{text:'📋 Copy Member ID',copy_text:{text:memberLabel(profile.member_number)}}]]),[{text:botCurrency==='INR'?'$ Switch prices to USD':'₹ Switch prices to INR',callback_data:'currency'}],[{text:'📦 My Orders',callback_data:'myorders'}],...home]); return true;
   }
   if(action==='walletlog') {
     const [ledger,deposits]=await Promise.all([db.from('wallet_transactions').select('amount_usd,kind,created_at').eq('profile_id',profile.id).order('created_at',{ascending:false}).limit(20),db.from('wallet_topup_requests').select('amount,currency,status,created_at').eq('profile_id',profile.id).order('created_at',{ascending:false}).limit(20)]);
@@ -97,12 +113,12 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
   }
   if(action==='search'){await saveState('search',{});await send('🔍 Send a product name to search.');return true;}
   if(action==='categories') {
-    const products=await cachedProductList();
+    const products=await cachedProductList(inrRate);
     const categories=[...new Set(products.map(p=>categoryOf(p.name)))];
     await send('<b>PRODUCT CATEGORIES</b>',[...categories.map(id=>[{text:categoryLabel(id),callback_data:`category:${id}`}]),[{text:'All products',callback_data:'shop'}],...home]);return true;
   }
   if(action==='shop'||action.startsWith('shop:')||action.startsWith('category:')||(state?.state==='search'&&text&&!text.startsWith('/'))) {
-    const all=await cachedProductList(); let filtered=all; let page=Number(action.split(':')[1])||1;
+    const all=await cachedProductList(inrRate); let filtered=all; let page=Number(action.split(':')[1])||1;
     if(action.startsWith('category:')) { filtered=all.filter(p=>categoryOf(p.name)===action.slice(9));page=1; }
     if(state?.state==='search'&&text&&!text.startsWith('/')) { const q=text.trim().slice(0,120).toLowerCase();filtered=all.filter(p=>p.name.toLowerCase().includes(q));await clear();page=1; }
     const pages=Math.max(1,Math.ceil(filtered.length/8));page=Math.min(pages,Math.max(1,page));
@@ -111,34 +127,36 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
   }
   const site=(settings['site_url']||'https://foxyaihub.com').replace(/\/+$/,'');
   if(action.startsWith('prod:')) {
-    const found=await productOnce(action.slice(5));
+    const found=await productOnce(action.slice(5), inrRate);
     if(!found){await send('Product unavailable.');return true;}
     const {p}=found;
     const web:Button={text:'🌐 View on website',url:`${site}/product/${p.id}`};
     const image=p.image_url||p.logo_url||BRAND.mark;
     if(!p.purchasable){
       const sub=await db.from('product_stock_alerts').select('id').eq('profile_id',profile.id).eq('product_id',p.id).is('notified_at',null).maybeSingle();
-      await send(`<b>${esc(p.name)}</b>\n● <b>Out of stock</b>\nPrice: ${esc(dualPrice(p))}\n\n${sub.data?'🔔 You will be notified when it is back.':'Tap Notify me and we will message you when it is back in stock.'}`,[[sub.data?{text:'🔕 Cancel notification',callback_data:`unnotify:${p.id}`}:{text:'🔔 Notify me',callback_data:`notify:${p.id}`,style:'success'}],[web],[support,{text:'⬅ Shop',callback_data:'shop'}]],image,{fileId:found.row.telegram_image_file_id,source:found.row.telegram_image_source,productId:p.id});
+      await send(`<b>${esc(p.name)}</b>\n● <b>Out of stock</b>\nPrice: ${esc(dualPrice(p, botCurrency))}\n\n${sub.data?'🔔 You will be notified when it is back.':'Tap Notify me and we will message you when it is back in stock.'}`,[[sub.data?{text:'🔕 Cancel notification',callback_data:`unnotify:${p.id}`}:{text:'🔔 Notify me',callback_data:`notify:${p.id}`,style:'success'}],[web],[support,{text:'⬅ Shop',callback_data:'shop'}]],image,{fileId:found.row.telegram_image_file_id,source:found.row.telegram_image_source,productId:p.id});
       return true;
     }
-    await send(botCaption(p),[[{text:'🛒 Buy · choose quantity',callback_data:`qty:${p.id}`}],[{text:'📄 Details',callback_data:`details:${p.id}`},web],[support,{text:'⬅ Shop',callback_data:'shop'}]],image,{fileId:found.row.telegram_image_file_id,source:found.row.telegram_image_source,productId:p.id});return true;
+    await send(botCaption(p, botCurrency),[[{text:'🛒 Buy · choose quantity',callback_data:`qty:${p.id}`}],[{text:'📄 Details',callback_data:`details:${p.id}`},web],[support,{text:'⬅ Shop',callback_data:'shop'}]],image,{fileId:found.row.telegram_image_file_id,source:found.row.telegram_image_source,productId:p.id});return true;
   }
   if(action.startsWith('details:')) {
-    const found=await productOnce(action.slice(8));
+    const found=await productOnce(action.slice(8), inrRate);
     if(!found){await send('Product unavailable.');return true;}
     const {p}=found;const row=found.row;
-    const body=`<b>${esc(p.name)}</b>\n${row.warranty_label?`Warranty: ${esc(row.warranty_label)}\n`:''}Product type: ${esc(row.product_type)}\nDelivery: ${p.requires_buyer_email?'Email required':'Telegram chat'}\n\n${esc(p.description||p.short_description||'')}\n${p.installation_instructions?`\n<b>How to use</b>\n${esc(p.installation_instructions)}`:''}\n${esc(p.terms||'')}`;
+    const lines=(title:string,items:string[])=>items.length?`\n<b>${title}</b>\n${items.map((item,index)=>title==='Activation steps'?`${index+1}. ${esc(item)}`:`• ${esc(item)}`).join('\n')}\n`:'';
+    const extras=p.extra_sections.map(section=>`\n<b>${esc(section.title)}</b>\n${esc(section.text)}`).join('\n');
+    const body=`<b>${esc(p.name)}</b>\n${row.warranty_label?`Warranty: ${esc(row.warranty_label)}\n`:''}${p.delivery_time?`Delivery time: ${esc(p.delivery_time)}\n`:''}Product type: ${esc(row.product_type)}\nDelivery: ${p.requires_buyer_email?'Email required':'Telegram chat'}\n\n${esc(p.description||p.short_description||'')}\n${lines('Features',p.features)}${lines('Requirements',p.requirements)}${p.installation_instructions?`\n<b>How to use</b>\n${esc(p.installation_instructions)}`:''}${lines('Activation steps',p.activation_steps)}${extras}${lines('Important notes',p.important_notes)}${p.replacement_policy?`\n<b>Replacement policy</b>\n${esc(p.replacement_policy)}`:''}\n${esc(p.terms||'')}`;
     await send(body.slice(0,3900),[...(p.purchasable?[[{text:'🛒 Buy · choose quantity',callback_data:`qty:${p.id}`}]]:[]),[{text:'⬅ Back',callback_data:`prod:${p.id}`},{text:'⬅ Shop',callback_data:'shop'}]]);return true;
   }
   if(action.startsWith('notify:')||action.startsWith('unnotify:')) {
     const on=action.startsWith('notify:');const id=action.slice(on?7:9);
-    const found=await productOnce(id);if(!found){await send('Product unavailable.');return true;}
+    const found=await productOnce(id, inrRate);if(!found){await send('Product unavailable.');return true;}
     if(on){const r=await db.from('product_stock_alerts').upsert({profile_id:profile.id,product_id:id,notify_pending_at:null,notified_at:null},{onConflict:'profile_id,product_id'});if(r.error)throw new Error('Could not save alert');}
     else await db.from('product_stock_alerts').delete().eq('profile_id',profile.id).eq('product_id',id);
     await send(on?`🔔 <b>You'll be notified</b>\nWe will message you as soon as ${esc(found.p.name)} is back in stock.`:'🔕 Notification cancelled.',[[on?{text:'🔕 Cancel notification',callback_data:`unnotify:${id}`}:{text:'🔔 Notify me',callback_data:`notify:${id}`}],[{text:'⬅ Shop',callback_data:'shop'}],...home]);return true;
   }
   const confirm=async(id:string,qty:number)=>{
-    const [found,methods,balance]=await Promise.all([productOnce(id),db.from('payment_methods').select('*').eq('channel','telegram').eq('enabled',true).order('display_order'),walletBalance(profile.id)]);
+    const [found,methods,balance]=await Promise.all([productOnce(id, inrRate),db.from('payment_methods').select('*').eq('channel','telegram').eq('enabled',true).order('display_order'),walletBalance(profile.id)]);
     const p=found?.p;if(!p||!p.purchasable||!Number.isInteger(qty)||qty<(found.row.min_per_order??1)||qty>maxUnits(p)){await send('Quantity unavailable. Open the product again.');return;}
     if(methods.error) throw new Error('Could not load payment methods');
     const total=p.price_usdt===null?null:Math.round(p.price_usdt*qty*100)/100;
@@ -150,12 +168,13 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     const couponLine=cq?.ok?`\n🎟 <b>${esc(cq.code)}</b> applied — ${cq.type==='percent'?`${cq.value}% off`:'discount'} (−$${cq.discount.toFixed(2)})\n💵 New total: <b>$${cq.total.toFixed(2)}</b>`:cq&&!cq.ok?`\n<i>🎟 ${esc(cq.error)}</i>`:'';
     const payTotal=cq?.ok?cq.total:total;
     const enough=payTotal!==null&&balance>=payTotal;
-    await send(`🧾 <b>${esc(p.name)}</b> × ${qty}\n💵 Total: <b>${total===null?'—':`$${total.toFixed(2)}`}</b>${totalInr===null?'':` (₹${totalInr.toFixed(2)} for INR)`}${couponLine}\n👛 Your balance: <b>$${balance.toFixed(2)}</b>${total!==null&&!enough?'\n<i>Balance is not enough — choose another method below.</i>':''}\n<i>💳 Visa / Mastercard — coming soon</i>`,[...paymentMenu(p.id,qty,methods.data??[],p,balance,payTotal),[cq?.ok?{text:'✖ Remove coupon',callback_data:`couponrm:${p.id}:${qty}`}:{text:'🎟 Apply coupon',callback_data:`coupon:${p.id}:${qty}`}],...(p.price_stars?[[{text:`⭐ Telegram Stars · ${p.price_stars*qty}`,callback_data:`buystars:${p.id}:${qty}`}]]:[]),[{text:'⬅ Change quantity',callback_data:`qty:${p.id}`}],...home]);
+    const totalLabel=total===null?'—':botCurrency==='INR'&&totalInr!==null?`₹${totalInr.toFixed(0)} · ≈ $${total.toFixed(2)}`:`$${total.toFixed(2)}`;
+    await send(`🧾 <b>${esc(p.name)}</b> × ${qty}\n💵 Total: <b>${totalLabel}</b>${couponLine}\n👛 Your balance: <b>$${balance.toFixed(2)}</b>${total!==null&&!enough?'\n<i>Balance is not enough — choose another method below.</i>':''}\n<i>💳 Visa / Mastercard — coming soon</i>`,[...paymentMenu(p.id,qty,methods.data??[],p,balance,payTotal),[cq?.ok?{text:'✖ Remove coupon',callback_data:`couponrm:${p.id}:${qty}`}:{text:'🎟 Apply coupon',callback_data:`coupon:${p.id}:${qty}`}],...(p.price_stars?[[{text:`⭐ Telegram Stars · ${p.price_stars*qty}`,callback_data:`buystars:${p.id}:${qty}`}]]:[]),[{text:'⬅ Change quantity',callback_data:`qty:${p.id}`}],...home]);
   };
   if(action==='soon'){await send('Coming Soon — this payment method is not supported yet.');return true;}
   if(action.startsWith('qty:')) {
-    const found=await productOnce(action.slice(4));if(!found){await send('Product unavailable.');return true;}
-    const p=found.p;const limits={data:found.row};const limit=maxUnits(p);await send(`<b>${esc(p.name)}</b>\nUnit: ${esc(dualPrice(p))}\nAvailable purchase quantity: ${limit}`,[quantityChoices(limit,limits.data?.min_per_order??1).map(n=>({text:n===limit&&n>5?`All (${n})`:String(n),callback_data:`buy:${p.id}:${n}`})),[{text:'Custom quantity',callback_data:`customqty:${p.id}`}],...home]);return true;
+    const found=await productOnce(action.slice(4), inrRate);if(!found){await send('Product unavailable.');return true;}
+    const p=found.p;const limits={data:found.row};const limit=maxUnits(p);await send(`<b>${esc(p.name)}</b>\nUnit: ${esc(dualPrice(p, botCurrency))}\nAvailable purchase quantity: ${limit}`,[quantityChoices(limit,limits.data?.min_per_order??1).map(n=>({text:n===limit&&n>5?`All (${n})`:String(n),callback_data:`buy:${p.id}:${n}`})),[{text:'Custom quantity',callback_data:`customqty:${p.id}`}],...home]);return true;
   }
   if(action.startsWith('customqty:')){await saveState('quantity',{productId:action.slice(10)});await send('Send a whole number of units.');return true;}
   if(state?.state==='quantity'&&text&&!text.startsWith('/')){const data=state.data as Record<string,unknown>;await clear();await confirm(String(data['productId']),Number(text));return true;}

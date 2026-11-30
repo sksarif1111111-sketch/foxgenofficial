@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, CalendarClock, ChevronLeft, ChevronRight } from "lucide-react";
 import { ProductLogo } from "@/components/site/product-logo";
 import { shortDate } from "@/lib/format";
+import { useCurrency } from "@/components/site/currency-provider";
 
 export type HeroSlide = {
   key: string;
@@ -59,6 +60,7 @@ function CtaLink({ slide, className, children }: { slide: HeroSlide; className: 
 
 /** Large promotional banner: admin-managed offers first, real catalogue products as fallback. */
 export function OfferHero({ slides, loading }: { slides: HeroSlide[]; loading: boolean }) {
+  const { currency, priceParts } = useCurrency();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const count = slides.length;
@@ -122,13 +124,13 @@ export function OfferHero({ slides, loading }: { slides: HeroSlide[]; loading: b
               {slide.product && (
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
                   <span className="text-sm text-muted-foreground">{slide.product.name}</span>
-                  {slide.product.price_usdt !== null && (
-                    <span className="flex items-baseline gap-1.5">
-                      <span className="font-display text-3xl font-bold tabular-nums">{slide.product.price_usdt.toFixed(2)}</span>
-                      <span className="eyebrow text-muted-foreground">USDT</span>
-                      {slide.product.price_inr !== null && <span className="text-sm text-muted-foreground">· ₹{slide.product.price_inr.toFixed(0)}</span>}
-                    </span>
-                  )}
+                  {(() => {
+                    const parts = priceParts(slide.product, currency);
+                    return parts && <span className="flex items-baseline gap-2">
+                      <span className="font-display text-3xl font-bold tabular-nums">{parts.primary}</span>
+                      {parts.secondary && <span className="text-sm text-muted-foreground">{parts.secondary}</span>}
+                    </span>;
+                  })()}
                   {!slide.product.purchasable && (
                     <span className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
                       {slide.product.availability === "coming_soon" ? "Coming soon" : "Currently sold out"}

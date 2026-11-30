@@ -11,6 +11,13 @@ export type ShopProduct = {
   short_description: string | null;
   description: string | null;
   features: string[];
+  requirements: string[];
+  activation_steps: string[];
+  important_notes: string[];
+  extra_sections: Array<{ title: string; text: string }>;
+  activation_method: string | null;
+  delivery_time: string | null;
+  replacement_policy: string | null;
   terms: string | null;
   image_url: string | null;
   logo_url: string | null;
@@ -61,7 +68,7 @@ export function maxUnits(product: ShopProduct): number {
   return limit;
 }
 
-export function shapeProduct(row: Record<string, unknown>, channel: ShopChannel): ShopProduct {
+export function shapeProduct(row: Record<string, unknown>, channel: ShopChannel, inrRate = 100): ShopProduct {
   const priceUsdt = num(row["price_usdt"]);
   const priceStars = num(row["price_stars"]);
   const stockMode = String(row["stock_mode"] ?? "manual");
@@ -106,6 +113,19 @@ export function shapeProduct(row: Record<string, unknown>, channel: ShopChannel)
     short_description: (row["short_description"] as string) ?? null,
     description: (row["description"] as string) ?? null,
     features: featureList(row["features"]),
+    requirements: featureList(row["requirements"]),
+    activation_steps: featureList(row["activation_steps"]),
+    important_notes: featureList(row["important_notes"]),
+    extra_sections: Array.isArray(row["extra_sections"]) ? (row["extra_sections"] as unknown[]).flatMap((value) => {
+      if (!value || typeof value !== "object") return [];
+      const item = value as Record<string, unknown>;
+      const title = String(item["title"] ?? "").trim();
+      const text = String(item["text"] ?? "").trim();
+      return title && text ? [{ title, text }] : [];
+    }) : [],
+    activation_method: (row["activation_method"] as string) ?? null,
+    delivery_time: (row["delivery_time"] as string) ?? null,
+    replacement_policy: (row["replacement_policy"] as string) ?? null,
     terms: (row["terms"] as string) ?? null,
     image_url: (row["image_url"] as string) ?? (row["banner_url"] as string) ?? null,
     logo_url: (row["logo_url"] as string) ?? null,
@@ -113,7 +133,7 @@ export function shapeProduct(row: Record<string, unknown>, channel: ShopChannel)
     credits_per_interval: num(row["credits_per_interval"]),
     renewal_interval: (row["renewal_interval"] as string) ?? null,
     price_usdt: priceUsdt,
-    price_inr: num(row["price_inr"]) ?? (priceUsdt === null ? null : priceUsdt * 100),
+    price_inr: num(row["price_inr"]) ?? (priceUsdt === null ? null : priceUsdt * inrRate),
     price_stars: priceStars,
     stock_mode: stockMode,
     stock_quantity: stockQty,
@@ -133,7 +153,7 @@ export function shapeProduct(row: Record<string, unknown>, channel: ShopChannel)
   };
 }
 
-export async function shopProductRows(channel: ShopChannel): Promise<ShopProduct[]> {
+export async function shopProductRows(channel: ShopChannel, inrRate = 100): Promise<ShopProduct[]> {
   const { data } = await db
     .from("products")
     .select("*")
@@ -141,7 +161,7 @@ export async function shopProductRows(channel: ShopChannel): Promise<ShopProduct
     .neq("status", "archived")
     .order("shop_order")
     .order("created_at");
-  return (data ?? []).map((row) => shapeProduct(row as Record<string, unknown>, channel));
+  return (data ?? []).map((row) => shapeProduct(row as Record<string, unknown>, channel, inrRate));
 }
 
 /** Public-safe product projection used by the storefront catalogue and product pages. */
@@ -153,6 +173,13 @@ export function toCatalogProduct(p: ShopProduct) {
     short_description: p.short_description,
     description: p.description,
     features: p.features,
+    requirements: p.requirements,
+    activation_steps: p.activation_steps,
+    important_notes: p.important_notes,
+    extra_sections: p.extra_sections,
+    activation_method: p.activation_method,
+    delivery_time: p.delivery_time,
+    replacement_policy: p.replacement_policy,
     terms: p.terms,
     image_url: p.image_url,
     logo_url: p.logo_url,

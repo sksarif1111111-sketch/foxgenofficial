@@ -1454,6 +1454,8 @@ export type Database = {
       }
       products: {
         Row: {
+          activation_method: string | null
+          activation_steps: Json
           availability: string
           banner_url: string | null
           category_id: string | null
@@ -1462,12 +1464,14 @@ export type Database = {
           credits_per_interval: number | null
           currency: string
           delivery_method: string
+          delivery_time: string | null
           description: string | null
           display_order: number
           download_file_path: string | null
           download_url: string | null
           duration_label: string | null
           emoji: string | null
+          extra_sections: Json
           featured: boolean
           features: Json
           giveaway_enabled: boolean
@@ -1475,6 +1479,7 @@ export type Database = {
           id: string
           image_auto_attempted_at: string | null
           image_url: string | null
+          important_notes: Json
           installation_guide_url: string | null
           installation_instructions: string | null
           is_free: boolean
@@ -1491,6 +1496,8 @@ export type Database = {
           product_type: string
           referral_required: boolean
           renewal_interval: string | null
+          replacement_policy: string | null
+          requirements: Json
           requires_buyer_email: boolean
           reseller_product_id: string | null
           shop_order: number
@@ -1510,6 +1517,8 @@ export type Database = {
           warranty_label: string | null
         }
         Insert: {
+          activation_method?: string | null
+          activation_steps?: Json
           availability?: string
           banner_url?: string | null
           category_id?: string | null
@@ -1518,12 +1527,14 @@ export type Database = {
           credits_per_interval?: number | null
           currency?: string
           delivery_method?: string
+          delivery_time?: string | null
           description?: string | null
           display_order?: number
           download_file_path?: string | null
           download_url?: string | null
           duration_label?: string | null
           emoji?: string | null
+          extra_sections?: Json
           featured?: boolean
           features?: Json
           giveaway_enabled?: boolean
@@ -1531,6 +1542,7 @@ export type Database = {
           id?: string
           image_auto_attempted_at?: string | null
           image_url?: string | null
+          important_notes?: Json
           installation_guide_url?: string | null
           installation_instructions?: string | null
           is_free?: boolean
@@ -1547,6 +1559,8 @@ export type Database = {
           product_type?: string
           referral_required?: boolean
           renewal_interval?: string | null
+          replacement_policy?: string | null
+          requirements?: Json
           requires_buyer_email?: boolean
           reseller_product_id?: string | null
           shop_order?: number
@@ -1566,6 +1580,8 @@ export type Database = {
           warranty_label?: string | null
         }
         Update: {
+          activation_method?: string | null
+          activation_steps?: Json
           availability?: string
           banner_url?: string | null
           category_id?: string | null
@@ -1574,12 +1590,14 @@ export type Database = {
           credits_per_interval?: number | null
           currency?: string
           delivery_method?: string
+          delivery_time?: string | null
           description?: string | null
           display_order?: number
           download_file_path?: string | null
           download_url?: string | null
           duration_label?: string | null
           emoji?: string | null
+          extra_sections?: Json
           featured?: boolean
           features?: Json
           giveaway_enabled?: boolean
@@ -1587,6 +1605,7 @@ export type Database = {
           id?: string
           image_auto_attempted_at?: string | null
           image_url?: string | null
+          important_notes?: Json
           installation_guide_url?: string | null
           installation_instructions?: string | null
           is_free?: boolean
@@ -1603,6 +1622,8 @@ export type Database = {
           product_type?: string
           referral_required?: boolean
           renewal_interval?: string | null
+          replacement_policy?: string | null
+          requirements?: Json
           requires_buyer_email?: boolean
           reseller_product_id?: string | null
           shop_order?: number
@@ -1634,12 +1655,15 @@ export type Database = {
       profiles: {
         Row: {
           bot_blocked_at: string | null
+          country_code: string | null
           created_at: string
           credits_available: number
           credits_earned: number
           credits_spent: number
+          display_currency: string | null
           first_name: string | null
           id: string
+          language_code: string | null
           last_name: string | null
           member_number: number | null
           promo_opt_out: boolean
@@ -1653,12 +1677,15 @@ export type Database = {
         }
         Insert: {
           bot_blocked_at?: string | null
+          country_code?: string | null
           created_at?: string
           credits_available?: number
           credits_earned?: number
           credits_spent?: number
+          display_currency?: string | null
           first_name?: string | null
           id?: string
+          language_code?: string | null
           last_name?: string | null
           member_number?: number | null
           promo_opt_out?: boolean
@@ -1672,12 +1699,15 @@ export type Database = {
         }
         Update: {
           bot_blocked_at?: string | null
+          country_code?: string | null
           created_at?: string
           credits_available?: number
           credits_earned?: number
           credits_spent?: number
+          display_currency?: string | null
           first_name?: string | null
           id?: string
+          language_code?: string | null
           last_name?: string | null
           member_number?: number | null
           promo_opt_out?: boolean
@@ -1819,6 +1849,138 @@ export type Database = {
             foreignKeyName: "shop_bot_sessions_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_broadcast_campaigns: {
+        Row: {
+          channel_chat_id: string | null
+          coupon_id: string | null
+          created_at: string
+          id: string
+          kind: string
+          last_run_at: string | null
+          message: string
+          name: string
+          next_run_at: string
+          product_id: string | null
+          repeat_interval: string
+          schedule_at: string
+          status: string
+          target: string
+          updated_at: string
+        }
+        Insert: {
+          channel_chat_id?: string | null
+          coupon_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          last_run_at?: string | null
+          message?: string
+          name: string
+          next_run_at?: string
+          product_id?: string | null
+          repeat_interval?: string
+          schedule_at?: string
+          status?: string
+          target?: string
+          updated_at?: string
+        }
+        Update: {
+          channel_chat_id?: string | null
+          coupon_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          last_run_at?: string | null
+          message?: string
+          name?: string
+          next_run_at?: string
+          product_id?: string | null
+          repeat_interval?: string
+          schedule_at?: string
+          status?: string
+          target?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_broadcast_campaigns_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "shop_coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_broadcast_campaigns_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_broadcast_deliveries: {
+        Row: {
+          attempts: number
+          campaign_id: string
+          created_at: string
+          dedupe_key: string
+          id: string
+          last_error: string | null
+          message: string
+          next_attempt_at: string
+          profile_id: string | null
+          scheduled_for: string
+          sent_at: string | null
+          status: string
+          target_chat_id: string
+        }
+        Insert: {
+          attempts?: number
+          campaign_id: string
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          last_error?: string | null
+          message: string
+          next_attempt_at?: string
+          profile_id?: string | null
+          scheduled_for: string
+          sent_at?: string | null
+          status?: string
+          target_chat_id: string
+        }
+        Update: {
+          attempts?: number
+          campaign_id?: string
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          last_error?: string | null
+          message?: string
+          next_attempt_at?: string
+          profile_id?: string | null
+          scheduled_for?: string
+          sent_at?: string | null
+          status?: string
+          target_chat_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_broadcast_deliveries_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "shop_broadcast_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_broadcast_deliveries_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },

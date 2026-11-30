@@ -155,6 +155,9 @@ export type Profile = {
   credits_earned: number;
   credits_spent: number;
   created_at: string;
+  language_code?: string | null;
+  country_code?: string | null;
+  display_currency?: 'INR' | 'USD' | null;
 };
 
 export async function profileByTelegramId(tgId: number) {
@@ -170,7 +173,7 @@ export async function profileByToken(token: string) {
 
 /** Creates the profile and awards an eligible referral on the first bot start. */
 export async function ensureProfile(
-  tgUser: { id: number; username?: string; first_name?: string; last_name?: string },
+  tgUser: { id: number; username?: string; first_name?: string; last_name?: string; language_code?: string },
   startPayload?: string,
 ): Promise<{ profile: Profile; created: boolean }> {
   const existing = await profileByTelegramId(tgUser.id);
@@ -179,17 +182,20 @@ export async function ensureProfile(
       telegram_username: tgUser.username ?? null,
       first_name: tgUser.first_name ?? null,
       last_name: tgUser.last_name ?? null,
+      language_code: tgUser.language_code ?? null,
       updated_at: new Date().toISOString(),
     };
     const profileChanged =
       existing.telegram_username !== nextProfile.telegram_username ||
       existing.first_name !== nextProfile.first_name ||
-      existing.last_name !== nextProfile.last_name;
+      existing.last_name !== nextProfile.last_name ||
+      (existing.language_code ?? null) !== nextProfile.language_code;
     if (profileChanged) {
       await db.from("profiles").update(nextProfile).eq("id", existing.id);
       existing.telegram_username = nextProfile.telegram_username;
       existing.first_name = nextProfile.first_name;
       existing.last_name = nextProfile.last_name;
+      existing.language_code = nextProfile.language_code;
     }
     const attemptedCode = startPayload?.trim().toUpperCase();
     if (attemptedCode && attemptedCode !== existing.referral_code) {
@@ -233,6 +239,7 @@ export async function ensureProfile(
         telegram_username: tgUser.username ?? null,
         first_name: tgUser.first_name ?? null,
         last_name: tgUser.last_name ?? null,
+        language_code: tgUser.language_code ?? null,
         referral_code: makeReferralCode(),
         referred_by: referrer?.id ?? null,
         status: "pending",

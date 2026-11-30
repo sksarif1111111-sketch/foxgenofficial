@@ -1,5 +1,5 @@
 import { z } from 'zod';
-const user=z.object({id:z.number().int().safe(),username:z.string().max(64).optional(),first_name:z.string().max(256).optional(),last_name:z.string().max(256).optional()});
+const user=z.object({id:z.number().int().safe(),username:z.string().max(64).optional(),first_name:z.string().max(256).optional(),last_name:z.string().max(256).optional(),language_code:z.string().max(16).optional()});
 const chat=z.object({id:z.number().int().safe()});
 const photos=z.array(z.object({file_id:z.string().min(1).max(256)})).max(10);
 export const telegramUpdateSchema=z.object({

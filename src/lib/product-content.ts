@@ -28,6 +28,9 @@ export function productSections(input: {
   description?: string | null; features?: string[]; duration_label?: string | null;
   installation_instructions?: string | null; terms?: string | null;
   warranty_label?: string | null;
+  requirements?: string[]; activation_steps?: string[]; important_notes?: string[];
+  delivery_time?: string | null; replacement_policy?: string | null;
+  extra_sections?: Array<{ title: string; text: string }>;
   credits_per_interval?: number | null; renewal_interval?: string | null;
 }): ProductSection[] {
   const buckets = new Map<SectionId, string[]>();
@@ -47,8 +50,17 @@ export function productSections(input: {
   if (cleanProductText(input.duration_label)) append("overview", `## Plan duration\n${cleanProductText(input.duration_label)}`);
   if (input.credits_per_interval != null) append("overview", `## Included credits\n${input.credits_per_interval}${input.renewal_interval ? ` every ${cleanProductText(input.renewal_interval)}` : ""}`);
   ingest(input.installation_instructions, "activation");
+  const requirements = (input.requirements ?? []).map(cleanProductText).filter(Boolean);
+  if (requirements.length) append("activation", `## Requirements\n${requirements.map((item) => `- ${item}`).join("\n")}`);
+  const steps = (input.activation_steps ?? []).map(cleanProductText).filter(Boolean);
+  if (steps.length) append("activation", `## Activation steps\n${steps.map((item, index) => `${index + 1}. ${item}`).join("\n")}`);
+  if (cleanProductText(input.delivery_time)) append("delivery", `## Delivery time\n${cleanProductText(input.delivery_time)}`);
   ingest(input.terms, "terms");
+  const notes = (input.important_notes ?? []).map(cleanProductText).filter(Boolean);
+  if (notes.length) append("terms", `## Important notes\n${notes.map((item) => `- ${item}`).join("\n")}`);
   if (cleanProductText(input.warranty_label)) append("warranty", `## Warranty duration\n${cleanProductText(input.warranty_label)}`);
+  if (cleanProductText(input.replacement_policy)) append("warranty", `## Replacement policy\n${cleanProductText(input.replacement_policy)}`);
+  for (const section of input.extra_sections ?? []) append("overview", `## ${cleanProductText(section.title)}\n${cleanProductText(section.text)}`);
   return (Object.keys(TITLES) as SectionId[]).flatMap((id) => {
     const lines = buckets.get(id) ?? [];
     // An isolated heading is not relevant content.

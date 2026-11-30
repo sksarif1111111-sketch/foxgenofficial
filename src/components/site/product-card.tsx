@@ -3,6 +3,7 @@ import type { ShopCatalog } from "@/lib/shop.functions";
 import { ProductLogo } from "@/components/site/product-logo";
 import { Button } from "@/components/ui/button";
 import { cleanProductText } from "@/lib/product-content";
+import { useCurrency } from "@/components/site/currency-provider";
 
 export type CatalogProduct = ShopCatalog["products"][number];
 
@@ -20,26 +21,25 @@ export function StockPill({ product }: { product: CatalogProduct }) {
   );
 }
 
-/** Splits "25.00 USDT" style labels so the number can carry the visual weight. */
+/** Country-aware display only; the payment method still determines the charged currency. */
 export function PriceTag({ product, size = "md" }: { product: CatalogProduct; size?: "md" | "lg" }) {
-  if (product.price_usdt === null) {
-    return <span className="text-sm font-medium text-muted-foreground">Price on request</span>;
-  }
+  const { currency, priceParts } = useCurrency();
+  const parts = priceParts(product, currency);
+  if (!parts) return <span className="text-sm font-medium text-muted-foreground">Price on request</span>;
   return (
-    <span className="flex min-w-0 flex-wrap items-baseline gap-1">
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
       <span className={`font-display font-bold tabular-nums ${size === "lg" ? "heading-5 sm:heading-3" : "title-4 sm:title-1"}`}>
-        {product.price_usdt.toFixed(2)}
+        {parts.primary}
       </span>
-      <span className="eyebrow text-muted-foreground">USDT</span>
-      {product.price_inr !== null && (
-        <span className="text-[10px] text-muted-foreground sm:ml-1 sm:text-xs">· ₹{product.price_inr.toFixed(0)}</span>
-      )}
+      {parts.secondary && <span className="text-[10px] text-muted-foreground sm:text-xs">{parts.secondary}</span>}
     </span>
   );
 }
 
 /** Shared catalogue card with the existing product details and checkout destinations. */
 export function ProductCard({ product, onOpen }: { product: CatalogProduct; onOpen?: () => void; footnote?: string; ribbon?: string }) {
+  const { currency, priceParts } = useCurrency();
+  const parts = priceParts(product, currency);
   const body = (
     <>
       <div className="catalog-card-image">
@@ -52,12 +52,10 @@ export function ProductCard({ product, onOpen }: { product: CatalogProduct; onOp
       <div className="catalog-card-content">
         <h3 className="catalog-card-name">{cleanProductText(product.name)}</h3>
         <div className="catalog-card-price">
-          {product.price_usdt === null ? (
-            <span className="caption-3 text-muted-foreground">Price on request</span>
-          ) : (
+          {!parts ? <span className="caption-3 text-muted-foreground">Price on request</span> : (
             <>
-              <span className="catalog-card-amount">{product.price_usdt.toFixed(2)} <span className="caption-4 font-normal text-muted-foreground">USDT</span></span>
-              {product.price_inr !== null && <span className="caption-4 text-muted-foreground">₹{product.price_inr.toFixed(0)}</span>}
+              <span className="catalog-card-amount">{parts.primary}</span>
+              {parts.secondary && <span className="caption-4 text-muted-foreground">{parts.secondary}</span>}
             </>
           )}
         </div>

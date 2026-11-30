@@ -17,6 +17,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { BRAND } from "@/lib/brand";
 import { CustomerSession } from "@/components/site/customer-session";
 import { CustomerAuthDialog } from "@/components/site/customer-auth-dialog";
+import { CurrencyProvider } from "@/components/site/currency-provider";
+import { displayPreferencesQuery } from "@/lib/display-preferences.functions";
 
 function NotFoundComponent() {
   return (
@@ -78,6 +80,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: ({ context }) => context.queryClient.ensureQueryData(displayPreferencesQuery),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -138,7 +141,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <CustomerSession><CustomerAuthDialog><Outlet /></CustomerAuthDialog></CustomerSession>
+      <CustomerSession><CurrencyProvider><CustomerAuthDialog><Outlet /></CustomerAuthDialog></CurrencyProvider></CustomerSession>
     </QueryClientProvider>
   );
 }

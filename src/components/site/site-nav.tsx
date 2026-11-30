@@ -8,6 +8,7 @@ import { AssistantRobot } from "@/components/site/assistant-robot";
 import { openAssistant } from "@/lib/assistant-events";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { SignInButton } from "@/components/site/customer-auth-dialog";
+import { CurrencySwitch } from "@/components/site/currency-switch";
 
 const LINKS = [
   { to: "/", label: "Home" },
@@ -127,6 +128,7 @@ export function SiteNav({ right, announcement }: { right?: ReactNode; announceme
           </ul>
           <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
             {right}
+            <CurrencySwitch />
             <ThemeToggle />
             {user ? <Link to="/account" aria-label="My account" title="My account" className="hidden size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"><UserCircle size={22}/></Link>
               : <SignInButton variant="ghost" size="icon" aria-label="Sign in" title="Sign in" className="hidden size-10 rounded-full text-muted-foreground sm:inline-flex"><UserCircle size={22}/></SignInButton>}

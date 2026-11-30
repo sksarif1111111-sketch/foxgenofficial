@@ -4,7 +4,7 @@ import { telegramRenderer, telegramLoadingRenderer, telegramHomeKeyboard, styled
 import { botFailureMessage, isReadOnlyBotAction } from "@/lib/telegram-recovery";
 import { telegramUpdateSchema } from '@/lib/telegram-update.schema';
 
-type TgUser = { id: number; username?: string; first_name?: string; last_name?: string };
+type TgUser = { id: number; username?: string; first_name?: string; last_name?: string; language_code?: string };
 type Btn = { text: string; url?: string; callback_data?: string; copy_text?: { text: string } };
 type Keyboard = Btn[][];
 

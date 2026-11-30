@@ -7,7 +7,7 @@ import { shopCatalog } from "@/lib/shop.functions";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ProductLogo } from "@/components/site/product-logo";
-import { ProductCard } from "@/components/site/product-card";
+import { PriceTag, ProductCard } from "@/components/site/product-card";
 import { supplierIsStale } from "@/lib/offers";
 import { shortDate, timeAgo } from "@/lib/format";
 
@@ -95,7 +95,7 @@ function OffersPage() {
                         {p && (
                           <div className="flex items-center justify-between gap-3 border-t border-border pt-3 text-sm">
                             <span className="truncate text-muted-foreground">{p.name}</span>
-                            {p.price_usdt !== null && <span className="font-display font-bold tabular-nums">{p.price_usdt.toFixed(2)} USDT</span>}
+                            <PriceTag product={p} />
                           </div>
                         )}
                         {o.ends_at && (
