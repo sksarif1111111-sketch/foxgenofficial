@@ -74,9 +74,9 @@ export function CustomerAuthForm({ redirect, onComplete }: { redirect: string; o
         data: customerSignupMetadata(firstName, middleName, lastName, country),
       } });
       if (signupEmailTaken(result)) { setMode("login"); setPassword(""); setShow(false); setEmail(address); setNotice("This email is already registered. Please log in."); return; }
-      if (result.error) { setError(result.error.status === 429 ? "Please wait before requesting another email." : "Could not create the account. Check your email and password, then try again."); return; }
+      if (result.error) { setError(result.error.status === 429 ? "Too many emails requested. Please wait a few minutes and try again." : /invalid|valid email/i.test(result.error.message) ? "This email address is not valid." : /password/i.test(result.error.message) ? result.error.message : "Could not create the account. Please try again."); return; }
       setPassword(""); setShow(false); setMode("otp"); setResendAt(Date.now() + 60000); setNow(Date.now());
-      setNotice("Check your email for a code or confirmation link. Confirm your email to finish creating your account."); return;
+      setNotice(`Code sent to ${address}. Check your inbox and spam folder.`); return;
     }
     const result = await supabase.auth.signInWithPassword({ email: address, password });
     if (result.error) { setError(/confirm/i.test(result.error.message) ? "Verify your email before signing in. Create account again to request verification." : "Email or password is incorrect."); return; }
@@ -110,7 +110,7 @@ export function CustomerAuthForm({ redirect, onComplete }: { redirect: string; o
     {(mode === "otp" || mode === "forgot") && <div className="mt-3 flex flex-wrap items-center justify-center gap-2"><Button type="button" variant="link" disabled={busy} onClick={() => switchMode("login")}>Back to sign in</Button>
       {mode === "otp" && <Button type="button" variant="link" disabled={busy || now < resendAt} onClick={() => void work(async () => {
         const r = await supabase.auth.resend({ type: "signup", email: email.trim().toLowerCase(), options: { emailRedirectTo: window.location.origin } });
-        if (r.error) setError("Could not resend. Wait a moment and try again."); else { setNotice("Verification email sent. Check your inbox."); setResendAt(Date.now() + 60000); setNow(Date.now()); }
+        if (r.error) setError(r.error.status === 429 ? "Too many emails requested. Please wait a few minutes and try again." : "Could not resend. Wait a moment and try again."); else { setNotice(`New code sent to ${email.trim().toLowerCase()}. Check your inbox and spam folder.`); setResendAt(Date.now() + 60000); setNow(Date.now()); }
       })}>{now < resendAt ? `Resend in ${Math.ceil((resendAt - now) / 1000)}s` : "Resend code"}</Button>}
     </div>}
     <p className="caption-3 mt-4 flex items-center justify-center gap-2 text-muted-foreground"><ShieldCheck size={16}/>Secure account · Verified email</p>
