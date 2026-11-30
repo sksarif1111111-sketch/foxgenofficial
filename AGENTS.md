@@ -57,3 +57,5 @@
 - Missing INR prices are derived from price_usdt × `inr_per_usd` inside `shop_create_order_atomic`; display code must use the same rate so the shown price equals the charged price.
 - Coupons: `shop_coupons`/`shop_coupon_redemptions` are server-only; the discount is computed only inside `shop_create_order_atomic` via `shop_coupon_evaluate` (previews use the same function), and redemptions are deleted by trigger when an order is cancelled/rejected/expired; so a client can never set its own price.
 - Broadcast queue: service-only tables + a 15-minute worker; policy helpers own caps/quiet hours and delivery rows own dedupe/retry. Currency context is display-only; charging stays server-side.
+- Bot product screens are one text message with the picture as a large link preview and details in `<blockquote expandable>` (`botProductCard`, ≤4096); sold counts and ratings come only from delivered orders and `product_reviews` via `product_public_stats`, so numbers are never invented.
+- The persistent bot reply menu (`REPLY_MENU`) maps each label to an existing slash action, so it reuses the same handlers as inline buttons.

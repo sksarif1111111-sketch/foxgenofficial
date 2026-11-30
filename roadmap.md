@@ -14,6 +14,13 @@
 - [x] Coupons: Admin Coupons tab (create/edit/disable, usage, Announce → Broadcast), server-side discount at website + bot checkout, released on cancel/reject/expiry, FOXGEN STUDENT (also FOXGENSTUDENT10) = 10%, CRM gets subtotal/discount/coupon_code.
 - [x] Extension page shows only FoxGEN Pro 5.40 (download) + 5.50 coming soon with install/activation guide; Tutorials = full website buying guide + FAQ + WhatsApp button.
 
+## Bot product cards, menu and ratings (Nov 30 2026)
+- [x] Single-message product card with large picture preview, expandable details, real sold/rating line and 1/2/5/10 + custom quantity on the card.
+- [x] Persistent bottom menu (Free Products, Catalog, Shop All, Wallet, Order History, My Profile, Support).
+- [x] 1–5 rating request after Telegram delivery; average shown in bot and on the website product page.
+- [x] Admin ⚡ Setup all fills only empty detail fields from saved descriptions (preview + confirm); website product page fact cards.
+- [ ] Check in the real Telegram app after publishing — preview size depends on Telegram reading the picture link.
+
 ## Compact sign-in pop-up (Nov 30 2026)
 - [x] Shared current-page modal, Google/email only, signup first/optional middle names in existing Auth metadata, code/link verification and recovery preserved; disabled unused social providers.
 - [x] Warm champagne/silver day/night switch; 11 rule tests, 320/390/754/1280px checks, actual password sign-in/account readback/reload/logout and mocked signup/invalid-code/cooldown verified; no runtime errors. Google account selection requires a real provider roundtrip.
