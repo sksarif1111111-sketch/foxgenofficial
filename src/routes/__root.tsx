@@ -16,6 +16,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { BRAND } from "@/lib/brand";
 import { CustomerSession } from "@/components/site/customer-session";
+import { CustomerAuthDialog } from "@/components/site/customer-auth-dialog";
 
 function NotFoundComponent() {
   return (
@@ -137,7 +138,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <CustomerSession><Outlet /></CustomerSession>
+      <CustomerSession><CustomerAuthDialog><Outlet /></CustomerAuthDialog></CustomerSession>
     </QueryClientProvider>
   );
 }

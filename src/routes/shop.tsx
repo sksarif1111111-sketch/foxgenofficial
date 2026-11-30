@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useCustomerSession } from "@/components/site/customer-session";
+import { SignInButton } from "@/components/site/customer-auth-dialog";
 import { customerPlaceOrder, customerSubmitPayment, customerConfirmEmails, customerCancelOrder, customerMyOrders } from "@/lib/customer-shop.functions";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -422,7 +423,7 @@ function ShopPage() {
           </p>
         )}
 
-        {!user && ready && step !== "list" && step !== "detail" && <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"><p className="text-sm">Sign in to place or track your website order.</p><Button asChild><Link to="/login" search={{ redirect: product ? `/shop?product=${product.id}&buy=true` : "/shop?view=orders" }}>Sign in / Create account</Link></Button></div>}
+        {!user && ready && step !== "list" && step !== "detail" && <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"><p className="text-sm">Sign in to place or track your website order.</p><SignInButton redirect={product ? `/shop?product=${product.id}&buy=true` : "/shop?view=orders"}>Sign in / Create account</SignInButton></div>}
 
         {/* LIST */}
         {step === "list" && (

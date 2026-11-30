@@ -1,5 +1,10 @@
 # Roadmap
 
+## Compact sign-in pop-up (Nov 30 2026)
+- [x] Shared current-page modal, Google/email only, signup first/optional middle names in existing Auth metadata, code/link verification and recovery preserved; disabled unused social providers.
+- [x] Warm champagne/silver day/night switch; 11 rule tests, 320/390/754/1280px checks, actual password sign-in/account readback/reload/logout and mocked signup/invalid-code/cooldown verified; no runtime errors. Google account selection requires a real provider roundtrip.
+- [ ] Branded OTP email — requires sender domain setup; default confirmation links remain available.
+
 ## Final comprehensive pass (Nov 28 2026)
 - [x] Telegram My Orders navigation/details, empty/retry states, expired unpaid orders, live catalogue, home/profile shortcuts, loading feedback and 30-minute funding inactivity.
 - [x] Stock-aware checkout links, minimum quantity, email/proof validation, owner-only paginated history and loading/error states; unverified identities are never merged.

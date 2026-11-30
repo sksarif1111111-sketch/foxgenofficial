@@ -15,6 +15,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { customerMemberNumber } from "@/lib/customer-shop.functions";
 import { CustomerAccountPanel } from "@/components/site/customer-account-panel";
+import { SignInButton } from "@/components/site/customer-auth-dialog";
 
 export const Route = createFileRoute("/account")({
   head: () => ({
@@ -65,13 +66,13 @@ function AccountPage() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteNav />
       <main id="main" className="container-page py-10 sm:py-14">
-        {user ? <CustomerAccountPanel user={user} memberNumber={member.data} signOut={async () => { await queryClient.cancelQueries(); queryClient.clear(); localStorage.removeItem(TOKEN_KEY); await supabase.auth.signOut(); await navigate({ to: "/login", search: { redirect: "/account" }, replace: true }); }}/> : !ready || token === null || (token && hub.isLoading) ? (
+        {user ? <CustomerAccountPanel user={user} memberNumber={member.data} signOut={async () => { await queryClient.cancelQueries(); queryClient.clear(); localStorage.removeItem(TOKEN_KEY); await supabase.auth.signOut(); await navigate({ to: "/account", replace: true }); }}/> : !ready || token === null || (token && hub.isLoading) ? (
           <div className="h-64 animate-pulse rounded-3xl border border-border bg-card" />
         ) : !signedIn ? (
           <section className="mx-auto max-w-lg rounded-3xl border border-border bg-card p-8 text-center shadow-lift">
             <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground"><Bot className="size-6" /></span>
             <h1 className="mt-5 text-2xl font-bold">Your store account</h1>
-            <Button asChild className="mt-5 w-full"><Link to="/login" search={{ redirect: "/account" }}>Sign in / Create account</Link></Button>
+            <SignInButton className="mt-5 w-full" redirect="/account">Sign in / Create account</SignInButton>
             <p className="mt-2 text-sm text-muted-foreground">
               Telegram purchases and rewards are separate. Open the bot and use its My account link to view them here.
             </p>

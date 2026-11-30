@@ -7,6 +7,7 @@ import { BRAND } from "@/lib/brand";
 import { AssistantRobot } from "@/components/site/assistant-robot";
 import { openAssistant } from "@/lib/assistant-events";
 import { ThemeToggle } from "@/components/site/theme-toggle";
+import { SignInButton } from "@/components/site/customer-auth-dialog";
 
 const LINKS = [
   { to: "/", label: "Home" },
@@ -127,14 +128,8 @@ export function SiteNav({ right, announcement }: { right?: ReactNode; announceme
           <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
             {right}
             <ThemeToggle />
-            <Link
-              to={user ? "/account" : "/login"}
-              aria-label={user ? "My account" : "Sign in"}
-              title={user ? "My account" : "Sign in"}
-              className="hidden size-10 items-center justify-center rounded-full text-muted-foreground transition duration-300 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
-            >
-              <UserCircle size={22} />
-            </Link>
+            {user ? <Link to="/account" aria-label="My account" title="My account" className="hidden size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"><UserCircle size={22}/></Link>
+              : <SignInButton variant="ghost" size="icon" aria-label="Sign in" title="Sign in" className="hidden size-10 rounded-full text-muted-foreground sm:inline-flex"><UserCircle size={22}/></SignInButton>}
             <BuyNowLink tone="navy" className="button-xsm whitespace-nowrap px-3 sm:button-sm sm:px-4">
               <ShoppingBagOpen size={16} weight="bold" /> Buy now
             </BuyNowLink>
@@ -185,6 +180,7 @@ export function SiteNav({ right, announcement }: { right?: ReactNode; announceme
             Ask Foxgen AI
           </button>
           <div className="mt-auto flex flex-col gap-3 pt-8">
+            {!user && <SignInButton variant="outline" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}><UserCircle size={18}/>Sign in / Create account</SignInButton>}
             <BuyNowLink className="button-md w-full py-3" onClick={() => setOpen(false)}>
               <ShoppingBagOpen size={18} weight="bold" /> Buy now
             </BuyNowLink>
