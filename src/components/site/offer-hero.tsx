@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowRight, CalendarClock, ChevronLeft, ChevronRight } from "lucide-react";
@@ -81,7 +82,7 @@ export function OfferHero({ slides, loading }: { slides: HeroSlide[]; loading: b
         <div className="bg-grid-ink absolute inset-0 opacity-60" />
         {!loading && (
           <div className="relative flex h-full flex-col items-start justify-center gap-4 px-8 sm:px-14">
-            <p className="eyebrow text-primary">Foxgen AI Store</p>
+            <p className="eyebrow text-primary">{BRAND.name}</p>
             <h1 className="max-w-xl text-4xl font-bold sm:text-5xl">Premium software. Better prices. Exclusive access.</h1>
             <Link to="/shop" className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground">
               Browse the store <ArrowRight className="size-4" />

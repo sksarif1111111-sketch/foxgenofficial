@@ -21,7 +21,7 @@ const COLUMNS = [
     links: [
       { to: "/hub", label: "Free rewards" },
       { to: "/account", label: "My account" },
-      { to: "/chat", label: "Ask Foxgen AI" },
+      { to: "/chat", label: "Ask Foxie AI" },
     ],
   },
   {

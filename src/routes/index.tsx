@@ -42,12 +42,12 @@ const ease = "ease-[cubic-bezier(0.22,1,0.36,1)]";
 
 /** Static FAQ text used for structured data (dynamic details are added in the visible answers). */
 const FAQ_SCHEMA: Array<{ q: string; a: string }> = [
-  { q: "What products can I buy at Foxgen AI Store?", a: "AI assistants such as Gemini and ChatGPT plans, builder tools such as Lovable, productivity software, design tools and more. The store shows every product that is currently listed with its price and availability." },
+  { q: "What products can I buy at Foxie AI Hub?", a: "AI assistants such as Gemini and ChatGPT plans, builder tools such as Lovable, productivity software, design tools and more. The store shows every product that is currently listed with its price and availability." },
   { q: "How do I buy a product?", a: "Press Buy now on a product, choose the quantity and a payment method, pay the exact amount and submit your payment reference. The owner checks the payment and then sends your access details." },
   { q: "Is a typed payment reference enough to confirm my order?", a: "No. An order is confirmed only after the owner sees the payment arrive in the receiving account." },
   { q: "How do I check current prices and stock?", a: "Every product card and product page shows the current store price and availability. Supplier products also show when their stock was last checked." },
   { q: "How do free rewards work?", a: "Start the Foxgen Telegram bot, complete the required community tasks, then share your invite link. Each verified friend earns 1 credit, and credits can be redeemed for FoxGEN Pro licences." },
-  { q: "How do I contact support?", a: "Use the WhatsApp or Telegram support links on the support page, or ask the Foxgen AI assistant on the website." },
+  { q: "How do I contact support?", a: "Use the WhatsApp or Telegram support links on the support page, or ask the Foxie AI assistant on the website." },
   { q: "Where can I find tutorials?", a: "The Tutorials page has step by step guides for installing and using the FoxGEN Pro extension." },
   { q: "Can I order inside Telegram?", a: "Yes. The Telegram bot has the same catalogue and supports payment with Telegram Stars." },
 ];
@@ -55,16 +55,16 @@ const FAQ_SCHEMA: Array<{ q: string; a: string }> = [
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Foxgen AI Store — Lovable, ChatGPT and Gemini offers in one place" },
+      { title: "Foxie AI Hub — Lovable, ChatGPT and Gemini offers in one place" },
       {
         name: "description",
         content: "Premium software marketplace for Lovable, ChatGPT, Gemini and developer tools. Genuine digital products, real prices and stock, with delivery guaranteed within 30 minutes of payment confirmation.",
       },
-      { property: "og:title", content: "Foxgen AI Store — Premium software access, better value, one place" },
+      { property: "og:title", content: "Foxie AI Hub — Premium software access, better value, one place" },
       { property: "og:description", content: "Genuine digital products for Lovable, ChatGPT, Gemini and developer tools, with fast order processing and a 30 minute delivery guarantee." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Foxgen AI Store — Premium software access" },
+      { name: "twitter:title", content: "Foxie AI Hub — Premium software access" },
       { name: "twitter:description", content: "Current offers for Lovable, ChatGPT, Gemini and developer tools." },
     ],
     scripts: [
@@ -315,7 +315,7 @@ function Home() {
         {/* WHY */}
         <section aria-labelledby="why-title" className="container-page py-16 lg:py-24">
           <Reveal>
-            <SectionHead eyebrow="Why Foxgen" title="Know the price before you pay" body="A simple store for people who use AI and developer tools every day: freelancers, creators and builders." />
+            <SectionHead eyebrow="Why Foxie" title="Know the price before you pay" body="A simple store for people who use AI and developer tools every day: freelancers, creators and builders." />
           </Reveal>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
@@ -452,7 +452,7 @@ function Home() {
             <Reveal delay={120}>
               <button type="button" onClick={openAssistant} className={`flex h-full w-full flex-col rounded-2xl border border-border bg-card p-6 text-left transition duration-500 ${ease} hover:-translate-y-1 hover:shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
                 <Sparkle size={28} weight="fill" className="text-primary" />
-                <h3 className="title-3 mt-4">Ask Foxgen AI</h3>
+                <h3 className="title-3 mt-4">Ask Foxie AI</h3>
                 <p className="body-6 mt-1 text-muted-foreground">Quick answers about products and prices.</p>
               </button>
             </Reveal>

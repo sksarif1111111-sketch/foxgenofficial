@@ -269,7 +269,7 @@ function SidebarBody({ active, onSelect, onNavigate }: { active: AdminNavId; onS
         <Link to="/" className="flex items-center gap-2.5">
           <img src={BRAND.mark} alt="" width={36} height={36} className="size-9 rounded-xl bg-ink object-cover shadow-ember" />
           <span className="font-display text-lg font-bold tracking-tight text-foreground">
-            {BRAND.short}<span className="text-primary">.store</span>
+            {BRAND.short} <span className="text-primary">{BRAND.suffix}</span>
           </span>
         </Link>
         <div className="flex items-center gap-3 rounded-xl border border-sidebar-border bg-sidebar p-2.5 shadow-soft">

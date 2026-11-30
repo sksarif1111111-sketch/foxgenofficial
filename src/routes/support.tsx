@@ -10,9 +10,9 @@ import { openAssistant } from "@/lib/assistant-events";
 export const Route = createFileRoute("/support")({
   head: () => ({
     meta: [
-      { title: "Support — Foxgen AI Store" },
-      { name: "description", content: "Contact Foxgen AI Store support on WhatsApp or Telegram, join our community and get help with orders." },
-      { property: "og:title", content: "Support — Foxgen AI Store" },
+      { title: "Support — Foxie AI Hub" },
+      { name: "description", content: "Contact Foxie AI Hub support on WhatsApp or Telegram, join our community and get help with orders." },
+      { property: "og:title", content: "Support — Foxie AI Hub" },
       { property: "og:description", content: "Get help with orders, licences and the FoxGEN Pro extension." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -71,7 +71,7 @@ function SupportPage() {
           ))}
           <button type="button" onClick={openAssistant} className="flex items-start gap-4 rounded-2xl bg-ink p-5 text-left text-ink-foreground shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <span className="flex size-11 items-center justify-center rounded-xl bg-card/10"><Sparkles className="size-5" /></span>
-            <span><span className="block font-semibold">Ask Foxgen AI</span><span className="text-sm opacity-80">Instant answers about products and prices</span></span>
+            <span><span className="block font-semibold">Ask Foxie AI</span><span className="text-sm opacity-80">Instant answers about products and prices</span></span>
           </button>
         </section>
 

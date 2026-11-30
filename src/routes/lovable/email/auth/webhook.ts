@@ -9,7 +9,7 @@ import { EmailChangeEmail } from '@/lib/email-templates/email-change'
 import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
 
 // Configuration
-const SITE_NAME = "FOXGEN"
+const SITE_NAME = "Foxie AI Hub"
 const SENDER_DOMAIN = "notify.foxyaihub.com"
 const ROOT_DOMAIN = "foxyaihub.com"
 const FROM_DOMAIN = "foxyaihub.com"
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
           sendUrl: process.env['LOVABLE_SEND_URL'],
           emails: {
             signup: {
-              subject: 'Your FOXGEN verification code',
+              subject: 'Your Foxie AI Hub verification code',
               render: (data) =>
                 React.createElement(SignupEmail, {
                   siteName: SITE_NAME,

@@ -4,10 +4,10 @@ import { LegalPage } from "@/components/site/legal-page";
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { title: "Terms and conditions — Foxgen AI Store" },
-      { name: "description", content: "How ordering, payment checks, delivery and the free rewards programme work at Foxgen AI Store." },
-      { property: "og:title", content: "Terms and conditions — Foxgen AI Store" },
-      { property: "og:description", content: "Ordering, payment checks, delivery and rewards at Foxgen AI Store." },
+      { title: "Terms and conditions — Foxie AI Hub" },
+      { name: "description", content: "How ordering, payment checks, delivery and the free rewards programme work at Foxie AI Hub." },
+      { property: "og:title", content: "Terms and conditions — Foxie AI Hub" },
+      { property: "og:description", content: "Ordering, payment checks, delivery and rewards at Foxie AI Hub." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

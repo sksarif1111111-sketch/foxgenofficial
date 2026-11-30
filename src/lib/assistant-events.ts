@@ -1,4 +1,4 @@
-/** Any "Ask Foxgen AI" button opens the robot's chat pop-up through this one event. */
+/** Any "Ask Foxie AI" button opens the robot's chat pop-up through this one event. */
 export const ASSISTANT_OPEN_EVENT = "foxgen:open-assistant";
 /** Little cues for the mascot's face: a message was sent, the AI is typing, the answer arrived. */
 export const ASSISTANT_SIGNAL_EVENT = "foxgen:assistant-signal";

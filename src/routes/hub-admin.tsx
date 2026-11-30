@@ -45,12 +45,12 @@ export const Route = createFileRoute("/hub-admin")({
   },
   head: () => ({
     meta: [
-      { title: "Control Center — Foxgen AI Store" },
+      { title: "Control Center — Foxie AI Hub" },
       {
         name: "description",
         content: "Manage members, referrals, credits, generated licenses, tasks, rewards and the Telegram bot.",
       },
-      { property: "og:title", content: "Control Center — Foxgen AI Store" },
+      { property: "og:title", content: "Control Center — Foxie AI Hub" },
       { property: "og:description", content: "Store, Telegram bot, rewards and extension management." },
       { name: "robots", content: "noindex" },
       { property: "og:type", content: "website" },

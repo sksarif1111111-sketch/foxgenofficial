@@ -20,9 +20,9 @@ import { SignInButton } from "@/components/site/customer-auth-dialog";
 export const Route = createFileRoute("/account")({
   head: () => ({
     meta: [
-      { title: "My Account — Foxgen AI Store" },
-      { name: "description", content: "Manage your account details, student voucher, spending and My orders at Foxgen AI Store." },
-      { property: "og:title", content: "My Account — Foxgen AI Store" },
+      { title: "My Account — Foxie AI Hub" },
+      { name: "description", content: "Manage your account details, student voucher, spending and My orders at Foxie AI Hub." },
+      { property: "og:title", content: "My Account — Foxie AI Hub" },
       { property: "og:description", content: "Your account details, purchase totals, student voucher and My orders in one place." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

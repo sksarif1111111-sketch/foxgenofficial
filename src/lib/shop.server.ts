@@ -421,7 +421,7 @@ export async function sendFulfillmentEmail(orderId: string, actor = "system"): P
     if (!targets.length) return {ok:false,reason:'no_email'};
     const apiKey = process.env['RESEND_API_KEY'];
     const from = (settings['shop_email_from']??'').trim();
-    const name = settings['shop_email_from_name'] || 'FOXGEN STORE';
+    const name = settings['shop_email_from_name'] || 'Foxie AI Hub';
     const subject = order.email_subject?.trim() || `Your ${name} order ${order.order_number} — access details`;
     const body = order.email_body?.trim() || `Hi ${order.customer_name || 'there'},\n\nYour payment for ${(itemRead.data??[]).map(i=>`${i.product_name} x${i.quantity}`).join(', ')} is confirmed.\n\n${materialRead.data.map(f=>f.content).join('\n\n')}\n\nOrder ID: ${order.order_number}\nFor help, contact ${settings['support_url'] || 'our support team'}.`;
     const results: Record<string,string> = {};
@@ -542,7 +542,7 @@ export async function draftFulfillmentEmail(orderId: string): Promise<EmailDraft
     .eq("order_id", orderId)
     .order("created_at");
 
-  const storeName = (settings["shop_email_from_name"] ?? "FOXGEN STORE").trim() || "FOXGEN STORE";
+  const storeName = (settings["shop_email_from_name"] ?? "Foxie AI Hub").trim() || "Foxie AI Hub";
   const support = settings["support_url"] ?? settings["whatsapp_support_url"] ?? "our support channel";
   const emails =
     [...new Set((items ?? []).map((i) => i.delivery_email).filter(Boolean))].join(", ") ||

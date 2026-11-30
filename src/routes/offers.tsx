@@ -15,9 +15,9 @@ import { shortDate, timeAgo } from "@/lib/format";
 export const Route = createFileRoute("/offers")({
   head: () => ({
     meta: [
-      { title: "Latest Offers — Foxgen AI Store" },
+      { title: "Latest Offers — Foxie AI Hub" },
       { name: "description", content: "Current Foxgen promotions and live supplier deals on AI tools and premium software, with verified prices and stock." },
-      { property: "og:title", content: "Latest Offers — Foxgen AI Store" },
+      { property: "og:title", content: "Latest Offers — Foxie AI Hub" },
       { property: "og:description", content: "Current promotions and live supplier deals with verified prices." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
