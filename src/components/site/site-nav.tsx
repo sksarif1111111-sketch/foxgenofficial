@@ -31,9 +31,9 @@ export function BrandMark({ compact = false, tone = "default" }: { compact?: boo
     <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${BRAND.name} home`}>
       <img src={BRAND.mark} alt="" width={44} height={44} decoding="async" className="size-8 shrink-0 rounded-lg bg-ink object-cover shadow-soft ring-1 ring-border sm:size-11" />
       {!compact && (
-        <span className="flex min-w-0 flex-col leading-none max-[359px]:hidden">
-          <span className="title-4 truncate font-bold sm:title-3">{BRAND.short}</span>
-          <span className={`caption-4 mt-0.5 ${tone === "inverse" ? "text-muted-foreground" : "text-muted-foreground"}`}>{BRAND.suffix}</span>
+        <span className="flex shrink-0 flex-col leading-none max-[359px]:hidden">
+          <span className="title-4 whitespace-nowrap font-bold sm:title-3">{BRAND.short}</span>
+          <span className={`caption-4 mt-0.5 whitespace-nowrap ${tone === "inverse" ? "text-muted-foreground" : "text-muted-foreground"}`}>{BRAND.suffix}</span>
         </span>
       )}
     </Link>
@@ -132,8 +132,8 @@ export function SiteNav({ right, announcement }: { right?: ReactNode; announceme
             <ThemeToggle />
             {user ? <Link to="/account" aria-label="My account" title="My account" className="hidden size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"><UserCircle size={22}/></Link>
               : <SignInButton variant="ghost" size="icon" aria-label="Sign in" title="Sign in" className="hidden size-10 rounded-full text-muted-foreground sm:inline-flex"><UserCircle size={22}/></SignInButton>}
-            <BuyNowLink tone="navy" className="button-xsm whitespace-nowrap px-3 sm:button-sm sm:px-4">
-              <ShoppingBagOpen size={16} weight="bold" /> Buy now
+            <BuyNowLink tone="navy" className="button-xsm whitespace-nowrap px-3 max-[399px]:size-10 max-[399px]:px-0 sm:button-sm sm:px-4">
+              <ShoppingBagOpen size={16} weight="bold" aria-hidden="true" /> <span className="max-[399px]:sr-only">Buy now</span>
             </BuyNowLink>
             <MenuToggle open={open} onClick={() => setOpen((v) => !v)} />
           </div>
