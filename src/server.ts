@@ -7,15 +7,14 @@ type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
-let serverEntryPromise: Promise<ServerEntry> | undefined;
+let serverEntry: ServerEntry | undefined;
 
 async function getServerEntry(): Promise<ServerEntry> {
-  if (!serverEntryPromise) {
-    serverEntryPromise = import("@tanstack/react-start/server-entry").then(
-      (m) => (m.default ?? m) as ServerEntry,
-    );
-  }
-  return serverEntryPromise;
+  if (serverEntry) return serverEntry;
+  // Imports are awaited by their own request. Never retain a request-owned promise.
+  const module = await import("@tanstack/react-start/server-entry");
+  serverEntry = (module.default ?? module) as ServerEntry;
+  return serverEntry;
 }
 
 // h3 swallows in-handler throws into a normal 500 Response with body

@@ -1,5 +1,10 @@
 # Roadmap
 
+## Checkout and request-lifetime repair (Dec 1 2026)
+- [ ] Remove cross-request pending promises and verify repeated Shop loads.
+- [ ] Require sign-in before Review, including Buy now deep links; preserve checkout after sign-in.
+- [ ] Show PhonePe only for UPI on website and Telegram; retain recipient and manual proof review.
+
 ## Store + bot upgrade (Nov 30 2026)
 - [x] CRM fixes: allowlisted https CRM URL, Telegram delivery only to the order's own verified chat, `error`+`code` on action errors, logged retry-job failures; payment-proofs bucket already private.
 - [x] Custom domain: site_url (foxyaihub.com) replaces remaining hardcoded fallbacks.

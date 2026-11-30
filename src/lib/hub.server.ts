@@ -18,20 +18,18 @@ export function makeReferralCode() {
 }
 
 let settingsCache: { at: number; value: Record<string, string> } | null = null;
-let settingsInFlight: Promise<Record<string, string>> | null = null;
-/** App settings, cached per server instance for 60 s with one shared in-flight read. */
+/** Cache completed values only: Worker promises belong to the request that creates them. */
 export async function getSettings(): Promise<Record<string, string>> {
   if (settingsCache && Date.now() - settingsCache.at < 60_000) return settingsCache.value;
-  settingsInFlight ??= (async () => {
-    const { data, error } = await db.from("app_settings").select("key, value");
-    const out: Record<string, string> = {};
-    for (const row of data ?? []) out[row.key] = row.value ?? "";
-    if (!error) settingsCache = { at: Date.now(), value: out };
-    return out;
-  })().finally(() => { settingsInFlight = null; });
-  return settingsInFlight;
+  const generation = settingsGeneration;
+  const { data, error } = await db.from("app_settings").select("key, value");
+  const out: Record<string, string> = {};
+  for (const row of data ?? []) out[row.key] = row.value ?? "";
+  if (!error && generation === settingsGeneration) settingsCache = { at: Date.now(), value: out };
+  return out;
 }
-export function clearSettingsCache() { settingsCache = null; }
+let settingsGeneration = 0;
+export function clearSettingsCache() { settingsCache = null; settingsGeneration++; }
 
 let memberCache: { at: number; value: number } | null = null;
 /** Total member count, cached for 5 minutes (display only). */
