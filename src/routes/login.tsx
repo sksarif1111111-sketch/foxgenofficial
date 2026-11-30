@@ -10,9 +10,9 @@ import { BRAND } from "@/lib/brand";
 export const Route = createFileRoute("/login")({
   validateSearch: (s: Record<string, unknown>) => ({ redirect: safeCustomerRedirect(s["redirect"]) }),
   head: () => ({ meta: [
-    { title: "Sign in & create account — Foxie AI Hub" },
-    { name: "description", content: "Sign in to Foxie AI Hub with your email and password to place and track your website orders." },
-    { property: "og:title", content: "Your account — Foxie AI Hub" },
+    { title: "Sign in & create account — Foxy AI Hub" },
+    { name: "description", content: "Sign in to Foxy AI Hub with your email and password to place and track your website orders." },
+    { property: "og:title", content: "Your account — Foxy AI Hub" },
     { property: "og:description", content: "Secure shopping with email verification and your preferred sign-in method." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }), component: LoginPage,

@@ -85,9 +85,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Foxie AI Hub — Premium AI & Software Marketplace" },
-      { name: "description", content: "Premium AI tools, software plans and licences from Foxie AI Hub." },
-      { name: "author", content: "Foxie AI Hub" },
+      { title: "Foxy AI Hub — Premium AI & Software Marketplace" },
+      { name: "description", content: "Premium AI tools, software plans and licences from Foxy AI Hub." },
+      { name: "author", content: "Foxy AI Hub" },
     ],
     links: [
       {

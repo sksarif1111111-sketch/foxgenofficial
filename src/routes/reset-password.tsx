@@ -9,9 +9,9 @@ import { CustomerAuthShell } from "@/components/site/customer-auth-shell";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Reset password — Foxie AI Hub" },
-      { name: "description", content: "Securely reset your Foxie AI Hub account password." },
-      { property: "og:title", content: "Reset password — Foxie AI Hub" },
+      { title: "Reset password — Foxy AI Hub" },
+      { name: "description", content: "Securely reset your Foxy AI Hub account password." },
+      { property: "og:title", content: "Reset password — Foxy AI Hub" },
       { property: "og:description", content: "Choose a new password from your recovery email." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

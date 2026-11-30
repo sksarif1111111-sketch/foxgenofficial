@@ -9,9 +9,9 @@ import { SiteFooter } from "@/components/site/site-footer";
 export const Route = createFileRoute("/tutorials")({
   head: () => ({
     meta: [
-      { title: "How to buy — Foxie AI Hub" },
-      { name: "description", content: "Step-by-step guide to buying AI products on Foxie AI Hub: choosing a product, paying, delivery and keeping your account safe." },
-      { property: "og:title", content: "How to buy — Foxie AI Hub" },
+      { title: "How to buy — Foxy AI Hub" },
+      { name: "description", content: "Step-by-step guide to buying AI products on Foxy AI Hub: choosing a product, paying, delivery and keeping your account safe." },
+      { property: "og:title", content: "How to buy — Foxy AI Hub" },
       { property: "og:description", content: "Choose, pay, receive and stay secure — the Foxgen buying guide." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

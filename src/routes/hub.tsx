@@ -10,13 +10,13 @@ import { ExtensionDownloadButton } from "@/components/site/extension-download-bu
 export const Route = createFileRoute("/hub")({
   head: () => ({
     meta: [
-      { title: "Free Rewards — Foxie AI Hub" },
+      { title: "Free Rewards — Foxy AI Hub" },
       {
         name: "description",
         content:
           "Invite friends, collect credits and unlock free FoxGEN Pro extension licenses from your rewards dashboard.",
       },
-      { property: "og:title", content: "Free Rewards — Foxie AI Hub" },
+      { property: "og:title", content: "Free Rewards — Foxy AI Hub" },
       { property: "og:description", content: "Earn credits with referrals and unlock free extension licenses." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

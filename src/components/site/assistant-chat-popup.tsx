@@ -133,7 +133,7 @@ function ChatBody({ threadId, initialMessages }: { threadId: string; initialMess
           );
         })}
         {status === "submitted" && (
-          <div className="flex w-fit items-center gap-1 rounded-2xl rounded-bl-md bg-muted px-3 py-3" aria-label="Foxie AI is typing">
+          <div className="flex w-fit items-center gap-1 rounded-2xl rounded-bl-md bg-muted px-3 py-3" aria-label="Foxy AI is typing">
             <span className="assistant-dot size-1.5 rounded-full bg-muted-foreground" />
             <span className="assistant-dot size-1.5 rounded-full bg-muted-foreground [animation-delay:150ms]" />
             <span className="assistant-dot size-1.5 rounded-full bg-muted-foreground [animation-delay:300ms]" />

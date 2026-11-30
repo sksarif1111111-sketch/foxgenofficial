@@ -52,13 +52,13 @@ export const Route = createFileRoute("/shop")({
   }),
   head: () => ({
     meta: [
-      { title: "Shop — Foxie AI Hub" },
+      { title: "Shop — Foxy AI Hub" },
       {
         name: "description",
         content:
-          "Browse every Foxie AI Hub product: AI assistants, builder tools, Office and creator software. Pay with USDT, Binance or UPI; access arrives by email after review.",
+          "Browse every Foxy AI Hub product: AI assistants, builder tools, Office and creator software. Pay with USDT, Binance or UPI; access arrives by email after review.",
       },
-      { property: "og:title", content: "Shop — Foxie AI Hub" },
+      { property: "og:title", content: "Shop — Foxy AI Hub" },
       { property: "og:description", content: "Premium software and AI tools with owner-reviewed payments and email delivery." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

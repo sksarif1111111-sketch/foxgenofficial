@@ -1,4 +1,4 @@
-# Foxie AI Hub Store + Bot CRM API v1
+# Foxy AI Hub Store + Bot CRM API v1
 
 Base URL after publishing: `https://foxgenofficial.lovable.app/api/public/shop/v1`
 

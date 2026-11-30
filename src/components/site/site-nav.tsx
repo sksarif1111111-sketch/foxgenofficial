@@ -179,7 +179,7 @@ export function SiteNav({ right, announcement }: { right?: ReactNode; announceme
             }}
             className={`heading-5 mt-1 flex items-center justify-between rounded-xl px-3 py-3 text-left transition duration-500 ${ease} hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${open ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}`}
           >
-            Ask Foxie AI
+            Ask Foxy AI
           </button>
           <div className="mt-auto flex flex-col gap-3 pt-8">
             {!user && <SignInButton variant="outline" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}><UserCircle size={18}/>Sign in / Create account</SignInButton>}

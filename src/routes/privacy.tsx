@@ -4,9 +4,9 @@ import { LegalPage } from "@/components/site/legal-page";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy policy — Foxie AI Hub" },
-      { name: "description", content: "What information Foxie AI Hub collects when you order or use the Telegram rewards bot, and how it is used." },
-      { property: "og:title", content: "Privacy policy — Foxie AI Hub" },
+      { title: "Privacy policy — Foxy AI Hub" },
+      { name: "description", content: "What information Foxy AI Hub collects when you order or use the Telegram rewards bot, and how it is used." },
+      { property: "og:title", content: "Privacy policy — Foxy AI Hub" },
       { property: "og:description", content: "What we collect, why, and how to contact us about your data." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

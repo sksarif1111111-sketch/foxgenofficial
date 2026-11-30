@@ -45,7 +45,7 @@ async function sendEmail(to: string, subject: string, text: string): Promise<str
   const settings = await getSettings();
   const apiKey = process.env["RESEND_API_KEY"];
   const from = (settings["shop_email_from"] ?? "").trim();
-  const fromName = (settings["shop_email_from_name"] ?? "Foxie AI Hub").trim();
+  const fromName = (settings["shop_email_from_name"] ?? "Foxy AI Hub").trim();
   if (!apiKey || !from) return "email_not_configured";
   try {
     const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: `${fromName} <${from}>`, to: [to], subject, text }) });
@@ -78,11 +78,11 @@ export async function messageCustomer(input: { order_id?: string; customer_id?: 
   const telegramId = orderTelegram ?? customer?.telegramId ?? null;
   const email = orderEmail ?? customer?.email ?? null;
   const accountUser = websiteUser ?? (customer?.kind === "website" ? customer.id : null);
-  const subject = orderNumber ? `Update on your Foxie AI Hub order ${orderNumber}` : "Message from Foxie AI Hub";
+  const subject = orderNumber ? `Update on your Foxy AI Hub order ${orderNumber}` : "Message from Foxy AI Hub";
   const results: Record<string, string> = {};
   for (const channel of new Set(input.channels)) {
     if (channel === "telegram") results["telegram"] = telegramId ? await sendTelegram(telegramId, `<b>${esc(subject)}</b>\n\n${esc(input.message)}`) : "no_telegram";
-    if (channel === "email") results["email"] = email ? await sendEmail(email, subject, `${input.message}\n\n— Foxie AI Hub`) : "no_email";
+    if (channel === "email") results["email"] = email ? await sendEmail(email, subject, `${input.message}\n\n— Foxy AI Hub`) : "no_email";
     if (channel === "account") {
       if (accountUser) {
         const r = await db.from("customer_notices").insert({ user_id: accountUser, title: subject, body: input.message, order_id: orderId });

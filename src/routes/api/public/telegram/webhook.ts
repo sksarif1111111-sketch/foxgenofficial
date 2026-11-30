@@ -209,7 +209,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
          */
         const render = screen.render;
 
-        const storeName = S("store_name", "Foxie AI Hub");
+        const storeName = S("store_name", "Foxy AI Hub");
         const storeTagline = S("store_tagline", "Premium digital products at affordable prices.");
         const siteUrl = S("site_url", "https://foxyaihub.com");
         const supportUrl = S("support_url", "https://t.me/FoXGENSPORT");
