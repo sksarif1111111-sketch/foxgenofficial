@@ -1,9 +1,12 @@
 # Roadmap
 
 ## Checkout and request-lifetime repair (Dec 1 2026)
-- [ ] Remove cross-request pending promises and verify repeated Shop loads.
-- [ ] Require sign-in before Review, including Buy now deep links; preserve checkout after sign-in.
-- [ ] Show PhonePe only for UPI on website and Telegram; retain recipient and manual proof review.
+- [x] Remove cross-request pending promises: server entry and settings cache completed values only; CRM work uses request-scoped lifetime extension, never a shared pending task.
+- [x] Require verified sign-in before Review, including Buy now deep links; signed-out modal and signed-in quantity → Review → PhonePe selection verified.
+- [x] Show PhonePe only for UPI on website and Telegram checkout/deposit; configured recipients, manual proof review and historic order snapshots unchanged.
+- [x] 209 tests passed; four concurrent Shop requests returned 200, repeated guest/member loads rendered without page errors, 390px Review has no overflow.
+- [x] Rule audit: one visitor's unfinished work must not stall another. Read server entry, router QueryClient, settings consumers (site/offers/currency/rewards/Admin/integrations/Shop/product/broadcasts/delivery jobs), Telegram webhook/renderer/funding/checkout, CRM order/proof/top-up/operator/directory paths and AI request-local gateway. Pending server/settings/CRM globals corrected; other paths await request-local work or use completed values. No database records, permissions or settings changed.
+- [ ] Verify hosted request lifetime and real Telegram PhonePe screens after publishing — requires deployment and Telegram client interaction; local preview is not a hosted Worker test.
 
 ## Store + bot upgrade (Nov 30 2026)
 - [x] CRM fixes: allowlisted https CRM URL, Telegram delivery only to the order's own verified chat, `error`+`code` on action errors, logged retry-job failures; payment-proofs bucket already private.
