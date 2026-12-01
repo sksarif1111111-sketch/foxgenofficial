@@ -36,6 +36,8 @@ export function crmOrderRecord(order: Row, items: Row[], hasFulfillment: boolean
       delivery_results: order["delivery_results"] ?? [],
       shop_delivery_sla_minutes: sla, items: items.map(i => ({ product_id: i["product_id"] ?? null, product_name: i["product_name"], quantity: i["quantity"], unit_price: i["unit_price"], line_total: i["line_total"], currency: i["currency"] })), has_fulfillment: hasFulfillment,
       original_currency: order["currency"], original_stars_amount: order["stars_total"],
+      // Reference only: Stars stay in XTR and are never added to USD/USDT totals.
+      usdt_equivalent: order["currency"] === "XTR" ? items.reduce((sum, i) => sum + Number((i["snapshot"] as Row | null)?.["price_usdt"] ?? 0) * Number(i["quantity"] ?? 1), 0) : null,
       subtotal: order["subtotal"] ?? order["total"] ?? null, discount: Number(order["discount"] ?? 0), coupon_code: order["coupon_code"] ?? null,
     },
   };

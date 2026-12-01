@@ -26,7 +26,7 @@ test("CRM actions require UUIDs and restrict operations", () => {
   expect(shopActionSchema.safeParse({ action: "approve", order_id: "bad" }).success).toBe(false);
   expect(shopActionSchema.safeParse({ action: "delete", order_id: "f39a4c60-1ca2-4a82-8a27-f84e2b4f71a4" }).success).toBe(false);
 });
-test("Stars CRM export uses stored USDT snapshot and plain UUID", () => {
+test("Stars CRM export keeps XTR separate, with the stored USDT snapshot as reference, and a plain UUID", () => {
   const r = crmOrderRecord({ id: "f39a4c60-1ca2-4a82-8a27-f84e2b4f71a4", currency: "XTR", stars_total: 200, status: "delivered" }, [{ quantity: 2, snapshot: { price_usdt: 5 }, product_name: "Tool" }], true, 30);
-  expect(r.external_id).toBe("f39a4c60-1ca2-4a82-8a27-f84e2b4f71a4"); expect(r.amount).toBe(10); expect(r.currency).toBe("USDT"); expect(r.data.original_stars_amount).toBe(200); expect(r.data.has_fulfillment).toBe(true);
+  expect(r.external_id).toBe("f39a4c60-1ca2-4a82-8a27-f84e2b4f71a4"); expect(r.amount).toBe(200); expect(r.currency).toBe("XTR"); expect(r.data.usdt_equivalent).toBe(10); expect(r.data.original_stars_amount).toBe(200); expect(r.data.has_fulfillment).toBe(true);
 });

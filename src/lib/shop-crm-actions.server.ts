@@ -1,5 +1,7 @@
 import { db, getSettings, tg } from "@/lib/hub.server";
 import { orderEvent } from "@/lib/shop.server";
+import { actionErrorResult, canApproveAndDeliver } from "@/lib/crm-action-policy";
+export { actionErrorResult, canApproveAndDeliver };
 
 export type ActionResult = { status: number; body: Record<string, unknown> };
 const ok = (extra: Record<string, unknown> = {}): ActionResult => ({ status: 200, body: { ok: true, ...extra } });
@@ -105,11 +107,7 @@ export function deliveryContent(f: DeliveryFields) {
   return rows.flatMap(([k, v]) => v?.trim() ? [`${k}: ${v.trim()}`] : []).join("\n");
 }
 
-/** Approve-and-deliver starts from review, or from an order whose payment is already confirmed. */
-export function canApproveAndDeliver(order: { status: string; confirmed_at: string | null; stock_consumed: boolean }) {
-  if (["under_review", "payment_submitted", "payment_confirmed", "awaiting_fulfillment"].includes(order.status)) return true;
-  return order.status === "awaiting_email" && (order.confirmed_at !== null || order.stock_consumed);
-}
+
 
 export async function approveAndDeliver(input: { order_id: string; fields: DeliveryFields }): Promise<ActionResult> {
   const content = deliveryContent(input.fields);
@@ -198,14 +196,6 @@ export async function resendDelivery(input: { order_id: string; channels: Array<
   await resync(order.id, order.customer_external_id);
   if (!Object.values(results).includes("sent")) return { status: 409, body: { ok: false, error: "NOT_DELIVERED", code: "NOT_DELIVERED", message: "No selected channel reached the customer.", channels: results } };
   return ok({ channels: results });
-}
-
-/** Map a thrown Store error to the CRM status contract. */
-export function actionErrorResult(error: unknown): ActionResult {
-  const message = error instanceof Error ? error.message : String(error);
-  if (/ORDER_NOT_FOUND|order not found/i.test(message)) return fail(404, "ORDER_NOT_FOUND");
-  if (/ORDER_STATE_CONFLICT|cannot be cancelled|not waiting|no longer waiting/i.test(message)) return fail(409, "ORDER_STATE_CONFLICT", "The order is not in a state that allows this action.");
-  return fail(500, "ACTION_FAILED", "The action could not be completed. Retry with the same request.");
 }
 
 type ShopAction = import("zod").infer<typeof import("@/lib/shop-actions.contract").shopActionSchema>;

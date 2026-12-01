@@ -50,11 +50,12 @@
 - Licence credits change only via locking `license_adjust_credits`; extension credit calls reroute to `/api/public/license/credits-*`, so balances never go negative.
 - Customer sign-in uses one root-mounted dialog and shared form; `/login` retains public OAuth/email callbacks, signup waits for Auth verification, and names stay in non-authorizing Auth metadata so all entry points share one flow.
 
-- The CRM key is sent only to https URLs from CRM_BASE_URL or an allowlisted crm_base_url host (`safeCrmBase`); an editable setting must never redirect credentials.
+- CRM key goes only to https CRM_BASE_URL env or the default CRM, never a DB setting.
+- Order status changes pass `shop_orders_guard`/`shop_transition_order`; only paid/proof orders enter the CRM outbox.
 - CRM delivery to Telegram uses only the order's own telegram_user_id; never resolve a chat through customer_external_id, so credentials cannot reach another person.
 - Bot catalogue order and photo captions come from `src/lib/telegram-catalogue.ts` (purchasable first, caption ≤1024 with long text behind Details) so the bot matches the website and never drops product images.
 - Back-in-stock alerts: a products trigger marks `product_stock_alerts` pending and the marketplace cron sends them once; keeps restock messaging off the admin save path.
 - Missing INR prices are derived from price_usdt × `inr_per_usd` inside `shop_create_order_atomic`; display code must use the same rate so the shown price equals the charged price.
 - Coupons: `shop_coupons`/`shop_coupon_redemptions` are server-only; the discount is computed only inside `shop_create_order_atomic` via `shop_coupon_evaluate` (previews use the same function), and redemptions are deleted by trigger when an order is cancelled/rejected/expired; so a client can never set its own price.
 - Broadcast queue: service-only tables + a 15-minute worker; policy helpers own caps/quiet hours and delivery rows own dedupe/retry. Currency context is display-only; charging stays server-side.
-- Bot product cards: one text message, picture as link preview, details in expandable quote (≤4096); sold/rating only from delivered orders + `product_reviews`; `REPLY_MENU` labels map to existing slash actions.
+- Bot product cards: one message, picture link preview, expandable details (≤4096); sold/rating from delivered orders + `product_reviews`.

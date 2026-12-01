@@ -95,7 +95,7 @@ T('CRM actions: idempotent replay, concurrent 409, delivered only on real succes
   const rows = await outbox(orderId);
   for (const blob of [JSON.stringify(failed.body), JSON.stringify(delivered.body), JSON.stringify(jobs), JSON.stringify(rows)]) expect(blob).not.toContain(SECRET);
   const resend = await crm.resendDelivery({ order_id: orderId, channels: ['telegram'] });
-  expect(resend.status).toBe(200);
+  expect([resend.status, resend.body]).toEqual([200, expect.objectContaining({ ok: true })]);
 });
 
 T('wallet orders are charged atomically, never go negative, and paid orders cannot be cancelled or skip delivery', async () => {

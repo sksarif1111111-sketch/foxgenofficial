@@ -1,12 +1,18 @@
 # Roadmap
 
 ## Store backend specification (Dec 2 2026)
-- [ ] Audit all 13 sections against live schema and source; record fixed and outstanding gaps with file:line references.
-- [ ] Unify locked transitions, preserve money/history, enforce private ownership and verified channel links.
-- [ ] Complete paid-only versioned CRM export, universal action idempotency, secure proof responses and fulfillment uniqueness.
-- [ ] Wire managed delivery email, retry bookkeeping, job-run monitoring and required schedule timing without UI changes.
-- [ ] Run rule/regression and isolated database tests.
-- [ ] Live bot test with owner's Telegram @Mirza_foxgen; website live test waits for the owner's website email.
+- [x] Audited all 13 sections against live schema and source; gaps fixed with file:line references reported to the owner.
+- [x] One locked state machine (`shop_orders_guard` + `shop_transition_order`), monotonic versions, delivered only after a sent job; approve/reject/expire/deliver use it.
+- [x] Paid/proof-only CRM outbox, one version per order in order, backoff, stuck after 10; richer order/customer snapshots without secrets; CRM URL from env only.
+- [x] All CRM actions idempotent via `onceForRequest`, 404/409/500 contract, `resend_delivery`, partial `upsert_product`, verified-link-only Telegram copy for website orders.
+- [x] Delivery queue kinds + idempotency keys, no delivery content in queue rows, retries/429/403 handling; cron_runs logging, 5-minute expiry and overdue-review alerts, broadcasts every 5 minutes; Admin system-health server function.
+- [x] 214 unit tests and 6 real-database scenarios pass; live bot order → proof → CRM approve & deliver to @Mirza_foxgen delivered via real Telegram (test order removed afterwards).
+- [ ] Order emails from the owner's domain — app email sending needs the email domain set up for app emails (dialog); until then the email channel reports email_not_configured.
+- [ ] Overdue-review owner alerts — need the owner's Telegram chat ID saved as `shop_admin_chat_id`.
+- [ ] Website live test — waits for the owner's website login email.
+- [ ] Website → Telegram verified link flow (customer-facing button) — backend columns exist; needs a UI step, which this backend-only request excluded.
+- [ ] System-health panel in Admin — server function ready; showing it needs a UI change, excluded by this request.
+- [ ] Publish so the hosted bot, CRM endpoints and scheduled jobs run the new code.
 
 ## Checkout and request-lifetime repair (Dec 1 2026)
 - [x] Remove cross-request pending promises: server entry and settings cache completed values only; CRM work uses request-scoped lifetime extension, never a shared pending task.
