@@ -1,36 +1,19 @@
 export async function shopApproveOrder(data: { id: string; notes?: string; send?: boolean }, actor: "admin" | "crm" = "admin") {
     const { db, logActivity } = await import("@/lib/hub.server");
-    const { orderEvent, notifyBuyerTelegram, sendFulfillmentEmail, orderRequiresEmail, sendTelegramDelivery } = await import("@/lib/shop.server");
+    const { notifyBuyerTelegram, sendFulfillmentEmail, orderRequiresEmail, sendTelegramDelivery } = await import("@/lib/shop.server");
     const { data: order } = await db.from("shop_orders").select("*").eq("id", data.id).maybeSingle();
-    if (!order) throw new Error("Order not found.");
+    if (!order) throw new Error("ORDER_NOT_FOUND");
     const requiresEmail = await orderRequiresEmail(order);
-    const awaitingEmail = requiresEmail && !order.delivery_emails && (order.channel === "telegram" || order.telegram_user_id != null);
 
     if (!order.stock_consumed) {
-      const now = new Date().toISOString();
-      const { data: updated } = await db
-        .from("shop_orders")
-        .update({
-          status: awaitingEmail ? "awaiting_email" : "awaiting_fulfillment",
-          stock_consumed: true,
-          confirmed_at: now,
-          reviewed_at: now,
-          review_notes: data.notes ?? null,
-          updated_at: now,
-        })
-        .eq("id", data.id)
-        .eq("stock_consumed", false)
-        .in("status", ["payment_submitted", "awaiting_email", "under_review"])
-        .select("id");
-      if (!updated || updated.length === 0) {
-        if (!data.send) throw new Error("This order is not waiting for payment approval.");
+      // Approval is only legal from review; the locked database transition also confirms payment and consumes stock.
+      if (!["under_review", "payment_submitted"].includes(order.status)) {
+        if (!data.send) throw new Error("ORDER_STATE_CONFLICT: This order is not waiting for payment approval.");
       } else {
-        await orderEvent(data.id, "payment_confirmed", actor, data.notes ?? "");
+        const moved = await db.rpc("shop_transition_order", { _id: data.id, _to: "awaiting_fulfillment", _actor: actor, _reason: data.notes ?? "", _patch: { event: "payment_confirmed", ...(data.notes ? { review_notes: data.notes } : {}) } });
+        if (moved.error) throw new Error(moved.error.message);
         await logActivity("shop", "Payment approved", "success", order.order_number);
-        await notifyBuyerTelegram(
-          data.id,
-          awaitingEmail ? "Payment successful. This product requires an email. Please send your delivery email address here." : "Payment successful. Please wait while we prepare your access. We will notify you when your access is ready.",
-        );
+        await notifyBuyerTelegram(data.id, "Payment successful. Please wait while we prepare your access. We will notify you when your access is ready.", "payment_approved");
       }
     }
 
@@ -52,15 +35,17 @@ export async function shopApproveOrder(data: { id: string; notes?: string; send?
 
 export async function shopRejectOrder(data: { id: string; reason: string }, actor: "admin" | "crm" = "admin") {
     const { db, logActivity } = await import("@/lib/hub.server");
-    const { orderEvent, notifyBuyerTelegram, refundWalletOrder } = await import("@/lib/shop.server");
+    const { notifyBuyerTelegram } = await import("@/lib/shop.server");
     const { data: order } = await db.from("shop_orders").select("*").eq("id", data.id).maybeSingle();
-    if (!order) throw new Error("Order not found.");
-    const result=await db.rpc("shop_cancel_atomic",{_id:data.id,_status:"rejected",_reason:data.reason,_actor:actor});
+    if (!order) throw new Error("ORDER_NOT_FOUND");
+    // Locked transition: releases stock, refunds wallet payments, releases the coupon and writes the audit event.
+    const result=await db.rpc("shop_transition_order",{_id:data.id,_to:"rejected",_actor:actor,_reason:data.reason});
     if(result.error)throw new Error(result.error.message);
     await logActivity("shop", "Payment rejected", "warning", `${order.order_number} — ${data.reason}`);
     await notifyBuyerTelegram(
       data.id,
       `Your order ${order.order_number} could not be confirmed.\nReason: ${data.reason}\nIf you believe this is a mistake, contact support with your transaction reference.`,
+      "payment_rejected",
     );
     return { ok: true };
 }
@@ -69,7 +54,7 @@ export async function shopRequestInfo(data: { id: string; message: string }, act
     const { db } = await import("@/lib/hub.server");
     const { orderEvent, notifyBuyerTelegram } = await import("@/lib/shop.server");
     const { data: order } = await db.from("shop_orders").select("order_number").eq("id", data.id).maybeSingle();
-    if (!order) throw new Error("Order not found.");
+    if (!order) throw new Error("ORDER_NOT_FOUND");
     await db
       .from("shop_orders")
       .update({ info_request: data.message, updated_at: new Date().toISOString() })
@@ -78,6 +63,7 @@ export async function shopRequestInfo(data: { id: string; message: string }, act
     await notifyBuyerTelegram(
       data.id,
       `We need a little more information for order ${order.order_number}:\n${data.message}`,
+      "info_requested",
     );
     return { ok: true };
 }
@@ -86,7 +72,7 @@ export async function shopAddFulfillment(data: { id: string; kind: "link" | "cod
     const { db } = await import("@/lib/hub.server");
     const { orderEvent } = await import("@/lib/shop.server");
     const { data: order } = await db.from("shop_orders").select("id").eq("id", data.id).maybeSingle();
-    if (!order) throw new Error("Order not found.");
+    if (!order) throw new Error("ORDER_NOT_FOUND");
     const { error } = await db.from("shop_fulfillments").insert({ order_id: data.id, kind: data.kind, content: data.content });
     if (error) throw new Error("Could not save delivery material.");
     await orderEvent(data.id, "fulfillment_added", actor, data.kind);

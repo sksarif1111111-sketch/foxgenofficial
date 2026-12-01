@@ -22,6 +22,12 @@ export type BuyingSummary = {
   operations: ReturnType<typeof import('./admin-dashboard.metrics').operationalMetrics>;
 };
 
+/** System health (backend data only): outbox, delivery jobs, webhook errors, cron runs, email and storage readiness. */
+export const shopSystemHealth = createServerFn({ method: "POST" }).middleware([requireAdminPassword]).handler(async () => {
+  const { systemHealth } = await import("@/lib/system-health.server");
+  return systemHealth();
+});
+
 export const shopSummary = createServerFn({ method: "POST" }).middleware([requireAdminPassword]).handler(async (): Promise<BuyingSummary> => {
   const { db, getSettings } = await import("@/lib/hub.server");
   const { deliverySlaMinutes: parseSla, deliveryClock } = await import("@/lib/shop-fulfillment");

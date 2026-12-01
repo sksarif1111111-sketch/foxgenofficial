@@ -9,7 +9,8 @@ export const Route = createFileRoute("/api/public/cron/broadcasts")({
         if (denied) return denied;
         try {
           const { runBroadcastJobs } = await import("@/lib/broadcasts.server");
-          return Response.json(await runBroadcastJobs());
+          const { recordCronRun } = await import("@/lib/cron-runs.server");
+          return Response.json(await recordCronRun("broadcast-sender", runBroadcastJobs));
         } catch {
           return Response.json({ ok: false, error: "BROADCAST_JOBS_UNAVAILABLE" }, { status: 503 });
         }

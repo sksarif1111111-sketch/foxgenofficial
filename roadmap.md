@@ -5,7 +5,8 @@
 - [ ] Unify locked transitions, preserve money/history, enforce private ownership and verified channel links.
 - [ ] Complete paid-only versioned CRM export, universal action idempotency, secure proof responses and fulfillment uniqueness.
 - [ ] Wire managed delivery email, retry bookkeeping, job-run monitoring and required schedule timing without UI changes.
-- [ ] Run rule/regression and isolated database tests; real website/bot delivery waits for owner's account details.
+- [ ] Run rule/regression and isolated database tests.
+- [ ] Live bot test with owner's Telegram @Mirza_foxgen; website live test waits for the owner's website email.
 
 ## Checkout and request-lifetime repair (Dec 1 2026)
 - [x] Remove cross-request pending promises: server entry and settings cache completed values only; CRM work uses request-scoped lifetime extension, never a shared pending task.

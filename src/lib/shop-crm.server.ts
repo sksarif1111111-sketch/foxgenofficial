@@ -29,7 +29,7 @@ export function safeCrmBase(value: string | undefined, fromEnv: boolean): string
     return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
   } catch { return null; }
 }
-/** CRM sync endpoint: CRM_BASE_URL env, then an allowlisted crm_base_url setting, then the default CRM. */
+/** CRM sync endpoint: CRM_BASE_URL env (https only) or the default CRM; never a free-text database setting. */
 export async function crmSyncUrl() {
   const configured = process.env["CRM_BASE_URL"];
   const base = configured ? safeCrmBase(configured, true) : DEFAULT_CRM;

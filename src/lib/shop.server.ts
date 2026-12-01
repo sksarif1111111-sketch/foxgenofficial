@@ -315,6 +315,8 @@ export async function submitPayment(orderId: string, reference: string, evidence
   if (trimmed.length < 6 || trimmed.length > 200) {
     throw new Error("Enter the transaction reference exactly as your payment app shows it.");
   }
+  // Review needs both the reference and a privately stored screenshot; arbitrary URLs are never accepted.
+  if (!evidenceUrl || !/^(storage:|telegram-file:)/.test(evidenceUrl)) throw new Error("Upload the payment screenshot together with the transaction reference.");
   const { data: order } = await db.from("shop_orders").select("*").eq("id", orderId).maybeSingle();
   if (!order) throw new Error("Order not found.");
   if (!["awaiting_payment", "payment_submitted"].includes(order.status)) {
@@ -357,6 +359,7 @@ export async function setOrderEmails(orderId: string, rawEmails: string) {
     .from("shop_orders")
     .update({
       delivery_emails: emails.join(", "),
+      activation_email: emails[0] ?? null,
       email_confirmed_at: new Date().toISOString(),
       status: nextStatus,
       updated_at: new Date().toISOString(),
@@ -373,29 +376,34 @@ export async function cancelOrder(orderId: string, actor: string, reason: string
 
 /* ------------------------------- notifications ------------------------------ */
 
-export async function notifyBuyerTelegram(orderId: string, text: string) {
+export type NotificationKind = "proof_received" | "payment_approved" | "payment_rejected" | "info_requested" | "crm_message" | "delivery_delayed";
+
+/** One delivery-queue key per order, channel and kind; repeatable kinds also key on the message text. */
+export async function deliveryIdempotencyKey(orderId: string, channel: string, kind: string, text?: string) {
+  if (!text || !["info_requested", "crm_message"].includes(kind)) return `${orderId}:${channel}:${kind}`;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return `${orderId}:${channel}:${kind}:${Array.from(digest.slice(0, 8), b => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
+export async function notifyBuyerTelegram(orderId: string, text: string, kind: NotificationKind = "crm_message") {
   const { data: order } = await db.from("shop_orders").select("telegram_user_id").eq("id", orderId).maybeSingle();
   const chatId = order?.telegram_user_id;
   if (!chatId) return { ok: false, reason: "no_telegram" };
-  const { data: job } = await db
-    .from("shop_delivery_jobs")
-    .insert({ order_id: orderId, channel: "telegram", target: String(chatId), payload: { text } })
-    .select("id")
-    .single();
-  try {
-    const sent = await tg("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true });
-    if (!sent.ok) throw new Error("Telegram notification failed");
-    if (job) await db.from("shop_delivery_jobs").update({ status: "sent", attempts: 1, sent_at: new Date().toISOString() }).eq("id", job.id);
+  const idempotency_key = await deliveryIdempotencyKey(orderId, "telegram", kind, text);
+  const inserted = await db.from("shop_delivery_jobs").insert({ order_id: orderId, channel: "telegram", kind, idempotency_key, target: String(chatId), status: "queued", payload: { text } }).select("id,status,attempts").maybeSingle();
+  const job = inserted.data ?? (await db.from("shop_delivery_jobs").select("id,status,attempts").eq("idempotency_key", idempotency_key).maybeSingle()).data;
+  if (!job) return { ok: false, reason: "delivery_job_failed" };
+  if (job.status === "sent") return { ok: true, reason: "already_sent" };
+  // Transactional messages go out right away; the cron sender retries temporary failures.
+  const sent = await tg("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }).catch(() => ({ ok: false as const, error_code: 0 }));
+  const attempts = job.attempts + 1;
+  if (sent.ok) {
+    await db.from("shop_delivery_jobs").update({ status: "sent", attempts, sent_at: new Date().toISOString(), last_error: null }).eq("id", job.id);
     return { ok: true };
-  } catch (error) {
-    if (job) {
-      await db
-        .from("shop_delivery_jobs")
-        .update({ status: "failed", attempts: 1, last_error: String(error).slice(0, 400) })
-        .eq("id", job.id);
-    }
-    return { ok: false, reason: "telegram_failed" };
   }
+  const code = (sent as { error_code?: number }).error_code;
+  await db.from("shop_delivery_jobs").update({ status: code === 403 ? "blocked" : code === 429 ? "rate_limited" : "failed", attempts, last_error: code === 403 ? "bot_blocked" : code === 429 ? "rate_limited" : "telegram_failed", next_attempt_at: new Date(Date.now() + 60_000 * 2 ** Math.min(attempts, 6)).toISOString() }).eq("id", job.id);
+  return { ok: false, reason: "telegram_failed" };
 }
 
 /* --------------------------------- email ---------------------------------- */
@@ -426,23 +434,24 @@ export async function sendFulfillmentEmail(orderId: string, actor = "system"): P
     const body = order.email_body?.trim() || `Hi ${order.customer_name || 'there'},\n\nYour payment for ${(itemRead.data??[]).map(i=>`${i.product_name} x${i.quantity}`).join(', ')} is confirmed.\n\n${materialRead.data.map(f=>f.content).join('\n\n')}\n\nOrder ID: ${order.order_number}\nFor help, contact ${settings['support_url'] || 'our support team'}.`;
     const results: Record<string,string> = {};
     for (const target of targets) {
-      const existing = await db.from('shop_delivery_jobs').select('id,status').eq('order_id',orderId).eq('channel','email').eq('target',target).order('created_at',{ascending:false}).limit(1).maybeSingle();
+      const existing = await db.from('shop_delivery_jobs').select('id,status,attempts').eq('order_id',orderId).eq('channel','email').eq('target',target).order('created_at',{ascending:false}).limit(1).maybeSingle();
       if (existing.error) {results[target]='delivery_read_failed';continue;}
       if (existing.data?.status==='sent') {results[target]='sent';continue;}
-      const job = existing.data ?? (await db.from('shop_delivery_jobs').insert({order_id:orderId,channel:'email',target,payload:{subject,body,fulfillment:true}}).select('id,status').single()).data;
+      // Delivery content lives only in shop_fulfillments; the queue row never stores it.
+      const job = existing.data ?? (await db.from('shop_delivery_jobs').insert({order_id:orderId,channel:'email',kind:'delivered',idempotency_key:`${orderId}:email:delivered:${target.toLowerCase()}`,target,status:'queued',payload:{subject,fulfillment:true}}).select('id,status,attempts').single()).data;
       if (!job) {results[target]='delivery_job_failed';continue;}
       if (!apiKey || !from) {
-        await db.from('shop_delivery_jobs').update({status:'blocked',last_error:'Email sender or API key is missing.'}).eq('id',job.id);
+        await db.from('shop_delivery_jobs').update({status:'blocked',last_error:'email_not_configured'}).eq('id',job.id);
         results[target]='email_provider_not_configured';continue;
       }
       try {
         // Provider deduplication covers a network timeout after the provider accepted the message.
         const response = await fetch('https://api.resend.com/emails', {method:'POST',headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json','Idempotency-Key':`fulfillment-${job.id}`},body:JSON.stringify({from:`${name} <${from}>`,to:[target],subject,text:body})});
         if (!response.ok) {await response.text();throw new Error(`Email provider returned ${response.status}`);}
-        const recorded = await db.from('shop_delivery_jobs').update({status:'sent',attempts:1,sent_at:new Date().toISOString(),last_error:null,payload:{subject,body,fulfillment:true}}).eq('id',job.id);
+        const recorded = await db.from('shop_delivery_jobs').update({status:'sent',attempts:job.attempts+1,sent_at:new Date().toISOString(),last_error:null}).eq('id',job.id);
         results[target]=recorded.error?'delivery_record_failed':'sent';
       } catch {
-        await db.from('shop_delivery_jobs').update({status:'failed',attempts:1,last_error:'Email delivery failed. Retry this order; provider deduplication prevents a duplicate.'}).eq('id',job.id);
+        await db.from('shop_delivery_jobs').update({status:'failed',attempts:job.attempts+1,last_error:'email_failed',next_attempt_at:new Date(Date.now()+60_000*2**Math.min(job.attempts+1,6)).toISOString()}).eq('id',job.id);
         results[target]='email_send_failed';
       }
     }
@@ -451,9 +460,11 @@ export async function sendFulfillmentEmail(orderId: string, actor = "system"): P
       return {ok:false,reason:Object.values(results)[0] || 'email_send_failed',targets:results};
     }
     const now = new Date().toISOString();
-    const updated = await db.from('shop_orders').update({status:'delivered',delivered_at:order.delivered_at??now,updated_at:now}).eq('id',orderId);
-    if(updated.error)return {ok:false,reason:'delivery_record_failed',targets:results};
-    await orderEvent(orderId,'delivered',actor,'Email fulfillment');
+    void now;
+    if (order.status !== 'delivered') {
+      const updated = await db.rpc('shop_transition_order',{_id:orderId,_to:'delivered',_actor:actor,_reason:'Email fulfillment'});
+      if(updated.error)return {ok:false,reason:'delivery_record_failed',targets:results};
+    }
     return {ok:true,targets:results};
   } finally {await releaseLock(lock);}
 }
@@ -499,25 +510,31 @@ export async function sendTelegramDelivery(orderId: string, actor = "admin", cha
   const { acquireLock, releaseLock } = await import("@/lib/hub.server");
   if (!await acquireLock(lock, 60000)) return { ok: false, reason: "delivery_in_progress" };
   try {
-    const previousRead = await db.from("shop_delivery_jobs").select("id,payload,status").eq("order_id", orderId).eq("channel", "telegram");
+    const previousRead = await db.from("shop_delivery_jobs").select("id,payload,status,attempts,kind").eq("order_id", orderId).eq("channel", "telegram");
     if(previousRead.error)return {ok:false,reason:'delivery_read_failed'};
     const fulfillmentJobs=(previousRead.data??[]).filter(j=>(j.payload as Record<string,unknown>|null)?.['fulfillment']===true);
     if(fulfillmentJobs.some(j=>j.status==='sent'))return {ok:true,reason:'already_sent'};
-    if(fulfillmentJobs.some(j=>['pending','blocked'].includes(j.status)))return {ok:false,reason:'delivery_uncertain'};
-    const { data: job, error } = await db.from("shop_delivery_jobs").insert({ order_id: orderId, channel: "telegram", target: String(targetChat), payload: { text, fulfillment: true }, attempts: 1 }).select("id").single();
-    if (error || !job) return { ok: false, reason: "delivery_job_failed" };
+    if(fulfillmentJobs.some(j=>['pending','queued','blocked'].includes(j.status)))return {ok:false,reason:'delivery_uncertain'};
+    // One queue row per order/channel/kind: a failed attempt is retried on the same row. Content is never stored here.
+    const previous = fulfillmentJobs.find(j => j.status === 'failed');
+    const claim = previous
+      ? await db.from("shop_delivery_jobs").update({ status: "queued", target: String(targetChat), attempts: ((previous as { attempts?: number }).attempts ?? 1) + 1, last_error: null }).eq("id", previous.id).eq("status", "failed").select("id").maybeSingle()
+      : await db.from("shop_delivery_jobs").insert({ order_id: orderId, channel: "telegram", kind: "delivered", idempotency_key: `${orderId}:telegram:delivered`, target: String(targetChat), status: "queued", payload: { fulfillment: true }, attempts: 1 }).select("id").maybeSingle();
+    const job = claim.data;
+    if (claim.error || !job) return { ok: false, reason: "delivery_in_progress" };
     let sent = false;let uncertain=false;
     try { const result = await tg("sendMessage", { chat_id: targetChat, text, parse_mode: "HTML", disable_web_page_preview: true }); sent = result.ok; } catch { uncertain=true; /* An accepted message can lose its response; never replay blindly. */ }
     if (!sent) {
-      await db.from("shop_delivery_jobs").update({ status: uncertain?"blocked":"failed", last_error: uncertain?"Delivery outcome is uncertain. Confirm with the buyer before another send.":"Telegram could not deliver the message." }).eq("id", job.id);
+      await db.from("shop_delivery_jobs").update({ status: uncertain?"blocked":"failed", last_error: uncertain?"delivery_uncertain":"telegram_failed" }).eq("id", job.id);
       return { ok: false, reason: uncertain?"delivery_uncertain":"telegram_send_failed" };
     }
     const now = new Date().toISOString();
     const result = await db.from("shop_delivery_jobs").update({ status: "sent", sent_at: now }).eq("id", job.id);
     if (result.error) return { ok: false, reason: "delivery_record_failed" };
-    const updated = await db.from("shop_orders").update({ status: "delivered", delivered_at: order.delivered_at ?? now, updated_at: now }).eq("id", orderId);
-    if (updated.error) return { ok: false, reason: "delivery_record_failed" };
-    await orderEvent(orderId, "delivered", actor, "Telegram fulfillment");
+    if (order.status !== "delivered") {
+      const updated = await db.rpc("shop_transition_order", { _id: orderId, _to: "delivered", _actor: actor, _reason: "Telegram fulfillment" });
+      if (updated.error) return { ok: false, reason: "delivery_record_failed" };
+    }
     // Ask for a 1–5 rating; best effort, never affects delivery.
     if (order.profile_id) void tg("sendMessage", { chat_id: targetChat, text: "⭐ <b>Rate your purchase · 1–5</b>\nHow was your order?", parse_mode: "HTML", reply_markup: { inline_keyboard: [[1, 2, 3, 4, 5].map(n => ({ text: `${n}⭐`, callback_data: `rate:${orderId}:${n}` }))] } }).catch(() => undefined);
     return { ok: true };

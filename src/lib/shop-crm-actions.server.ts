@@ -105,7 +105,11 @@ export function deliveryContent(f: DeliveryFields) {
   return rows.flatMap(([k, v]) => v?.trim() ? [`${k}: ${v.trim()}`] : []).join("\n");
 }
 
-const APPROVABLE = ["payment_submitted", "under_review", "awaiting_email", "payment_confirmed", "awaiting_fulfillment"];
+/** Approve-and-deliver starts from review, or from an order whose payment is already confirmed. */
+export function canApproveAndDeliver(order: { status: string; confirmed_at: string | null; stock_consumed: boolean }) {
+  if (["under_review", "payment_submitted", "payment_confirmed", "awaiting_fulfillment"].includes(order.status)) return true;
+  return order.status === "awaiting_email" && (order.confirmed_at !== null || order.stock_consumed);
+}
 
 export async function approveAndDeliver(input: { order_id: string; fields: DeliveryFields }): Promise<ActionResult> {
   const content = deliveryContent(input.fields);
@@ -113,15 +117,18 @@ export async function approveAndDeliver(input: { order_id: string; fields: Deliv
   const read = await db.from("shop_orders").select("*").eq("id", input.order_id).maybeSingle();
   const order = read.data;
   if (!order) return fail(404, "ORDER_NOT_FOUND");
-  if (!APPROVABLE.includes(order.status)) return fail(409, "ORDER_STATE_CONFLICT", `Order is ${order.status}.`);
+  if (!canApproveAndDeliver(order)) return fail(409, "ORDER_STATE_CONFLICT", `Order is ${order.status}.`);
   const { shopApproveOrder } = await import("@/lib/shop-actions.server");
   const { sendTelegramDelivery, sendFulfillmentEmail } = await import("@/lib/shop.server");
   if (!order.stock_consumed) {
     try { await shopApproveOrder({ id: order.id, notes: "Approved from CRM" }, "crm"); }
     catch { return fail(409, "ORDER_STATE_CONFLICT", "Order is not waiting for payment approval."); }
   }
-  // Credentials arrive with this action, so a pending email request no longer blocks delivery.
-  await db.from("shop_orders").update({ status: "awaiting_fulfillment", updated_at: new Date().toISOString() }).eq("id", order.id).in("status", ["awaiting_email", "payment_confirmed"]);
+  // A confirmed order still waiting for its activation email receives credentials with this action.
+  if (order.status === "awaiting_email" || order.status === "payment_confirmed") {
+    const moved = await db.rpc("shop_transition_order", { _id: order.id, _to: "awaiting_fulfillment", _actor: "crm", _reason: "Delivery details supplied by CRM" });
+    if (moved.error) return fail(409, "ORDER_STATE_CONFLICT", "Order is not ready for delivery.");
+  }
   // Retries replace this order's CRM delivery text instead of adding a second fulfillment row.
   const existing = await db.from("shop_fulfillments").select("id").eq("order_id", order.id).eq("kind", "instructions").order("created_at", { ascending: false }).limit(1).maybeSingle();
   const saved = existing.data
@@ -131,9 +138,9 @@ export async function approveAndDeliver(input: { order_id: string; fields: Deliv
   await orderEvent(order.id, existing.data ? "fulfillment_updated" : "fulfillment_added", "crm", "instructions");
   const delivery: Record<string, string> = {};
   const isTelegram = order.channel === "telegram";
-  // Telegram only to the chat recorded on this exact order (verified bot buyer). Website accounts have no
-  // verified Telegram link, so credentials are never routed through a looked-up profile.
-  const telegramChat: number | null = order.telegram_user_id;
+  // Telegram only to the chat recorded on this exact order (verified bot buyer) or, for website orders,
+  // the account's explicitly verified Telegram link. Never a chat found by matching email or profile.
+  const telegramChat: number | null = order.telegram_user_id ?? await verifiedLinkedTelegram(order.customer_user_id);
   if (telegramChat) { const r = await sendTelegramDelivery(order.id, "crm", telegramChat); delivery["telegram"] = r.ok ? "sent" : r.reason ?? "failed"; }
   else delivery["telegram"] = "no_telegram";
   if (!isTelegram) {
@@ -151,6 +158,94 @@ export async function approveAndDeliver(input: { order_id: string; fields: Deliv
   await orderEvent(order.id, "approved_and_delivered", "crm", Object.entries(delivery).map(([k, v]) => `${k}=${v}`).join(", "));
   await resync(order.id, order.customer_external_id);
   return ok({ status: "delivered", delivery });
+}
+
+async function verifiedLinkedTelegram(userId: string | null): Promise<number | null> {
+  if (!userId) return null;
+  const linked = await db.from("shop_customer_accounts").select("linked_telegram_user_id,linked_at").eq("user_id", userId).maybeSingle();
+  return linked.data?.linked_at ? linked.data.linked_telegram_user_id : null;
+}
+
+/** Resend an already delivered order's details on the chosen channels; never changes order state. */
+export async function resendDelivery(input: { order_id: string; channels: Array<"telegram" | "email"> }): Promise<ActionResult> {
+  const read = await db.from("shop_orders").select("*").eq("id", input.order_id).maybeSingle();
+  const order = read.data;
+  if (!order) return fail(404, "ORDER_NOT_FOUND");
+  if (order.status !== "delivered") return fail(409, "ORDER_STATE_CONFLICT", "Only delivered orders can be resent.");
+  const [items, materials, settings] = await Promise.all([
+    db.from("shop_order_items").select("product_name,quantity").eq("order_id", order.id),
+    db.from("shop_fulfillments").select("content").eq("order_id", order.id).order("created_at"), getSettings(),
+  ]);
+  if (items.error || materials.error) return fail(500, "DELIVERY_READ_FAILED");
+  if (!materials.data?.length) return fail(409, "NO_DELIVERY_MATERIAL");
+  const product = (items.data ?? []).map(i => `${i.product_name} x${i.quantity}`).join(", ");
+  const support = settings["support_url"] ?? settings["whatsapp_support_url"] ?? "our support channel";
+  const results: Record<string, string> = {};
+  for (const channel of new Set(input.channels)) {
+    if (channel === "telegram") {
+      const chat = order.telegram_user_id ?? await verifiedLinkedTelegram(order.customer_user_id);
+      if (!chat) { results["telegram"] = "no_telegram"; continue; }
+      const { telegramDeliveryText } = await import("@/lib/shop-fulfillment");
+      const text = telegramDeliveryText(product, materials.data.map(m => m.content), order.order_number, support);
+      results["telegram"] = text.length > 4096 ? "telegram_material_too_long" : await sendTelegram(chat, text);
+    } else {
+      const email = order.activation_email ?? order.delivery_emails?.split(",")[0]?.trim() ?? null;
+      results["email"] = email ? await sendEmail(email, `Your Foxy AI Hub order ${order.order_number} — access details`, `Your order ${order.order_number} (${product}) details again:\n\n${materials.data.map(m => m.content).join("\n\n")}`) : "no_email";
+    }
+    await db.from("shop_delivery_jobs").insert({ order_id: order.id, channel, kind: "delivery_resend", target: null, status: results[channel] === "sent" ? "sent" : "failed", attempts: 1, sent_at: results[channel] === "sent" ? new Date().toISOString() : null, last_error: results[channel] === "sent" ? null : results[channel] ?? "failed", payload: { resend: true } });
+  }
+  await orderEvent(order.id, "delivery_resent", "crm", Object.entries(results).map(([k, v]) => `${k}=${v}`).join(", "));
+  await resync(order.id, order.customer_external_id);
+  if (!Object.values(results).includes("sent")) return { status: 409, body: { ok: false, error: "NOT_DELIVERED", code: "NOT_DELIVERED", message: "No selected channel reached the customer.", channels: results } };
+  return ok({ channels: results });
+}
+
+/** Map a thrown Store error to the CRM status contract. */
+export function actionErrorResult(error: unknown): ActionResult {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/ORDER_NOT_FOUND|order not found/i.test(message)) return fail(404, "ORDER_NOT_FOUND");
+  if (/ORDER_STATE_CONFLICT|cannot be cancelled|not waiting|no longer waiting/i.test(message)) return fail(409, "ORDER_STATE_CONFLICT", "The order is not in a state that allows this action.");
+  return fail(500, "ACTION_FAILED", "The action could not be completed. Retry with the same request.");
+}
+
+type ShopAction = import("zod").infer<typeof import("@/lib/shop-actions.contract").shopActionSchema>;
+
+/** One dispatcher for every CRM action; each order action re-syncs the order and its customer. */
+export async function runShopAction(data: ShopAction): Promise<ActionResult> {
+  if (data.action === "message_customer") return messageCustomer(data);
+  if (data.action === "approve_and_deliver") return approveAndDeliver(data);
+  if (data.action === "adjust_wallet") return adjustWallet(data);
+  if (data.action === "resend_delivery") return resendDelivery(data);
+  if (data.action === "upsert_product") {
+    const { data: product, error } = await db.rpc("shop_crm_upsert_product", { _input: data as unknown as import("@/integrations/supabase/types").Json });
+    return error ? fail(400, "PRODUCT_UPDATE_FAILED") : ok({ product_id: product });
+  }
+  const read = await db.from("shop_orders").select("id,customer_external_id").eq("id", data.order_id).maybeSingle();
+  if (read.error) return fail(500, "SERVICE_UNAVAILABLE");
+  if (!read.data) return fail(404, "ORDER_NOT_FOUND");
+  const actions = await import("@/lib/shop-actions.server");
+  const delivery = await import("@/lib/shop.server");
+  let result: ActionResult;
+  try {
+    switch (data.action) {
+      case "approve": {
+        const r = await actions.shopApproveOrder({ id: data.order_id, ...(data.notes ? { notes: data.notes } : {}), ...(data.send ? { send: data.send } : {}) }, "crm");
+        result = r.ok ? ok(r) : { status: 409, body: { ...r, ok: false, error: "DELIVERY_FAILED", code: "DELIVERY_FAILED" } };
+        break;
+      }
+      case "reject": result = ok(await actions.shopRejectOrder({ id: data.order_id, reason: data.reason }, "crm")); break;
+      case "request_info": result = ok(await actions.shopRequestInfo({ id: data.order_id, message: data.message }, "crm")); break;
+      case "add_fulfillment": result = ok(await actions.shopAddFulfillment({ id: data.order_id, kind: data.kind, content: data.content }, "crm")); break;
+      case "deliver_email":
+      case "deliver_telegram": {
+        const r = data.action === "deliver_email" ? await delivery.sendFulfillmentEmail(data.order_id, "crm") : await delivery.sendTelegramDelivery(data.order_id, "crm");
+        result = r.ok ? ok({ delivery: "sent" }) : { status: 409, body: { ok: false, error: "DELIVERY_FAILED", code: "DELIVERY_FAILED", message: "No delivery channel reached the customer.", reason: r.reason ?? "failed" } };
+        break;
+      }
+    }
+  } catch (error) { result = actionErrorResult(error); }
+  await resync(data.order_id, read.data.customer_external_id);
+  return result;
 }
 
 export async function adjustWallet(input: { customer_id: string; amount_usd: number; reason: string }): Promise<ActionResult> {
