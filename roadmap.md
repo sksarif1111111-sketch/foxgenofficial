@@ -5,7 +5,7 @@
 - [x] Prices follow the visitor's location (India ₹, elsewhere $).
 - [x] Student voucher editable from Admin Coupons (Use as student voucher).
 - [x] Bot Home and Products show the live member count under the store name.
-- [ ] New logo — waits for the owner's image.
+- [x] Owner's neon fox logo in the header and browser tab; site recoloured dark with blue/violet glow (dark default, light switch kept).
 
 ## Store backend specification (Dec 2 2026)
 - [x] Audited all 13 sections against live schema and source; gaps fixed with file:line references reported to the owner.

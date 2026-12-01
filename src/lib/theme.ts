@@ -2,13 +2,13 @@
 export type Theme = "light" | "dark";
 export const THEME_KEY = "foxgen-theme";
 export const THEME_EVENT = "foxgen-theme-change";
-export const THEME_COLORS: Record<Theme, string> = { light: "#ffffff", dark: "#0b0d1a" };
+export const THEME_COLORS: Record<Theme, string> = { light: "#ffffff", dark: "#070914" };
 
 /**
- * Runs in <head> before paint: saved choice wins, otherwise the device setting. Also sets the
+ * Runs in <head> before paint: a saved "light" choice wins, otherwise dark (the logo's look). Also sets the
  * mobile browser bar colour, so a reload never flashes the wrong theme.
  */
-export const THEME_BOOT_SCRIPT = `try{var s;try{s=localStorage.getItem("${THEME_KEY}")}catch(x){}var d=s==="dark"||s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches;var e=document.documentElement;e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light";var m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement("meta");m.name="theme-color";document.head.appendChild(m)}m.content=d?"${THEME_COLORS.dark}":"${THEME_COLORS.light}"}catch(x){}`;
+export const THEME_BOOT_SCRIPT = `try{var s;try{s=localStorage.getItem("${THEME_KEY}")}catch(x){}var d=s!=="light";var e=document.documentElement;e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light";var m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement("meta");m.name="theme-color";document.head.appendChild(m)}m.content=d?"${THEME_COLORS.dark}":"${THEME_COLORS.light}"}catch(x){}`;
 
 export const currentTheme = (): Theme => (document.documentElement.classList.contains("dark") ? "dark" : "light");
 

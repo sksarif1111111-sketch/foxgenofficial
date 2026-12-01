@@ -43,21 +43,21 @@ describe("existing theme preference rules", () => {
     const env = environment("dark");
     runInNewContext(THEME_BOOT_SCRIPT, env.context);
     expect(env.classes.has("dark")).toBe(true);
-    expect(env.meta.content).toBe("#0b0d1a");
+    expect(env.meta.content).toBe("#070914");
   });
-  it("uses device dark on first visit", () => {
+  it("uses dark on first visit", () => {
     const env = environment(undefined, true);
     runInNewContext(THEME_BOOT_SCRIPT, env.context);
     expect(env.classes.has("dark")).toBe(true);
-    expect(env.meta.content).toBe("#0b0d1a");
+    expect(env.meta.content).toBe("#070914");
   });
-  it("uses device light on first visit", () => {
+  it("opens dark on first visit even on a light device", () => {
     const env = environment(undefined, false);
     runInNewContext(THEME_BOOT_SCRIPT, env.context);
-    expect(env.classes.has("dark")).toBe(false);
-    expect(env.meta.content).toBe("#ffffff");
+    expect(env.classes.has("dark")).toBe(true);
+    expect(env.meta.content).toBe("#070914");
   });
-  it("retains device fallback when storage is blocked", () => {
+  it("opens dark when storage is blocked", () => {
     const env = environment(undefined, true, true);
     runInNewContext(THEME_BOOT_SCRIPT, env.context);
     expect(env.classes.has("dark")).toBe(true);

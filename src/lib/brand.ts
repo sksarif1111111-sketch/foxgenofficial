@@ -1,5 +1,5 @@
-import markAsset from "@/assets/foxgen-store-mark-hd.webp.asset.json";
-import logoAsset from "@/assets/foxgen-store-logo.webp.asset.json";
+import markAsset from "@/assets/foxy-ai-hub-mark.webp.asset.json";
+import logoAsset from "@/assets/foxy-ai-hub-logo.jpg.asset.json";
 
 export const BRAND = {
   name: "Foxy AI Hub",

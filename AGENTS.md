@@ -43,7 +43,7 @@
 - All bot callback navigation shares the edit-first renderer in `telegram-navigation.ts`, including marketplace, wallet and legacy pages; one home action per button and retiring noneditable keyboards prevents duplicate active screens.
 - Payment methods are channel-specific; Telegram proof photos retain file IDs and are served only behind the Admin session, including wallet top-up evidence, so neither credentials nor screenshots become public.
 - Private non-extension inventory is assigned under order locks; licence products keep their existing separate manager, and marketplace jobs use the existing cron-secret boundary for delayed delivery notices.
-- Theme: `.dark` on <html> via `src/lib/theme.ts`; colours only in `src/styles.css`.
+- Theme: `.dark` on <html> via `src/lib/theme.ts`, dark unless light was saved; colours only in `src/styles.css`.
 - AI product pictures: Cloudflare Workers AI (`product-image.server.ts`) fills only imageless, never-attempted products.
 - CRM write actions run once per request key (`shop_crm_action_requests`) and never echo credentials; member/top-up feeds come from DB triggers so every change re-syncs.
 - Bot hot path: cache settled values only; await request-owned I/O or retain CRM work with request-scoped waitUntil, never shared pending promises; avoids stranded requests.

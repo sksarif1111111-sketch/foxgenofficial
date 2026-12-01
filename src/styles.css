@@ -1161,40 +1161,40 @@
   75% { transform: translate3d(0, var(--universe-drift), 0); }
 }
 
-/* ---------- Existing FOXGEN theme: soft luxury graphite and refined white ---------- */
+/* ---------- Dark theme (default): the Foxy AI Hub logo — deep space navy with electric blue and violet/magenta AI light ---------- */
 .dark, .dark .surface-light, .dark .surface-ink, .dark .surface-violet {
   color-scheme: dark;
-  --background: oklch(0.155 0.03 278);
-  --foreground: oklch(0.94 0.005 260);
-  --card: oklch(0.2 0.04 275);
+  --background: oklch(0.135 0.035 278);
+  --foreground: oklch(0.95 0.01 265);
+  --card: oklch(0.18 0.05 278);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.24 0.04 275);
+  --popover: oklch(0.21 0.055 280);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.8 0.14 210);
-  --primary-foreground: oklch(0.155 0.03 278);
-  --secondary: oklch(0.24 0.04 278);
-  --secondary-foreground: oklch(0.91 0.006 260);
-  --muted: oklch(0.23 0.035 278);
-  --muted-foreground: oklch(0.73 0.012 265);
-  --accent: oklch(0.28 0.055 280);
-  --accent-foreground: oklch(0.88 0.08 230);
+  --primary: oklch(0.74 0.16 245);
+  --primary-foreground: oklch(0.99 0.004 265);
+  --secondary: oklch(0.22 0.055 280);
+  --secondary-foreground: oklch(0.92 0.01 265);
+  --muted: oklch(0.2 0.045 278);
+  --muted-foreground: oklch(0.74 0.03 270);
+  --accent: oklch(0.26 0.08 285);
+  --accent-foreground: oklch(0.86 0.1 250);
   --destructive: oklch(0.74 0.13 20);
   --destructive-foreground: var(--background);
   --success: oklch(0.76 0.1 160);
   --success-foreground: var(--background);
   --warning: oklch(0.81 0.1 80);
   --warning-foreground: oklch(0.23 0.02 75);
-  --border: oklch(0.77 0.006 265 / 17%);
-  --input: oklch(0.77 0.006 265 / 24%);
+  --border: oklch(0.72 0.09 270 / 18%);
+  --input: oklch(0.72 0.09 270 / 26%);
   --ring: var(--primary);
-  --brand-violet: oklch(0.72 0.17 292);
+  --brand-violet: oklch(0.7 0.23 305);
   --violet: var(--brand-violet);
-  --gradient-brand: linear-gradient(115deg, oklch(0.82 0.14 210), oklch(0.72 0.17 292) 65%, oklch(0.72 0.16 310));
-  --brand-on: var(--primary-foreground);
-  --glow: oklch(0.8 0.14 210 / 35%);
+  --gradient-brand: linear-gradient(115deg, oklch(0.58 0.2 255), oklch(0.54 0.25 292) 58%, oklch(0.58 0.26 322));
+  --brand-on: oklch(0.99 0.004 265);
+  --glow: oklch(0.62 0.23 270 / 50%);
   --navy: var(--primary);
   --navy-foreground: var(--primary-foreground);
-  --ink: oklch(0.17 0.03 278);
+  --ink: oklch(0.15 0.04 278);
   --ink-foreground: var(--foreground);
   --tint-violet: oklch(0.295 0.024 290);
   --tint-amber: oklch(0.295 0.024 80);
@@ -1211,7 +1211,7 @@
   --studio-muted: var(--muted-foreground);
   --studio-ink: var(--foreground);
   --studio-shadow: oklch(0.13 0.004 265);
-  --sidebar: oklch(0.175 0.035 277);
+  --sidebar: oklch(0.155 0.045 278);
   --sidebar-foreground: oklch(0.8 0.008 260);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
@@ -1219,13 +1219,14 @@
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
-  --ambient-blue: oklch(0.6 0.15 225 / 24%);
-  --ambient-violet: oklch(0.55 0.18 295 / 16%);
-  --surface-edge: oklch(0.94 0.005 260 / 5%);
-  --surface-shadow: oklch(0.12 0.004 265 / 55%);
+  --ambient-blue: oklch(0.55 0.2 258 / 30%);
+  --ambient-violet: oklch(0.55 0.25 305 / 22%);
+  --star: oklch(0.85 0.1 250 / 45%);
+  --surface-edge: oklch(0.9 0.06 265 / 7%);
+  --surface-shadow: oklch(0.08 0.03 278 / 65%);
   --logo-surface: oklch(0.92 0.004 260);
   --switch-track: var(--secondary);
-  --switch-sky: linear-gradient(135deg, oklch(0.18 0.04 275), oklch(0.32 0.075 292));
+  --switch-sky: linear-gradient(135deg, oklch(0.2 0.08 265), oklch(0.34 0.15 300));
   --switch-knob: radial-gradient(circle at 35% 30%, oklch(0.98 0.005 260), oklch(0.83 0.018 275));
   --switch-knob-glow: oklch(0.8 0.03 275 / 30%);
   --switch-moon: oklch(0.25 0.03 260);
@@ -1245,13 +1246,15 @@ body, .min-h-screen.bg-background {
 }
 .dark body, .dark .min-h-screen.bg-background {
   background-color: var(--background);
-  background-image: radial-gradient(ellipse at 8% 22%, var(--ambient-blue), transparent 62%), radial-gradient(ellipse at 94% 68%, var(--ambient-violet), transparent 62%);
+  background-image: radial-gradient(ellipse at 8% 22%, var(--ambient-blue), transparent 62%), radial-gradient(ellipse at 94% 68%, var(--ambient-violet), transparent 62%), radial-gradient(var(--star) 1px, transparent 1.5px);
+  background-size: 100% 100vh, 100% 100vh, 34px 34px;
 }
 .dark main > section.bg-card, .dark footer {
   background-image: radial-gradient(ellipse at 4% 35%, var(--ambient-blue), transparent 65%), radial-gradient(ellipse at 96% 70%, var(--ambient-violet), transparent 65%);
 }
 @media (width < 768px) {
   body, .min-h-screen.bg-background { background-attachment: scroll; background-size: 100% 850px; background-repeat: repeat-y; }
+  .dark body, .dark .min-h-screen.bg-background { background-size: 100% 850px, 100% 850px, 34px 34px; background-repeat: repeat-y, repeat-y, repeat; }
 }
 
 /* Snapshot layers are opaque and isolated: no cross-fade exposes the previous canvas. */
@@ -1323,7 +1326,7 @@ body, .min-h-screen.bg-background {
 .dark [role="tab"][data-state="active"] { color: var(--primary); box-shadow: inset 0 -2px 0 var(--primary); }
 .dark .text-success, .dark .text-warning, .dark .text-destructive, .dark .text-primary, .dark .catalog-card-amount { text-shadow: none; }
 .dark *:focus-visible { outline-color: var(--ring); }
-.dark .text-hero-gradient { background-image: linear-gradient(110deg, var(--foreground) 18%, var(--primary) 68%, var(--brand-violet)); background-clip: text; color: transparent; }
+.dark .text-hero-gradient { background-image: linear-gradient(110deg, var(--foreground) 12%, var(--primary) 55%, var(--brand-violet) 80%, oklch(0.72 0.24 330)); background-clip: text; color: transparent; }
 .dark .hero-studio, .dark .hero-aura { background-image: radial-gradient(48% 50% at 68% 24%, var(--ambient-blue), transparent 75%), radial-gradient(28% 34% at 88% 18%, var(--ambient-violet), transparent 75%); background-size: 100% 100%; }
 .dark .hm-backdrop { background-image: radial-gradient(50% 40% at 50% 46%, var(--ambient-blue), transparent 70%); }
 .dark .hm-disc { background-color: var(--card); background-image: radial-gradient(70% 70% at 35% 30%, var(--secondary), var(--card) 70%); box-shadow: inset 0 0 0 6px var(--surface-edge), 0 18px 38px -22px var(--surface-shadow); }
@@ -1354,11 +1357,11 @@ body, .min-h-screen.bg-background {
 .dark .tile-night, .dark .tile-ember, .dark .tile-lavender, .dark .tile-sky, .dark .tile-blush { background-color: var(--card); background-image: radial-gradient(70% 90% at 70% 0%, var(--ambient-violet), transparent 75%); color: var(--foreground); }
 .dark .card-sheen::after { background: linear-gradient(115deg, transparent 35%, var(--surface-edge) 50%, transparent 65%); }
 .dark .btn-violet { background-image: linear-gradient(145deg, var(--secondary), var(--tint-violet)); color: var(--foreground); box-shadow: var(--shadow-soft); }
-.dark .btn-glow { box-shadow: inset 0 1px 0 var(--surface-edge), var(--shadow-soft); }
+.dark .btn-glow, .dark .bg-primary, .dark .bg-navy { box-shadow: inset 0 1px 0 oklch(1 0 0 / 22%), 0 10px 30px -12px var(--glow), 0 0 18px -8px var(--brand-violet); }
 @media (hover: hover) and (pointer: fine) {
-  .dark .catalog-card:hover, .dark .trust-card:hover { border-color: color-mix(in oklch, var(--primary) 45%, var(--border)); box-shadow: var(--shadow-lift); }
+  .dark .catalog-card:hover, .dark .trust-card:hover { border-color: color-mix(in oklch, var(--primary) 55%, var(--border)); box-shadow: var(--shadow-lift), 0 0 28px -12px var(--glow); }
   .dark .showcase-chip:hover { border-color: color-mix(in oklch, var(--tone) 50%, var(--border)); box-shadow: var(--shadow-lift), 0 0 16px -10px color-mix(in oklch, var(--tone) 25%, transparent); }
-  .dark .btn-glow:hover, .dark .bg-primary:hover, .dark .bg-navy:hover { box-shadow: var(--shadow-soft), 0 6px 20px -12px var(--glow); }
+  .dark .btn-glow:hover, .dark .bg-primary:hover, .dark .bg-navy:hover { box-shadow: inset 0 1px 0 oklch(1 0 0 / 28%), 0 14px 36px -12px var(--glow), 0 0 26px -6px var(--brand-violet); }
 }
 .dark .customer-auth-stage {
   --auth-glass: color-mix(in oklch, var(--card) 94%, transparent); --auth-edge: var(--border); --auth-shadow: var(--surface-shadow);
