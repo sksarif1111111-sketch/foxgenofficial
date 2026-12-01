@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 const base = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
-const json = (body: unknown, status: number) => Response.json(body, { status, headers: base });
+const json = (body: { ok: false; error: string }, status: number) => Response.json({ ...body, code: body.error }, { status, headers: base });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const Route = createFileRoute("/api/public/shop/v1/payment-proof/$id")({

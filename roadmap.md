@@ -1,5 +1,12 @@
 # Roadmap
 
+## Store backend specification (Dec 2 2026)
+- [ ] Audit all 13 sections against live schema and source; record fixed and outstanding gaps with file:line references.
+- [ ] Unify locked transitions, preserve money/history, enforce private ownership and verified channel links.
+- [ ] Complete paid-only versioned CRM export, universal action idempotency, secure proof responses and fulfillment uniqueness.
+- [ ] Wire managed delivery email, retry bookkeeping, job-run monitoring and required schedule timing without UI changes.
+- [ ] Run rule/regression and isolated database tests; real website/bot delivery waits for owner's account details.
+
 ## Checkout and request-lifetime repair (Dec 1 2026)
 - [x] Remove cross-request pending promises: server entry and settings cache completed values only; CRM work uses request-scoped lifetime extension, never a shared pending task.
 - [x] Require verified sign-in before Review, including Buy now deep links; signed-out modal and signed-in quantity → Review → PhonePe selection verified.

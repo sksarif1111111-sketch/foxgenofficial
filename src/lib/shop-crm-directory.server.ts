@@ -13,10 +13,10 @@ export async function flushCrmDirectory(key: string) {
   try {
     if (new TextEncoder().encode(body).length > 256 * 1024) throw new Error("Payload too large");
     const { crmSyncUrl } = await import("./shop-crm.server");
-    const response = await fetch(await crmSyncUrl(), { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body, signal: AbortSignal.timeout(20000) });
+    const response = await fetch(await crmSyncUrl(), { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body, redirect: "manual", signal: AbortSignal.timeout(20000) });
     if (!response.ok || (await response.json() as { ok?: boolean }).ok !== true) error = `CRM did not acknowledge member feed (HTTP ${response.status}).`;
   } catch { error = "Member feed failed; queued for retry."; }
-  const saved = await db.from("shop_crm_entity_outbox").update({ sent_at: error ? null : new Date().toISOString(), last_error: error, locked_until: null, claim_token: null }).in("id", rows.map(r => r.id)).eq("claim_token", token);
+  const saved = await db.from("shop_crm_entity_outbox").update({ sent_at: error ? null : new Date().toISOString(), last_error: error, locked_until: error ? new Date(Date.now() + 60_000 * 2 ** Math.min(9, Math.max(...rows.map(r => r.attempts)))).toISOString() : null, claim_token: null }).in("id", rows.map(r => r.id)).eq("claim_token", token);
   if (saved.error) throw new Error("Could not save feed acknowledgement");
   return { ok: error === null, sent: error ? 0 : rows.length };
 }

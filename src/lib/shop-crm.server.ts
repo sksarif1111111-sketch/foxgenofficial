@@ -7,10 +7,10 @@ export async function crmSyncStatus() {
   const [last, pending, stuck, memberLast, memberPending, memberStuck] = await Promise.all([
     db.from("shop_crm_outbox").select("sent_at").not("sent_at", "is", null).order("sent_at", { ascending: false }).limit(1).maybeSingle(),
     db.from("shop_crm_outbox").select("id", { head: true, count: "exact" }).is("sent_at", null),
-    db.from("shop_crm_outbox").select("id", { head: true, count: "exact" }).is("sent_at", null).gte("attempts", 5),
+    db.from("shop_crm_outbox").select("id", { head: true, count: "exact" }).is("sent_at", null).gte("attempts", 10),
     db.from("shop_crm_entity_outbox").select("sent_at").not("sent_at", "is", null).order("sent_at", { ascending: false }).limit(1).maybeSingle(),
     db.from("shop_crm_entity_outbox").select("id", { head: true, count: "exact" }).is("sent_at", null),
-    db.from("shop_crm_entity_outbox").select("id", { head: true, count: "exact" }).is("sent_at", null).gte("attempts", 5),
+    db.from("shop_crm_entity_outbox").select("id", { head: true, count: "exact" }).is("sent_at", null).gte("attempts", 10),
   ]);
   if (last.error || pending.error || stuck.error || memberLast.error || memberPending.error || memberStuck.error) throw new Error("Could not read CRM sync status.");
   return { configured: Boolean(process.env["FOXGEN_CRM_API_KEY"]), lastSuccess: [last.data?.sent_at, memberLast.data?.sent_at].filter((s): s is string => Boolean(s)).sort().at(-1) ?? null, pending: (pending.count ?? 0) + (memberPending.count ?? 0), stuck: (stuck.count ?? 0) + (memberStuck.count ?? 0) };
@@ -31,8 +31,9 @@ export function safeCrmBase(value: string | undefined, fromEnv: boolean): string
 }
 /** CRM sync endpoint: CRM_BASE_URL env, then an allowlisted crm_base_url setting, then the default CRM. */
 export async function crmSyncUrl() {
-  const settings = await getSettings();
-  const base = safeCrmBase(process.env["CRM_BASE_URL"], true) ?? safeCrmBase(settings["crm_base_url"], false) ?? DEFAULT_CRM;
+  const configured = process.env["CRM_BASE_URL"];
+  const base = configured ? safeCrmBase(configured, true) : DEFAULT_CRM;
+  if (!base) throw new Error("INVALID_CRM_URL");
   return `${base}/api/public/store/sync`;
 }
 
@@ -54,7 +55,7 @@ export async function flushCrmOutbox() {
   const settings = await getSettings();
   const syncUrl = await crmSyncUrl();
   const fail = async (message: string, rowIds: string[]) => {
-    const result = await db.from("shop_crm_outbox").update({ last_error: message, locked_until: null, claim_token: null }).in("id", rowIds).eq("claim_token", token);
+    const result = await db.from("shop_crm_outbox").update({ last_error: message, locked_until: new Date(Date.now() + 60_000 * 2 ** Math.min(9, Math.max(...rows.filter(r => rowIds.includes(r.id)).map(r => r.attempts)))).toISOString(), claim_token: null }).in("id", rowIds).eq("claim_token", token);
     if (result.error) throw new Error("Could not record CRM retry.");
   };
   const sla = deliverySlaMinutes(settings["shop_delivery_sla_minutes"]);
@@ -86,7 +87,7 @@ export async function flushCrmOutbox() {
   const body = JSON.stringify({ records });
   if (new TextEncoder().encode(body).length > 256 * 1024) { await fail("Order exceeds CRM's 256 KB limit.", [row.id]); continue; }
   try {
-    const response = await fetch(syncUrl, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body, signal: AbortSignal.timeout(20000) });
+    const response = await fetch(syncUrl, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body, redirect: "manual", signal: AbortSignal.timeout(20000) });
     if (!response.ok) {
       // Do not persist provider bodies: these may contain customer data or credentials.
       await fail(`CRM returned HTTP ${response.status}.`, [row.id]); continue;
