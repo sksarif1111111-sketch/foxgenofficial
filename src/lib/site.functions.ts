@@ -33,13 +33,13 @@ export type SiteInfo = {
 
 export const publicSiteInfo = createServerFn({ method: "GET" }).handler(async (): Promise<SiteInfo> => {
   const { db, getSettings } = await import("@/lib/hub.server");
-  const { activeTasks } = await import("@/lib/hub.server");
+  const { activeTasks, totalMemberCount } = await import("@/lib/hub.server");
   const [settings, guide, communities, rewards, members, tasks] = await Promise.all([
     getSettings(),
     db.from("extension_guide_pages").select("id, heading, body").eq("published", true).order("display_order"),
     db.from("communities").select("id, name, platform, url").eq("enabled", true).order("display_order"),
     db.from("rewards").select("id, name, duration_days, credit_cost").eq("enabled", true).order("credit_cost"),
-    db.from("profiles").select("id", { count: "exact", head: true }),
+    totalMemberCount().catch(() => null),
     activeTasks().catch(() => []),
   ]);
   const links: SiteInfo["links"] = {};
@@ -52,6 +52,6 @@ export const publicSiteInfo = createServerFn({ method: "GET" }).handler(async ()
     guide: guide.data ?? [],
     communities: communities.data ?? [],
     rewards: rewards.data ?? [],
-    stats: { members: members.count ?? 0, requiredTasks: tasks.filter((t) => t.required).length },
+    stats: { members: members ?? 0, requiredTasks: tasks.filter((t) => t.required).length },
   };
 });

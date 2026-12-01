@@ -31,13 +31,23 @@ export async function getSettings(): Promise<Record<string, string>> {
 let settingsGeneration = 0;
 export function clearSettingsCache() { settingsCache = null; settingsGeneration++; }
 
+/** Telegram members plus website accounts; a website account already linked to Telegram counts once. Null when unreadable. */
+export async function totalMemberCount(): Promise<number | null> {
+  const [bot, web] = await Promise.all([
+    db.from("profiles").select("id", { count: "exact", head: true }),
+    db.from("shop_customer_accounts").select("user_id", { count: "exact", head: true }).is("linked_telegram_user_id", null),
+  ]);
+  if (bot.error || web.error) return null;
+  return (bot.count ?? 0) + (web.count ?? 0);
+}
+
 let memberCache: { at: number; value: number } | null = null;
 /** Total member count, cached for 5 minutes (display only). */
 export async function cachedMemberCount(): Promise<number | null> {
   if (memberCache && Date.now() - memberCache.at < 300_000) return memberCache.value;
-  const r = await db.from("profiles").select("id", { count: "exact", head: true });
-  if (r.error) return memberCache?.value ?? null;
-  memberCache = { at: Date.now(), value: r.count ?? 0 };
+  const value = await totalMemberCount();
+  if (value === null) return memberCache?.value ?? null;
+  memberCache = { at: Date.now(), value };
   return memberCache.value;
 }
 

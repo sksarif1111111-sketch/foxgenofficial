@@ -1,11 +1,6 @@
 import { expect, test } from "bun:test";
 import { productPriceParts, resolveDisplayCurrency, resolveInrRate } from "./currency";
 
-test("manual currency preference wins over account and detected countries", () => {
-  expect(resolveDisplayCurrency({ preference: "USD", accountCountry: "IN", detectedCountry: "IN" })).toBe("USD");
-  expect(resolveDisplayCurrency({ preference: "INR", accountCountry: "US", detectedCountry: "US" })).toBe("INR");
-});
-
 test("visitors located in India see INR, visitors located elsewhere see USD", () => {
   expect(resolveDisplayCurrency({ detectedCountry: "IN" })).toBe("INR");
   expect(resolveDisplayCurrency({ accountCountry: "US", detectedCountry: "in" })).toBe("INR");

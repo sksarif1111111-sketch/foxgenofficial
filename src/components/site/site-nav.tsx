@@ -8,7 +8,6 @@ import { AssistantRobot } from "@/components/site/assistant-robot";
 import { openAssistant } from "@/lib/assistant-events";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { SignInButton } from "@/components/site/customer-auth-dialog";
-import { CurrencySwitch } from "@/components/site/currency-switch";
 
 const LINKS = [
   { to: "/", label: "Home" },
@@ -31,7 +30,7 @@ export function BrandMark({ compact = false, tone = "default" }: { compact?: boo
     <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${BRAND.name} home`}>
       <img src={BRAND.mark} alt="" width={48} height={48} decoding="async" className="size-11 shrink-0 rounded-xl bg-ink object-cover shadow-soft ring-1 ring-border sm:size-12" />
       {!compact && (
-        <span className={`min-w-0 truncate whitespace-nowrap text-xl font-bold leading-none tracking-tight max-[339px]:text-lg lg:text-lg xl:text-xl`}>{BRAND.name}</span>
+        <span className={`min-w-0 truncate whitespace-nowrap text-xl font-semibold leading-none tracking-tight max-[339px]:text-lg lg:text-lg xl:text-xl`}>{BRAND.name}</span>
       )}
     </Link>
   );
@@ -125,11 +124,8 @@ export function SiteNav({ right, announcement }: { right?: ReactNode; announceme
           </ul>
           <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
             {right}
-            {/* Phones keep the bar to the name and the menu; these live inside the menu there. */}
-            <div className="hidden items-center gap-1 sm:flex">
-              <CurrencySwitch />
-              <ThemeToggle />
-            </div>
+            {/* Phones keep the bar to the name and the menu; the theme switch lives inside the menu there. */}
+            <div className="hidden items-center sm:flex"><ThemeToggle /></div>
             {user ? <Link to="/account" aria-label="My account" title="My account" className="hidden size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"><UserCircle size={22}/></Link>
               : <SignInButton variant="ghost" size="icon" aria-label="Sign in" title="Sign in" className="hidden size-10 rounded-full text-muted-foreground sm:inline-flex"><UserCircle size={22}/></SignInButton>}
             <BuyNowLink tone="navy" className="button-sm whitespace-nowrap px-4 max-sm:hidden">
@@ -193,8 +189,8 @@ export function SiteNav({ right, announcement }: { right?: ReactNode; announceme
             Ask Foxy AI
           </button>
           <div inert={!open} className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 sm:hidden">
-            <span className="title-3 min-w-0">Prices and theme</span>
-            <span className="flex shrink-0 items-center gap-2"><CurrencySwitch showCode /><ThemeToggle /></span>
+            <span className="title-3 min-w-0">Light or dark</span>
+            <span className="flex shrink-0 items-center gap-2"><ThemeToggle /></span>
           </div>
           <div className="mt-auto flex flex-col gap-3 pt-8">
             {!user && <SignInButton variant="outline" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}><UserCircle size={18}/>Sign in / Create account</SignInButton>}
