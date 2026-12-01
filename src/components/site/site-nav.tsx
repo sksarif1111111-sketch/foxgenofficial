@@ -31,7 +31,7 @@ export function BrandMark({ compact = false, tone = "default" }: { compact?: boo
     <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${BRAND.name} home`}>
       <img src={BRAND.mark} alt="" width={48} height={48} decoding="async" className="size-11 shrink-0 rounded-xl bg-ink object-cover shadow-soft ring-1 ring-border sm:size-12" />
       {!compact && (
-        <span className={`min-w-0 truncate whitespace-nowrap text-xl font-bold leading-none tracking-tight max-[339px]:text-lg lg:text-lg xl:text-xl ${tone === "inverse" ? "text-navy-foreground" : ""}`}>{BRAND.name}</span>
+        <span className={`min-w-0 truncate whitespace-nowrap text-xl font-bold leading-none tracking-tight max-[339px]:text-lg lg:text-lg xl:text-xl ${tone === "inverse" ? "" : ""}`}>{BRAND.name}</span>
       )}
     </Link>
   );

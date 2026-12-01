@@ -133,7 +133,7 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     await send('<b>PRODUCT CATEGORIES</b>',[...categories.map(id=>[{text:categoryLabel(id),callback_data:`category:${id}`}]),[{text:'All products',callback_data:'shop'}],...home]);return true;
   }
   if(action==='shop'||action.startsWith('shop:')||action.startsWith('category:')||(state?.state==='search'&&text&&!text.startsWith('/'))) {
-    const [all,members]=await Promise.all([cachedProductList(inrRate),cachedMemberCount().catch(()=>null)]); let filtered=all; let page=Number(action.split(':')[1])||1;
+    const [all,members]=await Promise.all([cachedProductList(inrRate),Promise.resolve().then(()=>cachedMemberCount()).catch(()=>null)]); let filtered=all; let page=Number(action.split(':')[1])||1;
     if(action.startsWith('category:')) { filtered=all.filter(p=>categoryOf(p.name)===action.slice(9));page=1; }
     if(state?.state==='search'&&text&&!text.startsWith('/')) { const q=text.trim().slice(0,120).toLowerCase();filtered=all.filter(p=>p.name.toLowerCase().includes(q));await clear();page=1; }
     const pages=Math.max(1,Math.ceil(filtered.length/8));page=Math.min(pages,Math.max(1,page));
