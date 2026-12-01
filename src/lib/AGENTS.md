@@ -4,3 +4,5 @@
 - Customer email addresses are contact/search data, never authorization or an account-linking mechanism.
 - Email fulfillment shares the order delivery lock and persists provider idempotency keys; uncertain Telegram sends block replay until verified.
 - Use the shared order policy for funding inactivity and customer validation; member aggregates and operational statistics keep currencies separate.
+- Student voucher = coupon chosen in Admin (`student_coupon_id`); display only, pricing stays server-side.
+- Display currency: manual choice, then detected country, then account country.

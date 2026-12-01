@@ -60,5 +60,3 @@
 - Broadcast queue: service-only tables + a 15-minute worker; policy helpers own caps/quiet hours and delivery rows own dedupe/retry. Currency context is display-only; charging stays server-side.
 - Bot product cards: one message, picture link preview, expandable details (≤4096); sold/rating from delivered orders + `product_reviews`.
 
-- Student voucher = coupon chosen in Admin (`student_coupon_id`); display only, pricing stays server-side.
-- Display currency: manual choice, then detected country, then account country.
