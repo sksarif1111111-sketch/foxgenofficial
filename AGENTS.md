@@ -60,5 +60,5 @@
 - Broadcast queue: service-only tables + a 15-minute worker; policy helpers own caps/quiet hours and delivery rows own dedupe/retry. Currency context is display-only; charging stays server-side.
 - Bot product cards: one message, picture link preview, expandable details (≤4096); sold/rating from delivered orders + `product_reviews`.
 
-- The student voucher shown on My account is the coupon chosen in Admin Coupons (`student_coupon_id` setting, `liveStudentCoupon`); display only, so checkout pricing stays inside the coupon order function.
-- Display currency follows the detected visitor country before the account country, so travellers and guests see their location's currency; a manual choice still wins.
+- Student voucher = coupon chosen in Admin (`student_coupon_id`); display only, pricing stays server-side.
+- Display currency: manual choice, then detected country, then account country.
