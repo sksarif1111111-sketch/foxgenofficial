@@ -1,4 +1,4 @@
-import { db, tg, acquireLock, type Profile } from './hub.server';
+import { db, tg, acquireLock, cachedMemberCount, type Profile } from './hub.server';
 import { createOrder, maxUnits, shopProductById, shapeProduct, cancelOrder, submitPayment, type ShopProduct } from './shop.server';
 import { orderStatus, paymentExpired } from './store-order.policy';
 import { quantityChoices, orderTime } from './telegram-marketplace.policy';
@@ -133,12 +133,12 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     await send('<b>PRODUCT CATEGORIES</b>',[...categories.map(id=>[{text:categoryLabel(id),callback_data:`category:${id}`}]),[{text:'All products',callback_data:'shop'}],...home]);return true;
   }
   if(action==='shop'||action.startsWith('shop:')||action.startsWith('category:')||(state?.state==='search'&&text&&!text.startsWith('/'))) {
-    const all=await cachedProductList(inrRate); let filtered=all; let page=Number(action.split(':')[1])||1;
+    const [all,members]=await Promise.all([cachedProductList(inrRate),cachedMemberCount().catch(()=>null)]); let filtered=all; let page=Number(action.split(':')[1])||1;
     if(action.startsWith('category:')) { filtered=all.filter(p=>categoryOf(p.name)===action.slice(9));page=1; }
     if(state?.state==='search'&&text&&!text.startsWith('/')) { const q=text.trim().slice(0,120).toLowerCase();filtered=all.filter(p=>p.name.toLowerCase().includes(q));await clear();page=1; }
     const pages=Math.max(1,Math.ceil(filtered.length/8));page=Math.min(pages,Math.max(1,page));
     const rows=filtered.slice((page-1)*8,page*8);
-    await send(`<b>${esc(settings['store_name']||'FOXY AI HUB')} · PRODUCTS</b>\n<blockquote>Page ${page}/${pages} · ${filtered.length} products\nTap a product to see price, stock and buy.</blockquote>${rows.length?'':`\n${all.length ? 'No products found.' : 'No products available right now. Check back soon.'}`}`,[...rows.map(p=>[{text:`${p.purchasable?'○':'●'} ${p.emoji||'🛍️'} ${p.name}`.slice(0,60),callback_data:`prod:${p.id}`,style:(p.purchasable?'success':'danger') as Button['style']}]),...(action.startsWith('category:')||state?.state==='search'?[]:[[{text:'◀ Previous',callback_data:`shop:${Math.max(1,page-1)}`},{text:'Next ▶',callback_data:`shop:${Math.min(pages,page+1)}`}]]),[{text:'🔄 Refresh',callback_data:'shop'},{text:'🔍 Search',callback_data:'search'},{text:'Categories',callback_data:'categories'}],...(all.length?[]:[[support]]),...home]);return true;
+    await send(`<b>${esc(settings['store_name']||'FOXY AI HUB')} · PRODUCTS</b>${members===null?'':`\n👥 <b>${members.toLocaleString('en-US')}</b> members`}\n<blockquote>Page ${page}/${pages} · ${filtered.length} products\nTap a product to see price, stock and buy.</blockquote>${rows.length?'':`\n${all.length ? 'No products found.' : 'No products available right now. Check back soon.'}`}`,[...rows.map(p=>[{text:`${p.purchasable?'○':'●'} ${p.emoji||'🛍️'} ${p.name}`.slice(0,60),callback_data:`prod:${p.id}`,style:(p.purchasable?'success':'danger') as Button['style']}]),...(action.startsWith('category:')||state?.state==='search'?[]:[[{text:'◀ Previous',callback_data:`shop:${Math.max(1,page-1)}`},{text:'Next ▶',callback_data:`shop:${Math.min(pages,page+1)}`}]]),[{text:'🔄 Refresh',callback_data:'shop'},{text:'🔍 Search',callback_data:'search'},{text:'Categories',callback_data:'categories'}],...(all.length?[]:[[support]]),...home]);return true;
   }
   const site=(settings['site_url']||'https://foxyaihub.com').replace(/\/+$/,'');
   if(action.startsWith('prod:')) {

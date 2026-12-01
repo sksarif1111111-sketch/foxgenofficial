@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Megaphone, Pencil, Plus, Ticket } from "lucide-react";
+import { GraduationCap, Loader2, Megaphone, Pencil, Plus, Ticket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { adminCoupons, adminSaveCoupon, adminToggleCoupon, type AdminCoupon } from "@/lib/coupons.functions";
+import { adminCoupons, adminSaveCoupon, adminSetStudentCoupon, adminToggleCoupon, type AdminCoupon } from "@/lib/coupons.functions";
 import { shopAdminProducts } from "@/lib/shopadmin.functions";
 
 type Notify = (message: string) => void;
@@ -33,6 +33,7 @@ export function CouponsPanel({ notify, onAnnounce }: { notify: Notify; onAnnounc
   const fList = useServerFn(adminCoupons);
   const fSave = useServerFn(adminSaveCoupon);
   const fToggle = useServerFn(adminToggleCoupon);
+  const fStudent = useServerFn(adminSetStudentCoupon);
   const fProducts = useServerFn(shopAdminProducts);
   const cache = useQueryClient();
   const list = useQuery({ queryKey: ["admin-coupons"], queryFn: () => fList() });
@@ -56,13 +57,19 @@ export function CouponsPanel({ notify, onAnnounce }: { notify: Notify; onAnnounc
     onError: () => notify("Could not update the coupon."),
   });
 
+  const student = useMutation({
+    mutationFn: (id: string | null) => fStudent({ data: { id } }),
+    onSuccess: (_r, id) => { notify(id ? "Student voucher updated" : "Student voucher removed"); void cache.invalidateQueries({ queryKey: ["admin-coupons"] }); },
+    onError: () => notify("Could not update the student voucher."),
+  });
+
   const rows = list.data ?? [];
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => (d ? { ...d, [k]: v } : d));
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0"><h2 className="flex items-center gap-2 text-lg font-semibold"><Ticket className="size-5 text-primary" /> Coupons</h2><p className="text-sm text-muted-foreground">Discounts are checked and calculated on the server at checkout.</p></div>
+        <div className="min-w-0"><h2 className="flex items-center gap-2 text-lg font-semibold"><Ticket className="size-5 text-primary" /> Coupons</h2><p className="text-sm text-muted-foreground">Discounts are checked and calculated on the server at checkout. The coupon marked as student voucher is the one students see on My account.</p></div>
         <Button onClick={() => { setError(""); setDraft({ ...blank }); }}><Plus className="size-4" /> New coupon</Button>
       </div>
       {list.isLoading ? <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading…</div>
@@ -86,11 +93,13 @@ export function CouponsPanel({ notify, onAnnounce }: { notify: Notify; onAnnounc
                     <span className="rounded-md bg-muted px-2 py-1 tabular-nums">Used {c.uses}{c.max_total_uses ? ` / ${c.max_total_uses}` : ""}</span>
                     {c.discount_given.map((g) => <span key={g.currency} className="rounded-md bg-muted px-2 py-1 tabular-nums">Given {g.currency === "INR" ? "₹" : "$"}{g.amount.toFixed(2)}</span>)}
                     {c.per_customer_limit && <span className="rounded-md bg-muted px-2 py-1">{c.per_customer_limit}× per customer</span>}
+                    {c.is_student && <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-primary"><GraduationCap className="size-3.5" /> Student voucher</span>}
                     {!c.active ? <span className="rounded-md bg-muted px-2 py-1 text-muted-foreground">Disabled</span> : expired ? <span className="rounded-md bg-destructive/10 px-2 py-1 text-destructive">Expired</span> : <span className="rounded-md bg-success/10 px-2 py-1 text-success">Live</span>}
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" onClick={() => { setError(""); setDraft(toDraft(c)); }}><Pencil className="size-3.5" /> Edit</Button>
                     <Button size="sm" variant="outline" disabled={!c.active || expired} onClick={() => onAnnounce(couponAnnouncement(c))}><Megaphone className="size-3.5" /> Announce to all users</Button>
+                    <Button size="sm" variant="outline" disabled={student.isPending} onClick={() => student.mutate(c.is_student ? null : c.id)}><GraduationCap className="size-3.5" /> {c.is_student ? "Remove student voucher" : "Use as student voucher"}</Button>
                   </div>
                 </div>
               );

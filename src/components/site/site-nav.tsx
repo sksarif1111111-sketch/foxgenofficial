@@ -29,12 +29,9 @@ const ease = "ease-[cubic-bezier(0.22,1,0.36,1)]";
 export function BrandMark({ compact = false, tone = "default" }: { compact?: boolean; tone?: "default" | "inverse" }) {
   return (
     <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${BRAND.name} home`}>
-      <img src={BRAND.mark} alt="" width={44} height={44} decoding="async" className="size-8 shrink-0 rounded-lg bg-ink object-cover shadow-soft ring-1 ring-border sm:size-11" />
+      <img src={BRAND.mark} alt="" width={48} height={48} decoding="async" className="size-11 shrink-0 rounded-xl bg-ink object-cover shadow-soft ring-1 ring-border sm:size-12" />
       {!compact && (
-        <span className="flex shrink-0 flex-col leading-none max-[359px]:hidden">
-          <span className="title-4 whitespace-nowrap font-bold sm:title-3">{BRAND.short}</span>
-          <span className={`caption-4 mt-0.5 whitespace-nowrap ${tone === "inverse" ? "text-muted-foreground" : "text-muted-foreground"}`}>{BRAND.suffix}</span>
-        </span>
+        <span className={`min-w-0 truncate whitespace-nowrap text-xl font-bold leading-none tracking-tight max-[339px]:text-lg lg:text-lg xl:text-xl ${tone === "inverse" ? "text-navy-foreground" : ""}`}>{BRAND.name}</span>
       )}
     </Link>
   );
@@ -128,12 +125,15 @@ export function SiteNav({ right, announcement }: { right?: ReactNode; announceme
           </ul>
           <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
             {right}
-            <CurrencySwitch />
-            <ThemeToggle />
+            {/* Phones keep the bar to the name and the menu; these live inside the menu there. */}
+            <div className="hidden items-center gap-1 sm:flex">
+              <CurrencySwitch />
+              <ThemeToggle />
+            </div>
             {user ? <Link to="/account" aria-label="My account" title="My account" className="hidden size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"><UserCircle size={22}/></Link>
               : <SignInButton variant="ghost" size="icon" aria-label="Sign in" title="Sign in" className="hidden size-10 rounded-full text-muted-foreground sm:inline-flex"><UserCircle size={22}/></SignInButton>}
-            <BuyNowLink tone="navy" className="button-xsm whitespace-nowrap px-3 max-[399px]:size-10 max-[399px]:px-0 sm:button-sm sm:px-4">
-              <ShoppingBagOpen size={16} weight="bold" aria-hidden="true" /> <span className="max-[399px]:sr-only">Buy now</span>
+            <BuyNowLink tone="navy" className="button-sm hidden whitespace-nowrap px-4 sm:inline-flex">
+              <ShoppingBagOpen size={16} weight="bold" aria-hidden="true" /> Buy now
             </BuyNowLink>
             <MenuToggle open={open} onClick={() => setOpen((v) => !v)} />
           </div>
@@ -169,6 +169,17 @@ export function SiteNav({ right, announcement }: { right?: ReactNode; announceme
                 </Link>
               </li>
             ))}
+            <li className={`transition duration-500 ${ease} ${open ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}`} style={{ transitionDelay: open ? "400ms" : "0ms" }}>
+              <Link
+                to="/shop"
+                search={{ view: "orders" }}
+                tabIndex={open ? 0 : -1}
+                onClick={() => setOpen(false)}
+                className="heading-5 flex items-center justify-between rounded-xl px-3 py-3 hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                My orders
+              </Link>
+            </li>
           </ul>
           <button
             type="button"
@@ -181,6 +192,10 @@ export function SiteNav({ right, announcement }: { right?: ReactNode; announceme
           >
             Ask Foxy AI
           </button>
+          <div inert={!open} className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card px-3 py-3 sm:hidden">
+            <span className="title-3 min-w-0">Prices and theme</span>
+            <span className="flex shrink-0 items-center gap-2"><CurrencySwitch showCode /><ThemeToggle /></span>
+          </div>
           <div className="mt-auto flex flex-col gap-3 pt-8">
             {!user && <SignInButton variant="outline" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}><UserCircle size={18}/>Sign in / Create account</SignInButton>}
             <BuyNowLink className="button-md w-full py-3" onClick={() => setOpen(false)}>

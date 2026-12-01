@@ -6,9 +6,14 @@ test("manual currency preference wins over account and detected countries", () =
   expect(resolveDisplayCurrency({ preference: "INR", accountCountry: "US", detectedCountry: "US" })).toBe("INR");
 });
 
-test("logged-in Indian account and detected Indian guest use INR", () => {
-  expect(resolveDisplayCurrency({ accountCountry: "in", detectedCountry: "US" })).toBe("INR");
+test("visitors located in India see INR, visitors located elsewhere see USD", () => {
   expect(resolveDisplayCurrency({ detectedCountry: "IN" })).toBe("INR");
+  expect(resolveDisplayCurrency({ accountCountry: "US", detectedCountry: "in" })).toBe("INR");
+  expect(resolveDisplayCurrency({ accountCountry: "IN", detectedCountry: "US" })).toBe("USD");
+});
+
+test("account country is used only when the location is unknown", () => {
+  expect(resolveDisplayCurrency({ accountCountry: "in" })).toBe("INR");
 });
 
 test("non-Indian and unknown guests use USD", () => {

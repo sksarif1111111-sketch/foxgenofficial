@@ -6,7 +6,7 @@ import type { User } from "@supabase/supabase-js";
 import { ArrowUpRight, CheckCircle, Copy, GraduationCap, Receipt, ShoppingBag, UserCircle, Wallet } from "@phosphor-icons/react/dist/ssr";
 import { supabase } from "@/integrations/supabase/client";
 import { customerAccountSummary, customerMyOrders } from "@/lib/customer-shop.functions";
-import { studentVoucher } from "@/lib/customer-account.policy";
+import { customerStudentVoucher } from "@/lib/coupons.functions";
 import { customerSignupMetadata } from "@/lib/customer-auth.policy";
 import { countryOptions, flagOf } from "@/lib/countries";
 import { memberLabel } from "@/lib/member-number";
@@ -20,6 +20,7 @@ import { Switch } from "@/components/ui/switch";
 export function CustomerAccountPanel({ user, memberNumber, signOut }: { user: User; memberNumber: number | null | undefined; signOut: () => Promise<void> }) {
   const loadSummary = useServerFn(customerAccountSummary);
   const loadOrders = useServerFn(customerMyOrders);
+  const loadVoucher = useServerFn(customerStudentVoucher);
   const queryClient = useQueryClient();
   const summary = useQuery({ queryKey: ["customer-account-summary", user.id], queryFn: () => loadSummary() });
   const orders = useQuery({ queryKey: ["customer-account-orders", user.id], queryFn: () => loadOrders() });
@@ -50,7 +51,10 @@ export function CustomerAccountPanel({ user, memberNumber, signOut }: { user: Us
     } catch { setPwErr("Could not change your password. Please try again."); } finally { setPwBusy(false); }
   };
   useEffect(() => { setFirst(meta("first_name")); setMiddle(meta("middle_name")); setLast(meta("last_name")); setCountry(meta("country_code")); setName(savedName); setTelegram(savedTelegram); setStudent(user.user_metadata["is_student"] === true); }, [savedName, savedTelegram, user]);
-  const voucher = studentVoucher(user.user_metadata["is_student"] === true);
+  const isStudent = user.user_metadata["is_student"] === true;
+  const voucherQuery = useQuery({ queryKey: ["customer-student-voucher"], queryFn: () => loadVoucher(), enabled: isStudent });
+  const voucher = isStudent ? voucherQuery.data?.code ?? null : null;
+  const voucherOffer = voucherQuery.data ? `${voucherQuery.data.discount_type === "percent" ? `${voucherQuery.data.value}% off` : `$${voucherQuery.data.value} off`} ${voucherQuery.data.all_products ? "every product" : "selected products"}` : "";
   const save = async (event: React.FormEvent) => {
     event.preventDefault(); setBusy(true); setNotice(""); setError("");
     try {
@@ -86,7 +90,7 @@ export function CustomerAccountPanel({ user, memberNumber, signOut }: { user: Us
         </form>
       </section>
       <section className="border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"><h2 className="title-2 flex items-center gap-2"><GraduationCap size={22}/>Student voucher</h2>
-        {voucher ? <><div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4"><code className="title-3 font-mono">{voucher}</code><Button variant="ghost" size="icon" aria-label="Copy student voucher" onClick={async () => { try { await navigator.clipboard.writeText(voucher); setCopied(true); } catch { setError("Could not copy the code. Please select it and copy."); } }}>{copied ? <CheckCircle size={20}/> : <Copy size={20}/>}</Button></div><p className="caption-3 mt-3 text-muted-foreground">10% off every product — apply this code at checkout on the website or in the bot.</p>{copied && <p role="status" className="caption-3 mt-2 text-success">Code copied</p>}</> : <p className="body-6 mt-4 text-muted-foreground">Save your student status to see your student voucher.</p>}
+        {voucher ? <><div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4"><code className="title-3 font-mono">{voucher}</code><Button variant="ghost" size="icon" aria-label="Copy student voucher" onClick={async () => { try { await navigator.clipboard.writeText(voucher); setCopied(true); } catch { setError("Could not copy the code. Please select it and copy."); } }}>{copied ? <CheckCircle size={20}/> : <Copy size={20}/>}</Button></div><p className="caption-3 mt-3 text-muted-foreground">{voucherOffer} — apply this code at checkout on the website or in the bot.</p>{voucherQuery.data?.description && <p className="caption-3 mt-2 text-muted-foreground">{voucherQuery.data.description}</p>}{copied && <p role="status" className="caption-3 mt-2 text-success">Code copied</p>}</> : <p className="body-6 mt-4 text-muted-foreground">{!isStudent ? "Save your student status to see your student voucher." : voucherQuery.isPending ? "Loading your student voucher…" : voucherQuery.isError ? "Could not load your student voucher. Please reload the page." : "There is no student voucher available right now."}</p>}
       </section>
     </div>
     <section className="border-t border-border pt-6"><h2 className="title-2">Change password</h2>
@@ -95,7 +99,7 @@ export function CustomerAccountPanel({ user, memberNumber, signOut }: { user: Us
       </form>
     </section>
     <section className="border-t border-border pt-6"><div className="flex items-center justify-between gap-3"><h2 className="title-2 flex items-center gap-2"><Receipt size={22}/>My orders</h2><Button asChild variant="ghost"><Link to="/shop" search={{view: "orders"}}>View all<ArrowUpRight size={18}/></Link></Button></div>
-      {orders.isError ? <p role="alert" className="body-6 mt-4 text-destructive">Could not load orders. <Button variant="link" onClick={() => void orders.refetch()}>Try again</Button></p> : orders.isPending ? <div role="status" aria-label="Loading orders" className="mt-4 space-y-3">{[1,2,3].map(i=><div key={i} className="h-20 animate-pulse rounded-lg bg-muted" />)}</div> : !orders.data?.length ? <div className="py-8 text-center"><ShoppingBag size={32} className="mx-auto text-muted-foreground"/><p className="title-3 mt-3">No orders yet</p><Button asChild className="mt-4"><Link to="/shop">Browse shop<ArrowUpRight size={18}/></Link></Button></div> : <ul className="mt-4 divide-y divide-border">{orders.data.slice(0, 5).map(o => <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="min-w-0"><p className="title-4 break-words">{o.items.map(i => i.product_name).join(", ") || o.order_number}</p><p className="caption-3 mt-1 text-muted-foreground">{o.order_number} · {new Date(o.created_at).toLocaleDateString("en-GB")}</p></div><div className="text-right"><p className="body-6 tabular-nums">{o.currency==='XTR'?o.stars_total:Number(o.total).toFixed(2)} {o.currency}</p><p className={`caption-3 mt-1 ${o.status === "delivered" ? "text-success" : "text-muted-foreground"}`}>{o.status.replaceAll("_", " ")}</p>{["under_review", "awaiting_email"].includes(o.status) && o.submitted_at && <ReviewCountdown submittedAt={o.submitted_at} className="caption-3 mt-1 text-primary"/>}</div></li>)}</ul>}
+      {orders.isError ? <p role="alert" className="body-6 mt-4 text-destructive">Could not load orders. <Button variant="link" onClick={() => void orders.refetch()}>Try again</Button></p> : orders.isPending ? <div role="status" aria-label="Loading orders" className="mt-4 space-y-3">{[1,2,3].map(i=><div key={i} className="h-20 animate-pulse rounded-lg bg-muted" />)}</div> : !orders.data?.length ? <div className="py-8 text-center"><ShoppingBag size={32} className="mx-auto text-muted-foreground"/><p className="title-3 mt-3">No orders yet</p><Button asChild className="mt-4"><Link to="/shop">Browse shop<ArrowUpRight size={18}/></Link></Button></div> : <ul className="mt-4 divide-y divide-border">{orders.data.slice(0, 5).map(o => <li key={o.id}><Link to="/shop" search={{view: "orders"}} aria-label={`Open order ${o.order_number}`} className="-mx-2 flex flex-wrap items-center justify-between gap-3 rounded-lg px-2 py-4 transition hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><div className="min-w-0"><p className="title-4 break-words">{o.items.map(i => i.product_name).join(", ") || o.order_number}</p><p className="caption-3 mt-1 text-muted-foreground">{o.order_number} · {new Date(o.created_at).toLocaleDateString("en-GB")}</p></div><div className="text-right"><p className="body-6 tabular-nums">{o.currency==='XTR'?o.stars_total:Number(o.total).toFixed(2)} {o.currency}</p><p className={`caption-3 mt-1 ${o.status === "delivered" ? "text-success" : "text-muted-foreground"}`}>{o.status.replaceAll("_", " ")}</p>{["under_review", "awaiting_email"].includes(o.status) && o.submitted_at && <ReviewCountdown submittedAt={o.submitted_at} className="caption-3 mt-1 text-primary"/>}</div></Link></li>)}</ul>}
     </section>
     <CustomerNotices userId={user.id} />
   </section>;

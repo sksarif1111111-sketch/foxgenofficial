@@ -11,7 +11,8 @@ export function resolveDisplayCurrency(input: {
   detectedCountry?: string | null;
 }): DisplayCurrency {
   if (input.preference === "INR" || input.preference === "USD") return input.preference;
-  const country = (input.accountCountry || input.detectedCountry || "").toUpperCase();
+  // The visitor's detected location decides; the account country is only a fallback when no location is known.
+  const country = (input.detectedCountry || input.accountCountry || "").toUpperCase();
   return country === "IN" ? "INR" : "USD";
 }
 

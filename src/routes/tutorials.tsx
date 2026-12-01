@@ -26,7 +26,7 @@ const STEPS = [
   { icon: CreditCard, title: "Pay", text: "Choose UPI (India), Binance Pay, USDT on BNB Smart Chain (BEP-20) or your wallet balance. Send the exact amount shown to the address or ID at checkout." },
   { icon: UploadSimple, title: "Upload the screenshot and transaction ID", text: "After paying, upload a clear screenshot of the payment and paste the transaction ID / UTR exactly as your payment app shows it. Both are needed." },
   { icon: Clock, title: "What happens next", text: "A real person reviews your payment — usually within 30 minutes. After approval you receive the product by email, on your My Orders page and in Telegram if your account is linked." },
-  { icon: Ticket, title: "Use a coupon", text: "At checkout, type your code in “Apply coupon” and tap Apply. The discount and new total appear before you pay. Students can use FOXGEN STUDENT for 10% off every product." },
+  { icon: Ticket, title: "Use a coupon", text: "At checkout, type your code in “Apply coupon” and tap Apply. The discount and new total appear before you pay. Students can find their student coupon on the My account page." },
 ];
 
 const SAFETY = [
