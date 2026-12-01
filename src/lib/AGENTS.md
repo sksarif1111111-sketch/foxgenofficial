@@ -5,4 +5,5 @@
 - Email fulfillment shares the order delivery lock and persists provider idempotency keys; uncertain Telegram sends block replay until verified.
 - Use the shared order policy for funding inactivity and customer validation; member aggregates and operational statistics keep currencies separate.
 - Student voucher = coupon chosen in Admin (`student_coupon_id`); display only, pricing stays server-side.
-- Display currency: manual choice, then detected country, then account country.
+- Website display currency: detected country, then account country; no manual switch. Telegram always shows INR and USD.
+- Member totals use `totalMemberCount` (Telegram profiles + unlinked website accounts) everywhere.
