@@ -1,5 +1,12 @@
 # Roadmap
 
+## Header, currency, student coupon, bot members (Dec 2 2026)
+- [x] Phone header: bigger Foxy AI Hub name, ₹/$ + theme + My orders moved into the menu; My account order rows open My orders.
+- [x] Prices follow the visitor's location (India ₹, elsewhere $).
+- [x] Student voucher editable from Admin Coupons (Use as student voucher).
+- [x] Bot Home and Products show the live member count under the store name.
+- [ ] New logo — waits for the owner's image.
+
 ## Store backend specification (Dec 2 2026)
 - [x] Audited all 13 sections against live schema and source; gaps fixed with file:line references reported to the owner.
 - [x] One locked state machine (`shop_orders_guard` + `shop_transition_order`), monotonic versions, delivered only after a sent job; approve/reject/expire/deliver use it.

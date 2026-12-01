@@ -31,7 +31,7 @@ export function BrandMark({ compact = false, tone = "default" }: { compact?: boo
     <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${BRAND.name} home`}>
       <img src={BRAND.mark} alt="" width={48} height={48} decoding="async" className="size-11 shrink-0 rounded-xl bg-ink object-cover shadow-soft ring-1 ring-border sm:size-12" />
       {!compact && (
-        <span className={`min-w-0 truncate whitespace-nowrap text-xl font-bold leading-none tracking-tight max-[339px]:text-lg lg:text-lg xl:text-xl ${tone === "inverse" ? "" : ""}`}>{BRAND.name}</span>
+        <span className={`min-w-0 truncate whitespace-nowrap text-xl font-bold leading-none tracking-tight max-[339px]:text-lg lg:text-lg xl:text-xl`}>{BRAND.name}</span>
       )}
     </Link>
   );
@@ -132,7 +132,7 @@ export function SiteNav({ right, announcement }: { right?: ReactNode; announceme
             </div>
             {user ? <Link to="/account" aria-label="My account" title="My account" className="hidden size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"><UserCircle size={22}/></Link>
               : <SignInButton variant="ghost" size="icon" aria-label="Sign in" title="Sign in" className="hidden size-10 rounded-full text-muted-foreground sm:inline-flex"><UserCircle size={22}/></SignInButton>}
-            <BuyNowLink tone="navy" className="button-sm hidden whitespace-nowrap px-4 sm:inline-flex">
+            <BuyNowLink tone="navy" className="button-sm whitespace-nowrap px-4 max-sm:hidden">
               <ShoppingBagOpen size={16} weight="bold" aria-hidden="true" /> Buy now
             </BuyNowLink>
             <MenuToggle open={open} onClick={() => setOpen((v) => !v)} />
