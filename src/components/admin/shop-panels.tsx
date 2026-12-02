@@ -71,6 +71,8 @@ const DELIVERY_REASONS: Record<string, string> = {
   no_email: "This order has no confirmed delivery email yet.",
   telegram_material_too_long: "Delivery material is too long for one Telegram message. Shorten it or use email.",
   telegram_send_failed: "Telegram could not deliver. Check the delivery job and retry.",
+  blocked: "The customer has blocked the bot. The order stays waiting; retry after they unblock it.",
+  no_telegram: "This order has no Telegram chat to deliver to.",
   delivery_in_progress: "Delivery is already in progress.",
   delivery_uncertain: "Telegram delivery could not be confirmed. Check with the customer before another send; automatic retries are blocked.",
   delivery_failed: "Nothing was delivered. The order is still waiting for fulfillment. Check the channel results and retry.",

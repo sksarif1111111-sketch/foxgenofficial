@@ -15,6 +15,9 @@ test("approve-and-deliver only starts from review or an already confirmed order"
   expect(canApproveAndDeliver({ status: "awaiting_fulfillment", confirmed_at: "t", stock_consumed: true })).toBe(true);
   expect(canApproveAndDeliver({ status: "awaiting_email", confirmed_at: "t", stock_consumed: true })).toBe(true);
   for (const status of ["awaiting_payment", "awaiting_email", "cancelled", "expired", "rejected", "delivered"]) expect(canApproveAndDeliver({ status, confirmed_at: null, stock_consumed: false })).toBe(false);
+  // Older Telegram orders stuck in the retired email step can still be approved and delivered in chat.
+  expect(canApproveAndDeliver({ status: "awaiting_email", confirmed_at: null, stock_consumed: false, channel: "telegram" })).toBe(true);
+  expect(canApproveAndDeliver({ status: "awaiting_email", confirmed_at: null, stock_consumed: false, channel: "website" })).toBe(false);
 });
 
 test("upsert_product accepts partial updates and resend_delivery needs a channel", () => {

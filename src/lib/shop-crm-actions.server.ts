@@ -117,13 +117,13 @@ export async function approveAndDeliver(input: { order_id: string; fields: Deliv
   if (!order) return fail(404, "ORDER_NOT_FOUND");
   if (!canApproveAndDeliver(order)) return fail(409, "ORDER_STATE_CONFLICT", `Order is ${order.status}.`);
   const { shopApproveOrder } = await import("@/lib/shop-actions.server");
-  const { sendTelegramDelivery, sendFulfillmentEmail } = await import("@/lib/shop.server");
+  const { sendTelegramDelivery, sendFulfillmentEmail, notifyBuyerTelegram } = await import("@/lib/shop.server");
   if (!order.stock_consumed) {
-    try { await shopApproveOrder({ id: order.id, notes: "Approved from CRM" }, "crm"); }
+    try { await shopApproveOrder({ id: order.id, notes: "Approved from CRM", quiet: true }, "crm"); }
     catch { return fail(409, "ORDER_STATE_CONFLICT", "Order is not waiting for payment approval."); }
   }
   // A confirmed order still waiting for its activation email receives credentials with this action.
-  if (order.status === "awaiting_email" || order.status === "payment_confirmed") {
+  if ((order.status === "awaiting_email" && (order.confirmed_at !== null || order.stock_consumed)) || order.status === "payment_confirmed") {
     const moved = await db.rpc("shop_transition_order", { _id: order.id, _to: "awaiting_fulfillment", _actor: "crm", _reason: "Delivery details supplied by CRM" });
     if (moved.error) return fail(409, "ORDER_STATE_CONFLICT", "Order is not ready for delivery.");
   }
@@ -147,6 +147,8 @@ export async function approveAndDeliver(input: { order_id: string; fields: Deliv
   // Delivered only when a real channel reached the buyer; otherwise keep it waiting for fulfillment.
   if (delivery["telegram"] !== "sent" && delivery["email"] !== "sent") {
     await orderEvent(order.id, "delivery_failed", "crm", Object.entries(delivery).map(([k, v]) => `${k}=${v}`).join(", "));
+    // The approval notice was held back for the delivery; send it now so the buyer knows the payment is confirmed.
+    if (!order.stock_consumed && isTelegram && delivery["telegram"] !== "blocked") await notifyBuyerTelegram(order.id, "Payment successful. Please wait while we prepare your access. We will notify you when your access is ready.", "payment_approved").catch(() => undefined);
     await resync(order.id, order.customer_external_id);
     return { status: 409, body: { ok: false, error: "DELIVERY_FAILED", code: "DELIVERY_FAILED", message: "No delivery channel reached the customer. The order stays awaiting fulfillment.", delivery } };
   }

@@ -4,7 +4,7 @@ import { shopActionSchema } from "./shop-actions.contract";
 import { crmOrderRecord } from "./shop-crm.payload";
 
 test("SLA defaults to exactly 30 minutes", () => { expect(deliverySlaMinutes()).toBe(30); expect(deliverySlaMinutes("45")).toBe(45); });
-test("Telegram skips email except explicit product requirement", () => { expect(needsDeliveryEmail({ channel: "telegram" }, false)).toBe(false); expect(needsDeliveryEmail({ channel: "telegram" }, true)).toBe(true); });
+test("Telegram orders never need an email, even when the product asks for one", () => { expect(needsDeliveryEmail({ channel: "telegram" }, false)).toBe(false); expect(needsDeliveryEmail({ channel: "telegram", telegram_user_id: 1 }, true)).toBe(false); });
 test("Telegram ID also skips the optional email step", () => { expect(needsDeliveryEmail({ channel: "website", telegram_user_id: 1 }, false)).toBe(false); });
 test("Website email path stays required", () => { expect(needsDeliveryEmail({ channel: "website" }, false)).toBe(true); });
 const start = "2026-11-11T00:00:00Z";

@@ -7,3 +7,4 @@
 - Student voucher = coupon chosen in Admin (`student_coupon_id`); display only, pricing stays server-side.
 - Website display currency: detected country, then account country; no manual switch. Telegram always shows INR and USD.
 - Member totals use `totalMemberCount` (Telegram profiles + unlinked website accounts) everywhere.
+- Telegram bot orders never use the email step (whatever the product's email flag); delivery goes only to the order's bot chat, followed by one thank-you message. Website orders keep email.

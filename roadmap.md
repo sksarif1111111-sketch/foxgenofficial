@@ -270,3 +270,10 @@
 - [x] Licence Center credit plans (100–500 + custom, validity days) and Add credits on every key.
 - [x] Extension balance/spend/heartbeat go to the Store; 1 credit per prompt; insufficient popup in English; workspace row reads Lovable Pro.
 - [ ] Publish so the official site serves the new credit endpoints and 5.40 download.
+
+## Telegram orders without email (Dec 2 2026)
+- [x] Telegram bot orders never ask for an email; payment proof goes straight to review.
+- [x] Admin/CRM approve delivers only to the order's own bot chat, then one thank-you message.
+- [x] Four Telegram orders stuck waiting for an email moved back to review (not approved).
+- [ ] Database tune-ups (licence check writes, duplicate indexes, bot job timing, old schedule log) — waiting for the owner's go-ahead.
+- [ ] Publish so the live bot uses the new flow.

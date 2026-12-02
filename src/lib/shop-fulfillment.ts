@@ -5,9 +5,13 @@ export function deliverySlaMinutes(raw?: string | number) {
   return Number.isFinite(n) && n > 0 ? n : 30;
 }
 
+/** Telegram bot orders deliver only in the buyer's bot chat and never ask for an email; website orders keep email. */
 export function needsDeliveryEmail(order: { channel: string; telegram_user_id?: number | null }, required: boolean) {
-  return order.channel === "telegram" || order.telegram_user_id != null ? required : true;
+  if (order.channel === "telegram") return false;
+  return order.telegram_user_id != null ? required : true;
 }
+
+export const TELEGRAM_THANK_YOU = "🙏 <b>Thank you for your order!</b>\nWe hope you enjoy it. If you need any help, just message us here.";
 
 export function deliveryClock(order: { status: string; confirmed_at?: string | null; delivered_at?: string | null }, minutes = 30, now = Date.now()) {
   const start = Date.parse(order.confirmed_at ?? "");

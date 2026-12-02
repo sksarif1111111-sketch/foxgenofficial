@@ -146,12 +146,11 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
             await logBotError("payment", "Stars amount/currency mismatch", update.message.from?.id ?? null, pending.id);
             return Response.json({ ok: true });
           }
-          const { orderRequiresEmail } = await import("@/lib/shop.server");
-          const requiresEmail = await orderRequiresEmail({ id: pending.id, channel: "telegram" });
           const { data: updated } = await db
             .from("shop_orders")
             .update({
-              status: requiresEmail ? "awaiting_email" : "awaiting_fulfillment",
+              // Telegram orders never ask for an email; delivery happens in this chat.
+              status: "awaiting_fulfillment",
               stock_consumed: true,
               telegram_charge_id: sp.telegram_payment_charge_id,
               submitted_at: now,
@@ -174,7 +173,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
             chat_id: update.message.chat.id,
             text:
               `⭐ Payment received for order <b>${updated.order_number}</b>.\n\n` +
-              (requiresEmail ? `Please enter the email address where you want to receive your activation link or product access.` : `Your access will be delivered right here in this chat. Please wait while we prepare your order.`),
+              `Your access will be delivered right here in this chat. Please wait while we prepare your order.`,
             parse_mode: "HTML",
           });
           return Response.json({ ok: true });
@@ -344,46 +343,6 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
             return Response.json({ ok: true, handled_error: true });
           }
           return Response.json({ ok: false }, { status: 500 });
-        }
-
-        // ---------- delivery email capture for a paid Telegram order ----------
-        if (text && !text.startsWith("/") && text.includes("@")) {
-          const { data: pending } = await db
-            .from("shop_orders")
-            .select("id, order_number")
-            .eq("profile_id", profile.id)
-            .eq("channel", "telegram")
-            .eq("status", "awaiting_email")
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-          if (pending) {
-            const { setOrderEmails, reviewMinutes } = await import("@/lib/shop.server");
-            try {
-              const result = await setOrderEmails(pending.id, text);
-              await db
-                .from("shop_orders")
-                .update({ status: "awaiting_fulfillment", updated_at: new Date().toISOString() })
-                .eq("id", pending.id)
-                .eq("status", "under_review")
-                .not("confirmed_at", "is", null);
-              const minutes = await reviewMinutes();
-              await send(
-                `Please wait. My owner is checking your payment.\n` +
-                  `Your delivery email: ${esc(result.emails.join(", "))}\n` +
-                  `Estimated review time: about ${minutes} minutes.\n` +
-                  `Order ID: ${esc(result.order_number)}\n` +
-                  `You will receive an update when your order is confirmed.`,
-                [[{ text: "🧾 My Orders", callback_data: "myorders" }], [{ text: `${E("back", "⬅️")} Home`, callback_data: "menu" }]],
-              );
-            } catch (error) {
-              await send(
-                `${E("error", "⚠️")} ${esc(error instanceof Error ? error.message : "That email could not be saved.")}\nPlease send the email address again.`,
-                [],
-              );
-            }
-            return Response.json({ ok: true });
-          }
         }
 
         const COMMAND_ALIASES: Record<string, string> = {

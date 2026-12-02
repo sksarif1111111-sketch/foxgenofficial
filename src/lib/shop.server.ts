@@ -1,5 +1,5 @@
 import { db, getSettings, logActivity, tg } from "@/lib/hub.server";
-import { needsDeliveryEmail, telegramDeliveryText } from "@/lib/shop-fulfillment";
+import { needsDeliveryEmail, telegramDeliveryText, TELEGRAM_THANK_YOU } from "@/lib/shop-fulfillment";
 
 export type ShopChannel = "website" | "telegram";
 
@@ -141,7 +141,7 @@ export function shapeProduct(row: Record<string, unknown>, channel: ShopChannel,
     min_per_order: Number(row['min_per_order'] ?? 1),
     availability,
     delivery_method: String(row["delivery_method"] ?? "email_manual"),
-    requires_buyer_email: channel === "telegram" ? row["requires_buyer_email"] === true : row["requires_buyer_email"] !== false,
+    requires_buyer_email: channel === "telegram" ? false : row["requires_buyer_email"] !== false,
     installation_instructions: (row["installation_instructions"] as string) ?? null,
     warranty_label: (row["warranty_label"] as string) ?? null,
     download_url: (row["download_url"] as string) ?? null,
@@ -472,6 +472,8 @@ export async function sendFulfillmentEmail(orderId: string, actor = "system"): P
 export { db };
 
 export async function orderRequiresEmail(order: { id: string; channel: string; telegram_user_id?: number | null }) {
+  // Telegram orders are delivered in the bot chat only, whatever the product's email setting says.
+  if (order.channel === "telegram") return false;
   if (needsDeliveryEmail(order, false)) return true;
   const { data: items, error } = await db.from("shop_order_items").select("product_id,snapshot").eq("order_id", order.id);
   if (error) throw new Error("Could not check email requirements.");
@@ -522,11 +524,13 @@ export async function sendTelegramDelivery(orderId: string, actor = "admin", cha
       : await db.from("shop_delivery_jobs").insert({ order_id: orderId, channel: "telegram", kind: "delivered", idempotency_key: `${orderId}:telegram:delivered`, target: String(targetChat), status: "queued", payload: { fulfillment: true }, attempts: 1 }).select("id").maybeSingle();
     const job = claim.data;
     if (claim.error || !job) return { ok: false, reason: "delivery_in_progress" };
-    let sent = false;let uncertain=false;
-    try { const result = await tg("sendMessage", { chat_id: targetChat, text, parse_mode: "HTML", disable_web_page_preview: true }); sent = result.ok; } catch { uncertain=true; /* An accepted message can lose its response; never replay blindly. */ }
+    let sent = false;let uncertain=false;let botBlocked=false;
+    try { const result = await tg("sendMessage", { chat_id: targetChat, text, parse_mode: "HTML", disable_web_page_preview: true }); sent = result.ok; botBlocked = !result.ok && result.error_code === 403; } catch { uncertain=true; /* An accepted message can lose its response; never replay blindly. */ }
     if (!sent) {
-      await db.from("shop_delivery_jobs").update({ status: uncertain?"blocked":"failed", last_error: uncertain?"delivery_uncertain":"telegram_failed" }).eq("id", job.id);
-      return { ok: false, reason: uncertain?"delivery_uncertain":"telegram_send_failed" };
+      // A blocked bot was definitely not delivered, so the same row stays retryable once the buyer unblocks it.
+      await db.from("shop_delivery_jobs").update({ status: uncertain?"blocked":"failed", last_error: uncertain?"delivery_uncertain":botBlocked?"bot_blocked":"telegram_failed" }).eq("id", job.id);
+      if (botBlocked) await db.from("profiles").update({ bot_blocked_at: new Date().toISOString() }).eq("telegram_user_id", Number(targetChat));
+      return { ok: false, reason: uncertain?"delivery_uncertain":botBlocked?"blocked":"telegram_send_failed" };
     }
     const now = new Date().toISOString();
     const result = await db.from("shop_delivery_jobs").update({ status: "sent", sent_at: now }).eq("id", job.id);
@@ -535,8 +539,8 @@ export async function sendTelegramDelivery(orderId: string, actor = "admin", cha
       const updated = await db.rpc("shop_transition_order", { _id: orderId, _to: "delivered", _actor: actor, _reason: "Telegram fulfillment" });
       if (updated.error) return { ok: false, reason: "delivery_record_failed" };
     }
-    // Ask for a 1–5 rating; best effort, never affects delivery.
-    if (order.profile_id) void tg("sendMessage", { chat_id: targetChat, text: "⭐ <b>Rate your purchase · 1–5</b>\nHow was your order?", parse_mode: "HTML", reply_markup: { inline_keyboard: [[1, 2, 3, 4, 5].map(n => ({ text: `${n}⭐`, callback_data: `rate:${orderId}:${n}` }))] } }).catch(() => undefined);
+    // One thank-you message after delivery (optional 1–5 rating buttons for bot buyers); best effort, never affects delivery.
+    await tg("sendMessage", { chat_id: targetChat, text: TELEGRAM_THANK_YOU, parse_mode: "HTML", ...(order.profile_id ? { reply_markup: { inline_keyboard: [[1, 2, 3, 4, 5].map(n => ({ text: `${n}⭐`, callback_data: `rate:${orderId}:${n}` }))] } } : {}) }).catch(() => undefined);
     return { ok: true };
   } finally { await releaseLock(lock); }
 }

@@ -3,9 +3,10 @@ export type ActionResult = { status: number; body: Record<string, unknown> };
 const fail = (status: number, error: string, message?: string): ActionResult => ({ status, body: { ok: false, error, code: error, ...(message ? { message } : {}) } });
 
 /** Approve-and-deliver starts from review, or from an order whose payment is already confirmed. */
-export function canApproveAndDeliver(order: { status: string; confirmed_at: string | null; stock_consumed: boolean }) {
+export function canApproveAndDeliver(order: { status: string; confirmed_at: string | null; stock_consumed: boolean; channel?: string }) {
   if (["under_review", "payment_submitted", "payment_confirmed", "awaiting_fulfillment"].includes(order.status)) return true;
-  return order.status === "awaiting_email" && (order.confirmed_at !== null || order.stock_consumed);
+  // Older Telegram orders may still sit in the retired email step; they are reviewed like any other proof.
+  return order.status === "awaiting_email" && (order.channel === "telegram" || order.confirmed_at !== null || order.stock_consumed);
 }
 
 /** Map a thrown Store error to the CRM status contract. */
