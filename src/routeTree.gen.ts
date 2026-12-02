@@ -43,6 +43,7 @@ import { Route as ApiPublicTelegramAvatarRouteImport } from './routes/api/public
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicShopV1ResourceRouteImport } from './routes/api/public/shop/v1/$resource'
 import { Route as ApiPublicShopV1ActionsRouteImport } from './routes/api/public/shop/v1/actions'
 import { Route as ApiPublicShopV1PaymentProofIdRouteImport } from './routes/api/public/shop/v1/payment-proof/$id'
@@ -223,6 +224,12 @@ const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
   path: '/lovable/email/auth/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicShopV1ResourceRoute = ApiPublicShopV1ResourceRouteImport.update({
   id: '/api/public/shop/v1/$resource',
   path: '/api/public/shop/v1/$resource',
@@ -281,6 +288,7 @@ export interface FileRoutesByFullPath {
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/shop/v1/$resource': typeof ApiPublicShopV1ResourceRoute
   '/api/public/shop/v1/actions': typeof ApiPublicShopV1ActionsRoute
   '/api/public/shop/v1/payment-proof/$id': typeof ApiPublicShopV1PaymentProofIdRoute
@@ -321,6 +329,7 @@ export interface FileRoutesByTo {
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/shop/v1/$resource': typeof ApiPublicShopV1ResourceRoute
   '/api/public/shop/v1/actions': typeof ApiPublicShopV1ActionsRoute
   '/api/public/shop/v1/payment-proof/$id': typeof ApiPublicShopV1PaymentProofIdRoute
@@ -362,6 +371,7 @@ export interface FileRoutesById {
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/shop/v1/$resource': typeof ApiPublicShopV1ResourceRoute
   '/api/public/shop/v1/actions': typeof ApiPublicShopV1ActionsRoute
   '/api/public/shop/v1/payment-proof/$id': typeof ApiPublicShopV1PaymentProofIdRoute
@@ -404,6 +414,7 @@ export interface FileRouteTypes {
     | '/api/public/telegram/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
     | '/api/public/shop/v1/$resource'
     | '/api/public/shop/v1/actions'
     | '/api/public/shop/v1/payment-proof/$id'
@@ -444,6 +455,7 @@ export interface FileRouteTypes {
     | '/api/public/telegram/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
     | '/api/public/shop/v1/$resource'
     | '/api/public/shop/v1/actions'
     | '/api/public/shop/v1/payment-proof/$id'
@@ -484,6 +496,7 @@ export interface FileRouteTypes {
     | '/api/public/telegram/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
     | '/api/public/shop/v1/$resource'
     | '/api/public/shop/v1/actions'
     | '/api/public/shop/v1/payment-proof/$id'
@@ -525,6 +538,7 @@ export interface RootRouteChildren {
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicShopV1ResourceRoute: typeof ApiPublicShopV1ResourceRoute
   ApiPublicShopV1ActionsRoute: typeof ApiPublicShopV1ActionsRoute
   ApiPublicShopV1PaymentProofIdRoute: typeof ApiPublicShopV1PaymentProofIdRoute
@@ -771,6 +785,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/shop/v1/$resource': {
       id: '/api/public/shop/v1/$resource'
       path: '/api/public/shop/v1/$resource'
@@ -837,6 +858,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicShopV1ResourceRoute: ApiPublicShopV1ResourceRoute,
   ApiPublicShopV1ActionsRoute: ApiPublicShopV1ActionsRoute,
   ApiPublicShopV1PaymentProofIdRoute: ApiPublicShopV1PaymentProofIdRoute,

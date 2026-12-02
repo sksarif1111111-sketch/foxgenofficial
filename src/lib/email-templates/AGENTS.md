@@ -1,0 +1,2 @@
+- Send app emails only through the server-only send helper with fixed per-feature templates and event-based idempotency keys; managed delivery owns retries, suppression, and unsubscribe, so no email queue or tables belong here.
+- Use the shared brand name for the sender; domain constants are managed by the email scaffold.
