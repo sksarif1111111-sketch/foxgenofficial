@@ -84,7 +84,9 @@
 }
 
 :root,
-:root:not(.dark) .surface-light {
+:root:not(.dark) .surface-light,
+:root:not(.dark) .surface-ink,
+:root:not(.dark) .surface-violet {
   --radius: 0.75rem;
   --background: oklch(0.975 0.014 85);
   --foreground: oklch(0.21 0.06 272);
@@ -173,56 +175,18 @@
   --switch-moon: oklch(0.3 0.018 260);
 }
 
-/* Near-black surfaces (hero bands, footer, access screens) — skill palette #181818 / #1F1F1F / #272727 / #313131. */
+/* Elevated surfaces inherit the selected theme, including footer and access screens. */
 .surface-ink {
-  --background: oklch(0.205 0 0);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.235 0 0);
-  --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.235 0 0);
-  --popover-foreground: oklch(0.97 0 0);
-  --secondary: oklch(0.31 0 0);
-  --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.268 0 0);
-  --muted-foreground: oklch(0.74 0 0);
-  --accent: oklch(0.268 0 0);
-  --accent-foreground: oklch(0.86 0.08 250);
-  --primary: oklch(0.74 0.13 250);
-  --primary-foreground: oklch(0.205 0 0);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.74 0.13 250);
   background-color: var(--background);
   color: var(--foreground);
 }
 
-/* Dark violet stage for the Extension licence manager. */
+/* Violet lighting is shared by both themes; it never forces a dark canvas. */
 .surface-violet {
-  --background: oklch(0.17 0.04 285);
-  --foreground: oklch(0.96 0.01 290);
-  --card: oklch(0.22 0.045 285 / 70%);
-  --card-foreground: oklch(0.96 0.01 290);
-  --popover: oklch(0.22 0.045 285);
-  --popover-foreground: oklch(0.96 0.01 290);
-  --secondary: oklch(0.27 0.05 285);
-  --secondary-foreground: oklch(0.96 0.01 290);
-  --muted: oklch(0.26 0.045 285);
-  --muted-foreground: oklch(0.72 0.03 285);
-  --accent: oklch(0.3 0.08 290);
-  --accent-foreground: oklch(0.85 0.1 290);
-  --primary: oklch(0.62 0.22 292);
-  --primary-foreground: oklch(0.99 0 0);
-  --success: oklch(0.72 0.15 158);
-  --warning: oklch(0.8 0.15 80);
-  --warning-foreground: oklch(0.85 0.14 80);
-  --destructive: oklch(0.66 0.2 20);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.62 0.22 292);
   background-color: var(--background);
   background-image:
-    radial-gradient(60% 50% at 85% 0%, oklch(0.45 0.2 292 / 35%), transparent 70%),
-    radial-gradient(50% 40% at 0% 100%, oklch(0.4 0.18 270 / 25%), transparent 70%);
+    radial-gradient(60% 50% at 85% 0%, var(--ambient-violet), transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, var(--ambient-blue), transparent 70%);
   color: var(--foreground);
 }
 
@@ -430,8 +394,9 @@
 }
 /* Showcase tiles: coloured lighting behind each product. */
 @utility tile-night {
-  background-image: radial-gradient(70% 80% at 30% 0%, oklch(0.45 0.22 300 / 80%), transparent 70%), linear-gradient(160deg, oklch(0.2 0.06 285), oklch(0.14 0.03 280));
-  color: oklch(0.98 0 0);
+  background-color: var(--card);
+  background-image: radial-gradient(70% 80% at 30% 0%, var(--ambient-violet), transparent 70%);
+  color: var(--foreground);
 }
 @utility tile-lavender {
   background-image: radial-gradient(70% 90% at 80% 10%, oklch(0.85 0.1 300), transparent 70%), linear-gradient(160deg, oklch(0.93 0.05 290), oklch(0.88 0.07 280));
@@ -1249,7 +1214,7 @@ body, .min-h-screen.bg-background {
   background-image: radial-gradient(ellipse at 8% 22%, var(--ambient-blue), transparent 62%), radial-gradient(ellipse at 94% 68%, var(--ambient-violet), transparent 62%), radial-gradient(var(--star) 1px, transparent 1.5px);
   background-size: 100% 100vh, 100% 100vh, 34px 34px;
 }
-.dark main > section.bg-card, .dark footer {
+main > section.bg-card, footer {
   background-image: radial-gradient(ellipse at 4% 35%, var(--ambient-blue), transparent 65%), radial-gradient(ellipse at 96% 70%, var(--ambient-violet), transparent 65%);
 }
 @media (width < 768px) {

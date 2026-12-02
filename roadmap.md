@@ -1,5 +1,10 @@
 # Roadmap
 
+## Detailed logo and theme repair (Dec 2 2026)
+- [x] Create and inspect two fox logos with original AI/OTT symbols, as confirmed by the owner.
+- [x] Owner selected the round orbit with eight original icons; shared site logo and favicon updated.
+- [x] Repair black footer/promotion surfaces in light mode; phone/desktop dark → light → dark and reload verified without errors or overflow.
+
 ## Header, currency, student coupon, bot members (Dec 2 2026)
 - [x] Phone header: bigger Foxy AI Hub name, ₹/$ + theme + My orders moved into the menu; My account order rows open My orders.
 - [x] Prices follow the visitor's location (India ₹, elsewhere $).
