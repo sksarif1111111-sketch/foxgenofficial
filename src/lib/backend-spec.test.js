@@ -1,5 +1,6 @@
 import { test, expect, mock } from "bun:test";
-const { actionErrorResult, canApproveAndDeliver } = await import("./crm-action-policy");
+const { actionErrorResult, canApproveAndDeliver, canRejectOrder } = await import("./crm-action-policy");
+const { telegramRejectionText } = await import("./shop-fulfillment");
 const { shopActionSchema } = await import("./shop-actions.contract");
 const { crmOrderRecord } = await import("./shop-crm.payload");
 
@@ -38,4 +39,21 @@ test("CRM order record carries money, items and delivery results but no proof lo
 test("Stars orders keep their own currency and are never added to USD", () => {
   const rec = crmOrderRecord({ id: "o2", currency: "XTR", stars_total: 150, total: 1.5 }, [], false, 30);
   expect([rec.amount, rec.currency]).toEqual([150, "XTR"]);
+});
+
+test("CRM reject is allowed only while payment is unconfirmed", () => {
+  for (const status of ["under_review", "payment_submitted", "awaiting_email"]) expect(canRejectOrder({ status, confirmed_at: null, stock_consumed: false })).toBe(true);
+  for (const status of ["awaiting_fulfillment", "payment_confirmed", "delivered", "completed", "awaiting_payment", "cancelled"]) expect(canRejectOrder({ status, confirmed_at: null, stock_consumed: false })).toBe(false);
+  // A paid order is a conflict even if its status still looks reviewable.
+  expect(canRejectOrder({ status: "awaiting_email", confirmed_at: "2026-12-01T00:00:00Z", stock_consumed: true })).toBe(false);
+  expect(canRejectOrder({ status: "under_review", confirmed_at: null, stock_consumed: true })).toBe(false);
+});
+
+test("reject action needs a reason and the bot message carries the order number and escaped reason", () => {
+  expect(shopActionSchema.safeParse({ action: "reject", order_id: crypto.randomUUID(), reason: "Wrong UTR" }).success).toBe(true);
+  expect(shopActionSchema.safeParse({ action: "reject", order_id: crypto.randomUUID() }).success).toBe(false);
+  const text = telegramRejectionText("FG-001031", "UTR <fake> & unpaid");
+  expect(text).toContain("#FG-001031");
+  expect(text).toContain("UTR &lt;fake&gt; &amp; unpaid");
+  expect(text).not.toContain("<fake>");
 });

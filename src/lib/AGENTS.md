@@ -8,3 +8,4 @@
 - Website display currency: detected country, then account country; no manual switch. Telegram always shows INR and USD.
 - Member totals use `totalMemberCount` (Telegram profiles + unlinked website accounts) everywhere.
 - Telegram bot orders never use the email step (whatever the product's email flag); delivery goes only to the order's bot chat, followed by one thank-you message. Website orders keep email.
+- Order rejection (Admin and CRM) shares `shopRejectOrder`: unconfirmed payments only (`canRejectOrder`), bot orders notified in their chat, website orders by the `order-rejected` app email plus an account notice; a repeat reject replays success without re-notifying.

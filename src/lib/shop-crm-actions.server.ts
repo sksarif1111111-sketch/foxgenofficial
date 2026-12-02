@@ -225,7 +225,11 @@ export async function runShopAction(data: ShopAction): Promise<ActionResult> {
         result = r.ok ? ok(r) : { status: 409, body: { ...r, ok: false, error: "DELIVERY_FAILED", code: "DELIVERY_FAILED" } };
         break;
       }
-      case "reject": result = ok(await actions.shopRejectOrder({ id: data.order_id, reason: data.reason }, "crm")); break;
+      case "reject": {
+        const r = await actions.shopRejectOrder({ id: data.order_id, reason: data.reason }, "crm");
+        result = ok({ status: "rejected", order_id: data.order_id, delivery: r.delivery, ...(r.already_rejected ? { already_rejected: true } : {}) });
+        break;
+      }
       case "request_info": result = ok(await actions.shopRequestInfo({ id: data.order_id, message: data.message }, "crm")); break;
       case "add_fulfillment": result = ok(await actions.shopAddFulfillment({ id: data.order_id, kind: data.kind, content: data.content }, "crm")); break;
       case "deliver_email":

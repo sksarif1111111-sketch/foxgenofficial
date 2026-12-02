@@ -44,21 +44,51 @@ export async function shopApproveOrder(data: { id: string; notes?: string; send?
     return { ok: true, delivery: "pending" };
 }
 
-export async function shopRejectOrder(data: { id: string; reason: string }, actor: "admin" | "crm" = "admin") {
+export type RejectDelivery = { telegram: boolean; email: boolean };
+
+/** Reject an order whose payment is still unconfirmed, then tell the buyer on their own channel. */
+export async function shopRejectOrder(data: { id: string; reason: string }, actor: "admin" | "crm" = "admin"): Promise<{ ok: true; status: "rejected"; delivery: RejectDelivery; already_rejected?: true }> {
     const { db, logActivity } = await import("@/lib/hub.server");
-    const { notifyBuyerTelegram } = await import("@/lib/shop.server");
-    const { data: order } = await db.from("shop_orders").select("*").eq("id", data.id).maybeSingle();
+    const { notifyBuyerTelegram, orderEvent } = await import("@/lib/shop.server");
+    const { canRejectOrder } = await import("@/lib/crm-action-policy");
+    const { data: order } = await db.from("shop_orders").select("id,order_number,status,channel,telegram_user_id,customer_user_id,delivery_emails,activation_email,confirmed_at,stock_consumed").eq("id", data.id).maybeSingle();
     if (!order) throw new Error("ORDER_NOT_FOUND");
-    // Locked transition: releases stock, refunds wallet payments, releases the coupon and writes the audit event.
-    const result=await db.rpc("shop_transition_order",{_id:data.id,_to:"rejected",_actor:actor,_reason:data.reason});
-    if(result.error)throw new Error(result.error.message);
+    // A retry after the order was already rejected answers the same result without notifying the buyer twice.
+    if (order.status === "rejected") return { ok: true, status: "rejected", delivery: { telegram: false, email: false }, already_rejected: true };
+    if (!canRejectOrder(order)) throw new Error("ORDER_STATE_CONFLICT: only orders with unconfirmed payment can be rejected");
+    // Locked transition: releases stock, refunds wallet payments, releases the coupon, stores the reason and writes the audit event.
+    const result = await db.rpc("shop_transition_order", { _id: data.id, _to: "rejected", _actor: actor, _reason: data.reason });
+    if (result.error) throw new Error(result.error.message);
     await logActivity("shop", "Payment rejected", "warning", `${order.order_number} — ${data.reason}`);
-    await notifyBuyerTelegram(
-      data.id,
-      `Your order ${order.order_number} could not be confirmed.\nReason: ${data.reason}\nIf you believe this is a mistake, contact support with your transaction reference.`,
-      "payment_rejected",
-    );
-    return { ok: true };
+
+    const delivery: RejectDelivery = { telegram: false, email: false };
+    const notes: string[] = [];
+    if (order.channel === "telegram") {
+      // Bot orders are told in the buyer's own chat only; no email is involved.
+      const { telegramRejectionText } = await import("@/lib/shop-fulfillment");
+      const sent = await notifyBuyerTelegram(order.id, telegramRejectionText(order.order_number, data.reason), "payment_rejected").catch(() => ({ ok: false, reason: "telegram_failed" }));
+      delivery.telegram = sent.ok;
+      notes.push(`telegram=${sent.ok ? "sent" : sent.reason ?? "failed"}`);
+    } else {
+      let email = order.activation_email?.trim() || order.delivery_emails?.split(",")[0]?.trim() || null;
+      if (!email && order.customer_user_id) email = (await db.from("shop_customer_accounts").select("email").eq("user_id", order.customer_user_id).maybeSingle()).data?.email ?? null;
+      if (email) {
+        try {
+          const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+          const r = await sendTemplateEmail("order-rejected", email, { templateData: { orderNumber: order.order_number, reason: data.reason }, idempotencyKey: `order-rejected-${order.id}` });
+          delivery.email = r.sent;
+          notes.push(`email=${r.sent ? "sent" : r.reason}`);
+        } catch (e) {
+          console.error("rejection email failed", e instanceof Error ? e.message : e);
+          notes.push("email=failed");
+        }
+      } else notes.push("email=no_email");
+      if (order.customer_user_id) {
+        await db.from("customer_notices").insert({ user_id: order.customer_user_id, title: `Order ${order.order_number} was cancelled`, body: `Reason: ${data.reason}`, order_id: order.id });
+      }
+    }
+    await orderEvent(order.id, "rejection_notified", actor, notes.join(", "));
+    return { ok: true, status: "rejected", delivery };
 }
 
 export async function shopRequestInfo(data: { id: string; message: string }, actor: "admin" | "crm" = "admin") {

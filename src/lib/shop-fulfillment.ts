@@ -13,6 +13,12 @@ export function needsDeliveryEmail(order: { channel: string; telegram_user_id?: 
 
 export const TELEGRAM_THANK_YOU = "🙏 <b>Thank you for your order!</b>\nWe hope you enjoy it. If you need any help, just message us here.";
 
+/** Bot message sent when an order is rejected; the reason is HTML-escaped. */
+export function telegramRejectionText(orderNumber: string, reason: string) {
+  const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return `❌ <b>আপনার অর্ডারটি বাতিল করা হয়েছে</b>\n\n<b>অর্ডার আইডি:</b> #${esc(orderNumber.replace(/^#/, ""))}\n<b>কারণ:</b> ${esc(reason)}\n\nকোনো প্রশ্ন থাকলে আমাদের সাপোর্টে যোগাযোগ করুন।`;
+}
+
 export function deliveryClock(order: { status: string; confirmed_at?: string | null; delivered_at?: string | null }, minutes = 30, now = Date.now()) {
   const start = Date.parse(order.confirmed_at ?? "");
   if (!Number.isFinite(start)) return null;

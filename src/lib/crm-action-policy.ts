@@ -9,6 +9,14 @@ export function canApproveAndDeliver(order: { status: string; confirmed_at: stri
   return order.status === "awaiting_email" && (order.channel === "telegram" || order.confirmed_at !== null || order.stock_consumed);
 }
 
+/** Statuses whose payment is still unconfirmed; only these can be rejected. */
+export const REJECTABLE_STATUSES = ["under_review", "payment_submitted", "awaiting_email"];
+
+/** Rejection is allowed only before payment is confirmed or stock is consumed. */
+export function canRejectOrder(order: { status: string; confirmed_at: string | null; stock_consumed: boolean }) {
+  return REJECTABLE_STATUSES.includes(order.status) && order.confirmed_at === null && !order.stock_consumed;
+}
+
 /** Map a thrown Store error to the CRM status contract. */
 export function actionErrorResult(error: unknown): ActionResult {
   const message = error instanceof Error ? error.message : String(error);

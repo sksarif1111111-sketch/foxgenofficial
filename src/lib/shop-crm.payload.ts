@@ -32,7 +32,7 @@ export function crmOrderRecord(order: Row, items: Row[], hasFulfillment: boolean
       customer_name: order["customer_name"], delivery_emails: order["delivery_emails"], telegram_user_id: order["telegram_user_id"],
       payment_method_name: order["payment_method_name"], payment_reference: order["payment_reference"], has_payment_proof: order["has_payment_proof"] === true, proof_submitted_at: order["has_payment_proof"] === true ? order["proof_submitted_at"] ?? null : null, confirmed_at: order["confirmed_at"], delivered_at: order["delivered_at"],
       activation_email: order["activation_email"] ?? null, telegram_username: order["telegram_username"] ?? null,
-      rejected_reason: order["rejected_reason"] ?? null, country_code: order["country_code"] ?? null,
+      rejected_reason: order["rejected_reason"] ?? null, rejected_at: order["rejected_at"] ?? null, country_code: order["country_code"] ?? null,
       delivery_results: order["delivery_results"] ?? [],
       shop_delivery_sla_minutes: sla, items: items.map(i => ({ product_id: i["product_id"] ?? null, product_name: i["product_name"], quantity: i["quantity"], unit_price: i["unit_price"], line_total: i["line_total"], currency: i["currency"] })), has_fulfillment: hasFulfillment,
       original_currency: order["currency"], original_stars_amount: order["stars_total"],
