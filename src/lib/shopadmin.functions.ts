@@ -211,6 +211,7 @@ export const shopSendDelivery = createServerFn({ method: "POST" }).middleware([r
 
 const productShopSchema = z.object({
   id: z.string().uuid().optional(),
+  announce: z.boolean().optional(),
   name: z.string().trim().min(1).max(120),
   slug: z
     .string()
@@ -270,7 +271,7 @@ export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([re
   .inputValidator((input: unknown) => productShopSchema.parse(input))
   .handler(async ({ data }) => {
     const { db, logActivity } = await import("@/lib/hub.server");
-    const { id, ...rest } = data;
+    const { id, announce, ...rest } = data;
     // Supplier-imported products have no slug; derive one so editing them can save.
     const base = rest.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100) || "product";
     const slug = rest.slug || `${base}-${(id ?? crypto.randomUUID()).slice(0, 8)}`;
@@ -303,18 +304,28 @@ export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([re
       stock_quantity: rest.stock_mode === "tracked" ? (rest.stock_quantity ?? 0) : null,
       updated_at: new Date().toISOString(),
     };
+    let savedId: string | null = id ?? null;
     if (id) {
       const { error } = await db.from("products").update(row).eq("id", id);
       if (error) throw new Error("Could not save this product. The short name must be unique.");
     } else {
-      const { error } = await db
+      const { data: created, error } = await db
         .from("products")
-        .insert({ ...row, product_type: "digital", price: rest.price_usdt ?? 0, currency: "USDT", is_free: false });
-      if (error) throw new Error("Could not create this product. The short name must be unique.");
+        .insert({ ...row, product_type: "digital", price: rest.price_usdt ?? 0, currency: "USDT", is_free: false })
+        .select("id")
+        .single();
+      if (error || !created) throw new Error("Could not create this product. The short name must be unique.");
       if (!row.image_url) { const { autoFillProductImages } = await import("@/lib/product-image.server"); await autoFillProductImages(1); }
+      savedId = created.id;
     }
     await logActivity("shop", id ? "Shop product updated" : "Shop product added", "success", row.name);
-    return { ok: true };
+    // A newly added product is announced to bot users once, after it is safely saved.
+    let notice: { ok: true; audience: number; heldUntil: string | null } | { ok: false; reason: string } | null = null;
+    if (announce && savedId) {
+      const { queueProductAlert } = await import("@/lib/bot-alerts.server");
+      notice = await queueProductAlert("product_new", savedId, "admin").catch(() => ({ ok: false as const, reason: "The product was saved, but the bot notification could not be queued." }));
+    }
+    return { ok: true, notice };
   });
 
 export const shopDuplicateProduct = createServerFn({ method: "POST" }).middleware([requireAdminPassword])

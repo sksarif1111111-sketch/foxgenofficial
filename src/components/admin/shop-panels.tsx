@@ -6,6 +6,10 @@ import { marketplaceAssignInventory, marketplaceGenerateImage, marketplaceFillMi
 import { formatReset, msUntilReset } from "@/lib/image-quota";
 import { catalogCategories } from "@/lib/hubcatalog.functions";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { BotSendProgress, useBotAlertPump } from "@/components/admin/bot-alerts";
+import { botNotifyProduct } from "@/lib/bot-alerts.functions";
 import { DeliveryCountdown } from "@/components/admin/delivery-countdown";
 import { memberLabel } from "@/lib/member-number";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -44,7 +48,7 @@ type Notify = (message: string) => void;
 type Row = Record<string, unknown>;
 
 const card = "rounded-2xl border border-border bg-card/60 p-5 backdrop-blur";
-const input = "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
+const input = "w-full rounded-xl border border-border bg-background px-3 py-2 text-base sm:text-sm";
 const primaryBtn = "rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground";
 const ghostBtn = "rounded-xl border border-border px-4 py-2 text-xs font-bold text-muted-foreground";
 
@@ -588,7 +592,38 @@ const numOrNull = (value: string) => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
+function EditorSection({ title, open = false, children }: { title: string; open?: boolean; children: React.ReactNode }) {
+  return (
+    <details open={open} className="group rounded-xl border border-border bg-card">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-bold [&::-webkit-details-marker]:hidden">
+        {title}
+        <span className="text-xs font-medium text-muted-foreground group-open:hidden">Open</span>
+        <span className="hidden text-xs font-medium text-muted-foreground group-open:inline">Close</span>
+      </summary>
+      <div className="space-y-3 border-t border-border p-4">{children}</div>
+    </details>
+  );
+}
+
+type NotifyKind = "product_new" | "product_hot";
+function NotifyMenu({ disabled, large = false, onPick }: { disabled: boolean; large?: boolean; onPick: (kind: NotifyKind) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" disabled={disabled} className={large ? "h-11 px-3" : "rounded-xl px-4 py-2 text-xs font-bold"}>🔔 Notify</Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-52">
+        <DropdownMenuItem onSelect={() => onPick("product_hot")}>🔥 Hot product</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onPick("product_new")}>🆕 New product</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function ShopProductsPanel({ notify }: { notify: Notify }) {
+  const fNotify = useServerFn(botNotifyProduct);
+  const pump = useBotAlertPump();
+  const [announce, setAnnounce] = useState(true);
   const fProducts = useServerFn(shopAdminProducts);
   const fCategories = useServerFn(catalogCategories);
   const fGenerateImage = useServerFn(marketplaceGenerateImage);
@@ -654,6 +689,21 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
     } finally {actionLock.current=false;setBusy(false);}
   };
 
+  const notifyBot = async (row: Row, kind: NotifyKind) => {
+    if (actionLock.current) return;
+    const label = kind === "product_hot" ? "Hot product" : "New product";
+    if (!window.confirm(`Send “${label}” for ${String(row["name"])} to all bot users now?`)) return;
+    actionLock.current = true; setBusy(true);
+    try {
+      const result = await fNotify({ data: { id: String(row["id"]), kind } });
+      if (!result.ok) { notify(result.reason); return; }
+      notify(result.heldUntil ? `${label} notification queued for ${result.audience} bot users. It goes out at 9:00 AM IST.` : `${label} notification is going out to ${result.audience} bot users.`);
+      void pump.start();
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Could not send the notification.");
+    } finally { actionLock.current = false; setBusy(false); }
+  };
+
   const edit = (row: Row) =>
     setDraft({
       id: String(row["id"]),
@@ -698,6 +748,19 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
       status: String(row["status"] ?? "active"),
     });
 
+  const generateFor = async (row: Row) => {
+    const id = String(row["id"]);
+    if (generating || busy || !window.confirm("Generate a picture for this product with Cloudflare AI?")) return;
+    edit(row); setGenerating(true);
+    try {
+      const result = await fGenerateImage({ data: { name: String(row["name"]), description: String(row["description"] ?? "") } });
+      setDraft((d) => (d?.id === id ? { ...d, image_url: result.url } : d));
+      notify("Picture preview ready. Save the product to publish the picture.");
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "Picture generation unavailable. Upload a picture instead.");
+    } finally { setGenerating(false); refreshQuota(); }
+  };
+
   const applySetup = (result: ProductSetupResult) => {
     if (!draft) return;
     setDraft({
@@ -725,9 +788,9 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
     if (!draft || actionLock.current) return;
     actionLock.current=true;setBusy(true);
     try {
-      await fSave({
+      const saved = await fSave({
         data: {
-          ...(draft.id ? { id: draft.id } : {}),
+          ...(draft.id ? { id: draft.id } : { announce: announce && draft.shop_published }),
           name: draft.name,
           slug: draft.slug,
           emoji: draft.emoji,
@@ -768,7 +831,10 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
           status: draft.status as "active" | "draft" | "archived",
         },
       });
-      notify("Product saved.");
+      const notice = saved.notice;
+      if (notice?.ok) { notify(`Product saved. New product notification is going out to ${notice.audience} bot users.`); void pump.start(); }
+      else if (notice) notify(`Product saved. Not announced: ${notice.reason}`);
+      else notify(!draft.id && announce && !draft.shop_published ? "Product saved as hidden, so it was not announced. Publish it, then use Notify." : "Product saved.");
       setDraft(null);
       await load();
     } catch (error) {
@@ -794,7 +860,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
           const r = await fSetupAll({ data: { apply: true } });
           notify(`${r.updated} product(s) set up.`);
         }, "Setup all finished.")}>⚡ Setup all</Button>
-        <Button variant="ghost" type="button" disabled={busy} className={primaryBtn} onClick={() => { setDraft({ ...emptyProduct }); window.setTimeout(() => document.getElementById("product-editor")?.scrollIntoView({ behavior: "smooth" }), 60); }}>
+        <Button variant="ghost" type="button" disabled={busy} className={primaryBtn} onClick={() => { setAnnounce(true); setDraft({ ...emptyProduct }); }}>
           + Add Product
         </Button>
       </div>
@@ -812,7 +878,63 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
       <p className="text-xs text-muted-foreground">{visibleRows.length} of {rows.length} products. Supplier API products refresh name and stock on sync; selling prices stay unchanged; store-only edits (images, Stars price, descriptions) are kept.</p>
 
       {loading && <div className="h-40 animate-pulse rounded-lg bg-muted" />}
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-soft">
+      <BotSendProgress pump={pump} />
+      <ul className="space-y-3 md:hidden">
+        {visibleRows.map((row) => {
+          const id = String(row["id"]);
+          const api = Boolean(row["reseller_product_id"]);
+          const archived = row["status"] === "archived";
+          const published = row["shop_published"] === true;
+          const tracked = row["stock_mode"] === "tracked";
+          const inStock = row["availability"] === "in_stock" && (!tracked || Number(row["stock_quantity"] ?? 0) > 0);
+          return (
+            <li key={id} className={`rounded-xl border border-border bg-card p-3 shadow-soft ${archived ? "opacity-60" : ""}`}>
+              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
+                <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-lg">
+                  {row["image_url"] || row["logo_url"] ? <img src={String(row["image_url"] || row["logo_url"])} alt="" loading="lazy" className="size-9 object-contain" /> : String(row["emoji"] ?? "") || String(row["name"]).charAt(0)}
+                </span>
+                <div className="min-w-0">
+                  <p className="line-clamp-2 text-sm font-semibold leading-snug">{row["featured"] === true && <span className="text-warning" aria-label="Featured">★ </span>}{String(row["name"])}</p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{api ? "Supplier API" : "Store managed"} · {String(row["status"])}{row["duration_label"] ? ` · ${String(row["duration_label"])}` : ""}</p>
+                </div>
+                <Button variant="ghost" type="button" disabled={busy}
+                  className={`h-8 shrink-0 rounded-full px-3 text-xs font-medium ${published ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
+                  onClick={() => void act(() => fState({ data: { id, shop_published: !published } }), published ? "Product hidden from the store and bot." : "Product published to the store and bot.")}>
+                  {published ? "Published" : "Hidden"}
+                </Button>
+              </div>
+              <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+                {([["USDT", row["price_usdt"] == null ? "—" : Number(row["price_usdt"]).toFixed(2)], ["INR", row["price_inr"] == null ? "auto" : `₹${Number(row["price_inr"]).toFixed(0)}`], ["Stars", row["price_stars"] == null ? "—" : String(row["price_stars"])]] as const).map(([label, value]) => (
+                  <div key={label} className="rounded-lg bg-muted/60 px-2 py-1.5">
+                    <dt className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</dt>
+                    <dd className="text-sm font-bold tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className={`mt-2 text-xs font-medium ${inStock ? "text-success" : "text-destructive"}`}>
+                {inStock ? "● In stock" : `● ${String(row["availability"]) === "coming_soon" ? "Coming soon" : "Out of stock"}`}{tracked ? ` · ${String(row["stock_quantity"] ?? 0)} left` : ""}
+              </p>
+              <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
+                <Button type="button" disabled={busy} className="h-11 font-bold" onClick={() => edit(row)}>Edit</Button>
+                <NotifyMenu disabled={busy} large onPick={(kind) => void notifyBot(row, kind)} />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><Button type="button" variant="outline" className="h-11 px-3" disabled={busy} aria-label={`More actions for ${String(row["name"])}`}>More</Button></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-48">
+                    <DropdownMenuItem onSelect={() => void act(() => fState({ data: { id, featured: !(row["featured"] === true) } }), row["featured"] ? "Removed from featured." : "Marked as featured on the Home page.")}>{row["featured"] ? "Remove from featured" : "Feature on Home"}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void act(() => fDuplicate({ data: { id } }), "Product duplicated as a hidden draft.")}>Duplicate</DropdownMenuItem>
+                    {!row["image_url"] && <DropdownMenuItem onSelect={() => void generateFor(row)}>Generate picture</DropdownMenuItem>}
+                    <DropdownMenuItem onSelect={() => void act(() => fState({ data: { id, status: archived ? "active" : "archived" } }), archived ? "Product restored." : "Product archived.")}>{archived ? "Restore" : "Archive"}</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="text-destructive" onSelect={() => { if (!window.confirm(`Remove “${String(row["name"])}” from website and Telegram? Supplier products stay removed on future syncs. Order history is retained.`)) return; void act(() => fDeleteProduct({ data: { id } }), "Product deleted."); }}>Delete</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </li>
+          );
+        })}
+        {!loading && !visibleRows.length && <li className="rounded-xl border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground">No products match.</li>}
+      </ul>
+      <div className="hidden overflow-hidden rounded-xl border border-border bg-card shadow-soft md:block">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-left text-sm">
             <thead className="bg-muted/50 text-xs text-muted-foreground">
@@ -858,8 +980,9 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1.5">
-                        {!row['image_url'] && <Button size="sm" variant="outline" disabled={busy||generating} onClick={async()=>{if(generating||busy||!window.confirm('Generate a picture for this product with Cloudflare AI?'))return;edit(row);setGenerating(true);try{const result=await fGenerateImage({data:{name:String(row['name']),description:String(row['description']??'')}});setDraft(d=>d?.id===id?{...d,image_url:result.url}:d);notify('Picture preview ready. Save the product to publish the picture.');}catch(e){notify(e instanceof Error?e.message:'Picture generation unavailable. Upload a picture instead.');}finally{setGenerating(false);refreshQuota();document.getElementById('product-editor')?.scrollIntoView({behavior:'smooth'});}}}>Generate picture</Button>}
-                        <Button variant="ghost" type="button" disabled={busy} className={ghostBtn} onClick={() => { edit(row); window.setTimeout(() => document.getElementById("product-editor")?.scrollIntoView({ behavior: "smooth" }), 60); }}>Edit</Button>
+                        {!row['image_url'] && <Button size="sm" variant="outline" disabled={busy||generating} onClick={() => void generateFor(row)}>Generate picture</Button>}
+                        <NotifyMenu disabled={busy} onPick={(kind) => void notifyBot(row, kind)} />
+                        <Button variant="ghost" type="button" disabled={busy} className={ghostBtn} onClick={() => edit(row)}>Edit</Button>
                         <Button variant="ghost" type="button" disabled={busy} className={ghostBtn} onClick={() => void act(() => fState({ data: { id, featured: !(row["featured"] === true) } }), row["featured"] ? "Removed from featured." : "Marked as featured on the Home page.")}>
                           {row["featured"] ? "Unfeature" : "Feature"}
                         </Button>
@@ -890,152 +1013,188 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
         </div>
       </div>
 
-      {draft && (
-        <div id="product-editor" className={`${card} scroll-mt-24 space-y-3 border-primary/40`}>
-          <h3 className="text-lg font-bold">{draft.id ? "Edit product" : "New product"}</h3>
-          <ProductPasteSetup draft={draft} onApply={applySetup} />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Name">
-              <input className={input} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-            </Field>
-            <Field label="Short name (slug)">
-              <input className={input} value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} />
-            </Field>
-            <Field label="Emoji">
-              <input className={input} value={draft.emoji} onChange={(e) => setDraft({ ...draft, emoji: e.target.value })} />
-            </Field>
-            <div className="sm:col-span-2 grid gap-4 sm:grid-cols-2">
-              <ImageUpload folder="products" label="Product image (cards & product page)" value={draft.image_url} onChange={(url) => setDraft({ ...draft, image_url: url })} />
-              <ImageUpload folder="products" label="Brand logo (square)" value={draft.logo_url} onChange={(url) => setDraft({ ...draft, logo_url: url })} />
-            </div>
-            <Button variant="outline" disabled={generating||!draft.name.trim()} onClick={async()=>{if(!window.confirm("Create a product picture with Cloudflare AI?"))return;setGenerating(true);try{const r=await fGenerateImage({data:{name:draft.name,description:draft.description}});setDraft({...draft,image_url:r.url});notify("Image saved. Save the product to use it.");}catch(e){notify(e instanceof Error?e.message:"Image generation unavailable. Upload an image instead.");}finally{setGenerating(false);}}}>{generating?"Generating…":"Generate picture · Cloudflare AI"}</Button>
-            {draft.reseller_product_id && (
-              <p className="sm:col-span-2 rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
-                Connected to supplier product <span className="font-mono">{draft.reseller_product_id}</span>. Name and stock are refreshed on each sync; selling prices stay unchanged; everything else you edit here is kept.
-              </p>
-            )}
-            <Field label="Price USDT (blank = not configured)">
-              <input className={input} value={draft.price_usdt} onChange={(e) => setDraft({ ...draft, price_usdt: e.target.value })} />
-            </Field>
-            <Field label="Price INR (blank = UPI unavailable)">
-              <input className={input} value={draft.price_inr} onChange={(e) => setDraft({ ...draft, price_inr: e.target.value })} />
-            </Field>
-            <Field label="Price in Telegram Stars (whole number, blank = Telegram purchase off)">
-              <input className={input} value={draft.price_stars} onChange={(e) => setDraft({ ...draft, price_stars: e.target.value })} />
-            </Field>
-            <Field label="Bot category"><select className={input} value={draft.category_id} onChange={e=>setDraft({...draft,category_id:e.target.value})}><option value="">Uncategorised</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-            <Field label="Warranty">
-              <input className={input} value={draft.warranty_label} onChange={e => setDraft({...draft,warranty_label:e.target.value})} />
-            </Field>
-            <Field label="Delivery time">
-              <input className={input} value={draft.delivery_time} onChange={e => setDraft({...draft,delivery_time:e.target.value})} />
-            </Field>
-            <Field label="Activation method">
-              <select className={input} value={draft.activation_method} onChange={e => setDraft({...draft,activation_method:e.target.value})}>
-                <option value="">Not specified</option><option value="ready_made_account">Ready-made account</option><option value="own_email_activation">Own email activation</option><option value="redeem_link">Redeem link</option><option value="invite">Invite</option><option value="license_key">Licence key</option>
-              </select>
-            </Field>
-            <Field label="Minimum quantity">
-              <input type="number" min="1" max="100" className={input} value={draft.min_per_order} onChange={e=>setDraft({...draft,min_per_order:e.target.value})} />
-            </Field>
-            <Field label="Duration label">
-              <input className={input} value={draft.duration_label} onChange={(e) => setDraft({ ...draft, duration_label: e.target.value })} />
-            </Field>
-            <Field label="Credits per interval">
-              <input className={input} value={draft.credits_per_interval} onChange={(e) => setDraft({ ...draft, credits_per_interval: e.target.value })} />
-            </Field>
-            <Field label="Renewal interval">
-              <input className={input} value={draft.renewal_interval} onChange={(e) => setDraft({ ...draft, renewal_interval: e.target.value })} />
-            </Field>
-            <Field label="Stock mode">
-              <select className={input} value={draft.stock_mode} onChange={(e) => setDraft({ ...draft, stock_mode: e.target.value })}>
-                <option value="manual">Manual availability</option>
-                <option value="tracked">Tracked quantity</option>
-              </select>
-            </Field>
-            <Field label="Stock quantity (tracked only)">
-              <input className={input} value={draft.stock_quantity} onChange={(e) => setDraft({ ...draft, stock_quantity: e.target.value })} />
-            </Field>
-            <Field label="Max units per order">
-              <input className={input} value={draft.max_per_order} onChange={(e) => setDraft({ ...draft, max_per_order: e.target.value })} />
-            </Field>
-            <Field label="Availability">
-              <select className={input} value={draft.availability} onChange={(e) => setDraft({ ...draft, availability: e.target.value })}>
-                <option value="in_stock">In stock</option>
-                <option value="out_of_stock">Out of stock</option>
-                <option value="coming_soon">Coming soon</option>
-              </select>
-            </Field>
-            <Field label="Display order">
-              <input className={input} value={draft.shop_order} onChange={(e) => setDraft({ ...draft, shop_order: e.target.value })} />
-            </Field>
-            <Field label="State">
-              <select className={input} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value })}>
-                <option value="active">Active</option>
-                <option value="draft">Draft</option>
-                <option value="archived">Archived</option>
-              </select>
-            </Field>
-            <Field label="Delivery method">
-              <input className={input} value={draft.delivery_method} onChange={(e) => setDraft({ ...draft, delivery_method: e.target.value })} />
-            </Field>
-            <Field label="Public download / documentation URL">
-              <input className={input} value={draft.download_url} onChange={(e) => setDraft({ ...draft, download_url: e.target.value })} />
-            </Field>
+      <Sheet open={draft !== null} onOpenChange={(open) => { if (!open && !busy) setDraft(null); }}>
+        <SheetContent side="right" onInteractOutside={(event) => event.preventDefault()} className="flex h-dvh w-full max-w-none flex-col gap-0 p-0 sm:max-w-2xl">
+          {draft && (<>
+          <SheetHeader className="border-b border-border px-4 py-3 pr-12 text-left">
+            <SheetTitle>{draft.id ? "Edit product" : "New product"}</SheetTitle>
+            <SheetDescription className="truncate">{draft.name || "Fill in the name, price and stock, then save."}</SheetDescription>
+          </SheetHeader>
+          <div id="product-editor" className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:p-4">
+            <EditorSection title="Basics" open>
+              <ProductPasteSetup draft={draft} onApply={applySetup} />
+              <Field label="Name">
+                <input className={input} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+              </Field>
+              <Field label="Short description">
+                <input className={input} value={draft.short_description} onChange={(e) => setDraft({ ...draft, short_description: e.target.value })} />
+              </Field>
+              <Field label="Emoji">
+                <input className={input} value={draft.emoji} onChange={(e) => setDraft({ ...draft, emoji: e.target.value })} />
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <ImageUpload folder="products" label="Product image (cards & product page)" value={draft.image_url} onChange={(url) => setDraft({ ...draft, image_url: url })} />
+                <ImageUpload folder="products" label="Brand logo (square)" value={draft.logo_url} onChange={(url) => setDraft({ ...draft, logo_url: url })} />
+              </div>
+              <Button variant="outline" className="w-full sm:w-auto" disabled={generating||!draft.name.trim()} onClick={async()=>{if(!window.confirm("Create a product picture with Cloudflare AI?"))return;setGenerating(true);try{const r=await fGenerateImage({data:{name:draft.name,description:draft.description}});setDraft({...draft,image_url:r.url});notify("Image saved. Save the product to use it.");}catch(e){notify(e instanceof Error?e.message:"Image generation unavailable. Upload an image instead.");}finally{setGenerating(false);}}}>{generating?"Generating…":"Generate picture · Cloudflare AI"}</Button>
+              {draft.reseller_product_id && (
+                <p className="rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
+                  Connected to supplier product <span className="font-mono">{draft.reseller_product_id}</span>. Name and stock are refreshed on each sync; selling prices stay unchanged; everything else you edit here is kept.
+                </p>
+              )}
+            </EditorSection>
+
+            <EditorSection title="Price & stock" open>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Price USDT">
+                  <input inputMode="decimal" className={input} value={draft.price_usdt} onChange={(e) => setDraft({ ...draft, price_usdt: e.target.value })} />
+                </Field>
+                <Field label="Price INR">
+                  <input inputMode="decimal" className={input} value={draft.price_inr} onChange={(e) => setDraft({ ...draft, price_inr: e.target.value })} />
+                </Field>
+              </div>
+              <p className="text-xs text-muted-foreground">Blank USDT = price not configured. Blank INR = worked out from the USDT price.</p>
+              <Field label="Price in Telegram Stars (whole number, blank = off)">
+                <input inputMode="numeric" className={input} value={draft.price_stars} onChange={(e) => setDraft({ ...draft, price_stars: e.target.value })} />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Availability">
+                  <select className={input} value={draft.availability} onChange={(e) => setDraft({ ...draft, availability: e.target.value })}>
+                    <option value="in_stock">In stock</option>
+                    <option value="out_of_stock">Out of stock</option>
+                    <option value="coming_soon">Coming soon</option>
+                  </select>
+                </Field>
+                <Field label="Stock mode">
+                  <select className={input} value={draft.stock_mode} onChange={(e) => setDraft({ ...draft, stock_mode: e.target.value })}>
+                    <option value="manual">Manual availability</option>
+                    <option value="tracked">Tracked quantity</option>
+                  </select>
+                </Field>
+                {draft.stock_mode === "tracked" && (
+                  <Field label="Stock quantity">
+                    <input inputMode="numeric" className={input} value={draft.stock_quantity} onChange={(e) => setDraft({ ...draft, stock_quantity: e.target.value })} />
+                  </Field>
+                )}
+                <Field label="Minimum quantity">
+                  <input type="number" min="1" max="100" className={input} value={draft.min_per_order} onChange={e=>setDraft({...draft,min_per_order:e.target.value})} />
+                </Field>
+                <Field label="Max units per order">
+                  <input inputMode="numeric" className={input} value={draft.max_per_order} onChange={(e) => setDraft({ ...draft, max_per_order: e.target.value })} />
+                </Field>
+              </div>
+              <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 text-sm">
+                <input type="checkbox" className="size-5" checked={draft.shop_published} onChange={(e) => setDraft({ ...draft, shop_published: e.target.checked })} />
+                Published in the store
+              </label>
+              <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 text-sm">
+                <input type="checkbox" className="size-5" checked={draft.featured} onChange={(e) => setDraft({ ...draft, featured: e.target.checked })} />
+                Featured on the Home page
+              </label>
+              {!draft.id && (
+                <label className="flex min-h-11 items-start gap-3 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2.5 text-sm">
+                  <input type="checkbox" className="mt-0.5 size-5" checked={announce} onChange={(e) => setAnnounce(e.target.checked)} />
+                  <span>Tell all bot users about this new product<span className="block text-xs text-muted-foreground">Sends “New product” with the details and a Buy now button. Only when the product is published and can be bought.</span></span>
+                </label>
+              )}
+            </EditorSection>
+
+            <EditorSection title="Delivery">
+              <Field label="Delivery method">
+                <input className={input} value={draft.delivery_method} onChange={(e) => setDraft({ ...draft, delivery_method: e.target.value })} />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Delivery time">
+                  <input className={input} value={draft.delivery_time} onChange={e => setDraft({...draft,delivery_time:e.target.value})} />
+                </Field>
+                <Field label="Warranty">
+                  <input className={input} value={draft.warranty_label} onChange={e => setDraft({...draft,warranty_label:e.target.value})} />
+                </Field>
+                <Field label="Duration label">
+                  <input className={input} value={draft.duration_label} onChange={(e) => setDraft({ ...draft, duration_label: e.target.value })} />
+                </Field>
+                <Field label="Activation method">
+                  <select className={input} value={draft.activation_method} onChange={e => setDraft({...draft,activation_method:e.target.value})}>
+                    <option value="">Not specified</option><option value="ready_made_account">Ready-made account</option><option value="own_email_activation">Own email activation</option><option value="redeem_link">Redeem link</option><option value="invite">Invite</option><option value="license_key">Licence key</option>
+                  </select>
+                </Field>
+              </div>
+              <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 text-sm">
+                <input type="checkbox" className="size-5" checked={draft.requires_buyer_email} onChange={(e) => setDraft({ ...draft, requires_buyer_email: e.target.checked })} />
+                Requires a buyer email
+              </label>
+              {draft.id && <InventoryManager productId={draft.id} />}
+              <Field label="Installation instructions">
+                <textarea rows={3} className={input} value={draft.installation_instructions} onChange={(e) => setDraft({ ...draft, installation_instructions: e.target.value })} />
+              </Field>
+              <Field label="Private delivery notes (admin only, never shown to customers)">
+                <textarea rows={2} className={input} value={draft.private_delivery_notes} onChange={(e) => setDraft({ ...draft, private_delivery_notes: e.target.value })} />
+              </Field>
+            </EditorSection>
+
+            <EditorSection title="Description & details">
+              <Field label="Full description">
+                <textarea rows={4} className={input} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+              </Field>
+              <Field label="Features (one per line)">
+                <textarea rows={4} className={input} value={draft.features} onChange={(e) => setDraft({ ...draft, features: e.target.value })} />
+              </Field>
+              <Field label="Requirements (one per line)">
+                <textarea rows={3} className={input} value={draft.requirements} onChange={(e) => setDraft({ ...draft, requirements: e.target.value })} />
+              </Field>
+              <Field label="Activation steps (one per line)">
+                <textarea rows={4} className={input} value={draft.activation_steps} onChange={(e) => setDraft({ ...draft, activation_steps: e.target.value })} />
+              </Field>
+              <Field label="Important notes (one per line)">
+                <textarea rows={3} className={input} value={draft.important_notes} onChange={(e) => setDraft({ ...draft, important_notes: e.target.value })} />
+              </Field>
+              <Field label="Replacement policy">
+                <textarea rows={2} className={input} value={draft.replacement_policy} onChange={(e) => setDraft({ ...draft, replacement_policy: e.target.value })} />
+              </Field>
+              <Field label="Product terms">
+                <textarea rows={2} className={input} value={draft.terms} onChange={(e) => setDraft({ ...draft, terms: e.target.value })} />
+              </Field>
+            </EditorSection>
+
+            <EditorSection title="More settings">
+              <Field label="Short name (slug)">
+                <input className={input} value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} />
+              </Field>
+              <Field label="Bot category"><select className={input} value={draft.category_id} onChange={e=>setDraft({...draft,category_id:e.target.value})}><option value="">Uncategorised</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Display order">
+                  <input inputMode="numeric" className={input} value={draft.shop_order} onChange={(e) => setDraft({ ...draft, shop_order: e.target.value })} />
+                </Field>
+                <Field label="State">
+                  <select className={input} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value })}>
+                    <option value="active">Active</option>
+                    <option value="draft">Draft</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                </Field>
+                <Field label="Credits per interval">
+                  <input className={input} value={draft.credits_per_interval} onChange={(e) => setDraft({ ...draft, credits_per_interval: e.target.value })} />
+                </Field>
+                <Field label="Renewal interval">
+                  <input className={input} value={draft.renewal_interval} onChange={(e) => setDraft({ ...draft, renewal_interval: e.target.value })} />
+                </Field>
+              </div>
+              <Field label="Public download / documentation URL">
+                <input className={input} value={draft.download_url} onChange={(e) => setDraft({ ...draft, download_url: e.target.value })} />
+              </Field>
+            </EditorSection>
           </div>
-          {draft.id && <InventoryManager productId={draft.id} />}
-          <Field label="Short description">
-            <input className={input} value={draft.short_description} onChange={(e) => setDraft({ ...draft, short_description: e.target.value })} />
-          </Field>
-          <Field label="Full description">
-            <textarea rows={4} className={input} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
-          </Field>
-          <Field label="Features (one per line)">
-            <textarea rows={4} className={input} value={draft.features} onChange={(e) => setDraft({ ...draft, features: e.target.value })} />
-          </Field>
-          <Field label="Requirements (one per line)">
-            <textarea rows={3} className={input} value={draft.requirements} onChange={(e) => setDraft({ ...draft, requirements: e.target.value })} />
-          </Field>
-          <Field label="Activation steps (one per line)">
-            <textarea rows={4} className={input} value={draft.activation_steps} onChange={(e) => setDraft({ ...draft, activation_steps: e.target.value })} />
-          </Field>
-          <Field label="Important notes (one per line)">
-            <textarea rows={3} className={input} value={draft.important_notes} onChange={(e) => setDraft({ ...draft, important_notes: e.target.value })} />
-          </Field>
-          <Field label="Replacement policy">
-            <textarea rows={2} className={input} value={draft.replacement_policy} onChange={(e) => setDraft({ ...draft, replacement_policy: e.target.value })} />
-          </Field>
-          <Field label="Product terms">
-            <textarea rows={2} className={input} value={draft.terms} onChange={(e) => setDraft({ ...draft, terms: e.target.value })} />
-          </Field>
-          <Field label="Installation instructions">
-            <textarea rows={3} className={input} value={draft.installation_instructions} onChange={(e) => setDraft({ ...draft, installation_instructions: e.target.value })} />
-          </Field>
-          <Field label="Private delivery notes (admin only, never shown to customers)">
-            <textarea rows={2} className={input} value={draft.private_delivery_notes} onChange={(e) => setDraft({ ...draft, private_delivery_notes: e.target.value })} />
-          </Field>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={draft.shop_published} onChange={(e) => setDraft({ ...draft, shop_published: e.target.checked })} />
-            Published in the store
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={draft.featured} onChange={(e) => setDraft({ ...draft, featured: e.target.checked })} />
-            Featured on the Home page
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={draft.requires_buyer_email} onChange={(e) => setDraft({ ...draft, requires_buyer_email: e.target.checked })} />
-            Requires a buyer email
-          </label>
-          <div className="flex gap-2">
-            <Button variant="ghost" type="button" className={primaryBtn} disabled={busy||generating} onClick={() => void save()}>
-              {busy?"Processing…":"Save product"}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-border bg-background p-3">
+            <Button type="button" className="h-12 text-sm font-bold" disabled={busy||generating} onClick={() => void save()}>
+              {busy?"Saving…":"Save product"}
             </Button>
-            <Button variant="ghost" type="button" disabled={busy} className={ghostBtn} onClick={() => setDraft(null)}>
+            <Button variant="outline" type="button" disabled={busy} className="h-12 px-5" onClick={() => setDraft(null)}>
               Cancel
             </Button>
           </div>
-        </div>
-      )}
+          </>)}
+        </SheetContent>
+      </Sheet>
 
       <PaymentMethodsEditor rows={methods} notify={notify} reload={load} save={fSaveMethod} />
     </section>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
+import { AnnouncementCard } from "@/components/admin/bot-alerts";
 import { broadcastCampaignAction, broadcastCampaigns, broadcastPreview, broadcastRunNow, broadcastSaveCampaign, broadcastSetMaster } from "@/lib/broadcasts.functions";
 import { broadcastDateTimeToIso, toBroadcastDateTimeInput } from "@/lib/broadcast-schedule";
 
@@ -106,6 +107,7 @@ export function BroadcastPanel({ notify, initialMessage = "" }: { notify: (messa
 
   return (
     <div className="space-y-5">
+      <AnnouncementCard notify={notify} />
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="text-lg font-bold">Broadcast autopilot</h2><p className="mt-1 text-sm text-muted-foreground">Real catalogue data · 09:00–22:00 IST · maximum 2 private promotions per user per day</p></div>

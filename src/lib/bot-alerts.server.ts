@@ -15,7 +15,8 @@ const PUMP_LOCK = "bot-alerts:pump";
 export type QueueResult = { ok: true; audience: number; heldUntil: string | null } | { ok: false; reason: string };
 
 async function nightSending(): Promise<boolean> {
-  return (await getSettings())["bot_alerts_night"] === "send";
+  // Owner choice: product notices go out day and night unless switched to hold in Admin.
+  return (await getSettings())["bot_alerts_night"] !== "hold";
 }
 
 async function enqueue(kind: AlertKind, productId: string | null, message: string, image: string | null, source: "admin" | "auto"): Promise<QueueResult> {
@@ -162,7 +163,7 @@ export async function botAlertOverview() {
     productAudience: everyone - (optedOut.count ?? 0),
     blocked: blocked.count ?? 0,
     due,
-    sendAtNight: settings["bot_alerts_night"] === "send",
+    sendAtNight: settings["bot_alerts_night"] !== "hold",
     recent: (summary.data ?? []).map((row) => ({ id: row.id, kind: row.kind, message: row.message.replace(/<[^>]+>/g, "").slice(0, 140), source: row.source, created_at: row.created_at, audience: row.audience, sent: Number(row.sent), waiting: Number(row.waiting), failed: Number(row.failed) })),
   };
 }
