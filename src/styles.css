@@ -1698,3 +1698,69 @@ main > section.bg-card, footer {
   .pb-copy > * { transition: none !important; }
   .pb-slide[data-active="false"] .pb-copy > * { opacity: 1; transform: none; }
 }
+
+/* ---------- Hero platform lighting and motion: running light arcs, ripples, beam and rising motes ---------- */
+/* Transform/opacity animations only; .hm-anim makes them pause off screen and stop for reduced motion. */
+.hm-floor-glow {
+  position: absolute; left: 50%; top: 80%; width: 70%; height: 18%;
+  translate: -50% -50%; border-radius: 9999px; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--primary) 22%, transparent), color-mix(in oklch, var(--brand-violet) 10%, transparent) 55%, transparent);
+  animation: hm-breathe 6s ease-in-out infinite;
+}
+.hm-light-arc {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-radius: 9999px; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0deg, color-mix(in oklch, var(--primary) 85%, transparent) 50deg, color-mix(in oklch, var(--brand-violet) 85%, transparent) 95deg, transparent 150deg, transparent 200deg, color-mix(in oklch, var(--brand-violet) 55%, transparent) 250deg, transparent 300deg);
+  mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 2.5px), #000 calc(100% - 1px), transparent);
+  filter: drop-shadow(0 0 6px color-mix(in oklch, var(--primary) 60%, transparent));
+  animation: hm-arc-spin 9s linear infinite;
+}
+.hm-light-arc.is-reverse { animation-duration: 13s; animation-direction: reverse; }
+.hm-light-arc.is-slow { animation-duration: 17s; opacity: 0.8; }
+.hm-pulse {
+  position: absolute; inset: 0; border-radius: 9999px; pointer-events: none;
+  border: 1.5px solid color-mix(in oklch, var(--primary) 45%, transparent);
+  box-shadow: 0 0 18px color-mix(in oklch, var(--brand-violet) 25%, transparent), inset 0 0 18px color-mix(in oklch, var(--primary) 18%, transparent);
+  opacity: 0; animation: hm-ripple 6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.hm-core {
+  position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; margin: -17% 0 0 -17%; border-radius: 9999px; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--primary) 40%, transparent), color-mix(in oklch, var(--brand-violet) 16%, transparent) 60%, transparent);
+  animation: hm-breathe 4.5s ease-in-out infinite;
+}
+.hm-beam {
+  position: absolute; left: 50%; bottom: 22%; width: 16%; height: 52%; margin-left: -8%; pointer-events: none;
+  background: linear-gradient(0deg, color-mix(in oklch, var(--primary) 30%, transparent), color-mix(in oklch, var(--brand-violet) 14%, transparent) 45%, transparent);
+  mask: radial-gradient(50% 100% at 50% 100%, #000 30%, transparent 100%);
+  filter: blur(6px); transform-origin: 50% 100%;
+  animation: hm-beam 5s ease-in-out infinite;
+}
+.hm-mote {
+  position: absolute; bottom: 24%; width: 5px; height: 5px; border-radius: 9999px; pointer-events: none;
+  background: color-mix(in oklch, var(--primary) 70%, var(--card));
+  box-shadow: 0 0 8px 2px color-mix(in oklch, var(--brand-violet) 45%, transparent);
+  opacity: 0; animation: hm-mote var(--mote-dur, 7s) ease-out var(--mote-delay, 0s) infinite;
+}
+.hm-node {
+  background: color-mix(in oklch, var(--primary) 60%, var(--card));
+  box-shadow: 0 0 0 3px oklch(1 0 0 / 80%), 0 0 12px 2px color-mix(in oklch, var(--primary) 55%, transparent);
+}
+.hm-ring { border-color: color-mix(in oklch, var(--primary) 20%, var(--studio-silver)); }
+.dark .hm-ring { border-color: color-mix(in oklch, var(--primary) 32%, transparent); }
+.dark .hm-node { box-shadow: 0 0 0 3px var(--surface-edge), 0 0 14px 3px color-mix(in oklch, var(--primary) 70%, transparent); }
+.dark .hm-floor-glow { background: radial-gradient(closest-side, color-mix(in oklch, var(--primary) 40%, transparent), color-mix(in oklch, var(--brand-violet) 22%, transparent) 55%, transparent); }
+.dark .hm-beam { background: linear-gradient(0deg, color-mix(in oklch, var(--primary) 45%, transparent), color-mix(in oklch, var(--brand-violet) 24%, transparent) 45%, transparent); }
+.dark .hm-core { background: radial-gradient(closest-side, color-mix(in oklch, var(--primary) 60%, transparent), color-mix(in oklch, var(--brand-violet) 28%, transparent) 60%, transparent); }
+@media (width < 640px) {
+  .hm-mote:nth-of-type(n + 5) { display: none; }
+  .hm-light-arc { filter: none; }
+}
+.hm-root[data-lite] .hm-light-arc, .hm-root[data-lite] .hm-pulse, .hm-root[data-lite] .hm-core,
+.hm-root[data-lite] .hm-beam, .hm-root[data-lite] .hm-mote, .hm-root[data-lite] .hm-floor-glow { animation: none; }
+.hm-root[data-lite] .hm-pulse, .hm-root[data-lite] .hm-mote { display: none; }
+@media (prefers-reduced-motion: reduce) { .hm-pulse, .hm-mote { display: none; } }
+@keyframes hm-breathe { 0%, 100% { opacity: 0.65; scale: 0.96; } 50% { opacity: 1; scale: 1.04; } }
+/* rotate/scale properties keep each element's own translateZ depth intact. */
+@keyframes hm-arc-spin { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes hm-ripple { 0% { opacity: 0; transform: translateZ(1px) scale(0.42); } 15% { opacity: 0.9; } 100% { opacity: 0; transform: translateZ(1px) scale(1.18); } }
+@keyframes hm-beam { 0%, 100% { opacity: 0.55; transform: scaleY(0.92); } 50% { opacity: 1; transform: scaleY(1.04); } }
+@keyframes hm-mote { 0% { opacity: 0; transform: translate(0, 0) scale(0.6); } 15% { opacity: 1; } 80% { opacity: 0.7; } 100% { opacity: 0; transform: translate(var(--mote-x, 0px), -170px) scale(1); } }
