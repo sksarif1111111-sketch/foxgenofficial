@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, CaretLeft, CaretRight, Lightning, Pause, Play, ShieldCheck, Sparkle } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, Lightning, Pause, Play, ShieldCheck, Sparkle } from "@phosphor-icons/react/dist/ssr";
 import { ProductLogo } from "@/components/site/product-logo";
 import type { CatalogProduct } from "@/components/site/product-card";
 import { useCurrency } from "@/components/site/currency-provider";
@@ -49,14 +49,12 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
     if (!el || !el.clientWidth) return;
     setIndex(Math.round(el.scrollLeft / el.clientWidth));
   };
-  // Manual navigation stops the automatic rotation.
-  const manual = (i: number) => { setPlaying(false); go(i); };
 
   if (loading) return <div className="h-[240px] animate-pulse rounded-3xl border border-border bg-card sm:h-[300px]" aria-hidden="true" />;
   if (!count) return null;
 
   return (
-    <section aria-roledescription="carousel" aria-label={label} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+    <section aria-roledescription="carousel" aria-label={label} className="relative" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
       <div ref={track} onScroll={onScroll} onTouchStart={() => setPlaying(false)} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-3xl">
         {slides.map((slide, i) => {
           const product = slide.product;
@@ -135,33 +133,15 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
         })}
       </div>
       {count > 1 && (
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5">
-            {slides.map((s, i) => (
-              <button
-                key={s.key}
-                type="button"
-                aria-label={`Show product ${i + 1}`}
-                aria-current={i === index}
-                onClick={() => manual(i)}
-                className={`h-1.5 overflow-hidden rounded-full transition-all duration-300 ${i === index ? "w-10 bg-foreground/20" : "w-3 bg-foreground/25 hover:bg-foreground/40"}`}
-              >
-                {i === index && (running ? <span key={`${index}-${hovered}`} className="pb-progress" /> : <span className="block h-full rounded-full bg-primary" />)}
-              </button>
-            ))}
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause banner" : "Play banner"} className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-card transition hover:bg-muted">
-              {playing ? <Pause size={14} weight="fill" /> : <Play size={14} weight="fill" />}
-            </button>
-            <button type="button" onClick={() => manual(index - 1)} aria-label="Previous product" className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-card transition hover:bg-muted">
-              <CaretLeft size={16} />
-            </button>
-            <button type="button" onClick={() => manual(index + 1)} aria-label="Next product" className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-card transition hover:bg-muted">
-              <CaretRight size={16} />
-            </button>
-          </div>
-        </div>
+        // Small, quiet stop control inside the banner (no visible row of dots or arrows).
+        <button
+          type="button"
+          onClick={() => setPlaying((p) => !p)}
+          aria-label={playing ? "Pause banner" : "Play banner"}
+          className="pb-ghost absolute bottom-3 right-3 z-[3] inline-flex size-7 items-center justify-center rounded-full opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100"
+        >
+          {playing ? <Pause size={10} weight="fill" /> : <Play size={10} weight="fill" />}
+        </button>
       )}
     </section>
   );
