@@ -4,6 +4,10 @@ export function GlassPlatform() {
     <div className="hm-platform-layer">
       <div className="hm-floor-shadow" />
       <div className="hm-floor-glow hm-anim" />
+      <div className="hm-spot hm-anim" />
+      {TWINKLES.map((t, i) => (
+        <span key={`tw-${i}`} className="hm-twinkle hm-anim" style={{ left: t.left, top: t.top, ["--tw-delay" as string]: t.delay, ["--tw-size" as string]: t.size }} />
+      ))}
       <div className="hm-plane">
         <div className="hm-plane-reveal hm-anim">
         <div className="hm-plane-idle hm-anim">
@@ -24,6 +28,10 @@ export function GlassPlatform() {
           <div className="hm-disc" style={{ width: "62%", height: "62%", transform: "translateZ(16px)" }} />
           <div className="hm-disc hm-disc-edge" style={{ width: "42%", height: "42%", transform: "translateZ(24px)" }} />
           <div className="hm-disc" style={{ width: "42%", height: "42%", transform: "translateZ(32px)" }} />
+          <div className="hm-sheen hm-anim" style={{ width: "80%", height: "80%", transform: "translateZ(1px)" }} />
+          <div className="hm-sheen is-reverse hm-anim" style={{ width: "62%", height: "62%", transform: "translateZ(17px)" }} />
+          <div className="hm-sheen hm-anim" style={{ width: "42%", height: "42%", transform: "translateZ(33px)" }} />
+          <div className="hm-light-arc is-outer hm-anim" style={{ width: "118%", height: "118%", transform: "translateZ(0px)" }} />
           <div className="hm-pulse hm-anim" style={{ transform: "translateZ(1px)" }} />
           <div className="hm-pulse hm-anim [animation-delay:-3s]" style={{ transform: "translateZ(1px)" }} />
           <div className="hm-light-arc hm-anim" style={{ width: "84%", height: "84%", transform: "translateZ(2px)" }} />
@@ -40,6 +48,18 @@ export function GlassPlatform() {
     </div>
   );
 }
+
+/** Twinkling stars around the stage. Fixed values so server and browser render the same. */
+const TWINKLES = [
+  { left: "14%", top: "38%", delay: "0s", size: "10px" },
+  { left: "86%", top: "34%", delay: "-1.3s", size: "12px" },
+  { left: "22%", top: "16%", delay: "-2.6s", size: "8px" },
+  { left: "78%", top: "14%", delay: "-0.7s", size: "9px" },
+  { left: "8%", top: "70%", delay: "-3.4s", size: "8px" },
+  { left: "92%", top: "66%", delay: "-2s", size: "10px" },
+  { left: "34%", top: "52%", delay: "-4.1s", size: "6px" },
+  { left: "68%", top: "48%", delay: "-1.8s", size: "7px" },
+];
 
 /** Small light particles rising from the platform. Fixed values so server and browser render the same. */
 const MOTES = [

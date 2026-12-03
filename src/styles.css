@@ -1764,3 +1764,67 @@ main > section.bg-card, footer {
 @keyframes hm-ripple { 0% { opacity: 0; transform: translateZ(1px) scale(0.42); } 15% { opacity: 0.9; } 100% { opacity: 0; transform: translateZ(1px) scale(1.18); } }
 @keyframes hm-beam { 0%, 100% { opacity: 0.55; transform: scaleY(0.92); } 50% { opacity: 1; transform: scaleY(1.04); } }
 @keyframes hm-mote { 0% { opacity: 0; transform: translate(0, 0) scale(0.6); } 15% { opacity: 1; } 80% { opacity: 0.7; } 100% { opacity: 0; transform: translate(var(--mote-x, 0px), -170px) scale(1); } }
+
+/* ---------- Detailed lighting: top spotlight, glass sheen, outer light arc, twinkles, tile rim light, card glow ---------- */
+.hm-spot {
+  position: absolute; left: 50%; top: 4%; width: 64%; height: 76%; margin-left: -32%; pointer-events: none;
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, color-mix(in oklch, var(--brand-violet) 14%, transparent), color-mix(in oklch, var(--primary) 10%, transparent) 60%, transparent);
+  filter: blur(14px); transform-origin: 50% 0;
+  animation: hm-spot 8s ease-in-out infinite;
+}
+.hm-sheen {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-radius: 9999px; pointer-events: none;
+  background: conic-gradient(from 20deg, transparent 0deg, color-mix(in oklch, var(--primary) 16%, transparent) 30deg, oklch(1 0 0 / 55%) 45deg, color-mix(in oklch, var(--brand-violet) 14%, transparent) 60deg, transparent 95deg, transparent 360deg);
+  mask: radial-gradient(closest-side, #000 92%, transparent);
+  animation: hm-arc-spin 14s linear infinite;
+}
+.hm-sheen.is-reverse { animation-duration: 18s; animation-direction: reverse; }
+.hm-light-arc.is-outer { animation-duration: 24s; opacity: 0.7; }
+.hm-twinkle {
+  position: absolute; width: var(--tw-size, 8px); height: var(--tw-size, 8px); translate: -50% -50%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--card), color-mix(in oklch, var(--primary) 80%, transparent) 40%, transparent);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  filter: drop-shadow(0 0 4px color-mix(in oklch, var(--brand-violet) 70%, transparent));
+  opacity: 0; animation: hm-twinkle 4.5s ease-in-out var(--tw-delay, 0s) infinite;
+}
+/* Circling product tiles: soft blue rim light and a glint that passes over each tile now and then. */
+.hm-orbit-tile { position: relative; overflow: hidden; }
+.hm-world .hm-orbit-tile {
+  box-shadow: inset 0 1px 0 oklch(1 0 0), 0 0 0 1px color-mix(in oklch, var(--primary) 10%, transparent), 0 10px 26px -12px color-mix(in oklch, var(--primary) 40%, transparent);
+}
+.hm-orbit-tile::after {
+  content: ""; position: absolute; inset: -20%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, oklch(1 0 0 / 70%) 50%, transparent 62%);
+  translate: -120% 0; animation: hm-glint 6s ease-in-out infinite;
+}
+/* Showcase card: breathing brand glow and a light sweep. */
+.hm-featured { position: relative; overflow: hidden; animation: hm-card-glow 5s ease-in-out infinite; }
+.hm-featured::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, color-mix(in oklch, var(--primary) 12%, oklch(1 0 0 / 50%)) 50%, transparent 65%);
+  translate: -110% 0; animation: hm-glint 7s ease-in-out 1.5s infinite;
+}
+.dark .hm-world .hm-orbit-tile { box-shadow: inset 0 1px 0 var(--surface-edge), 0 0 0 1px color-mix(in oklch, var(--primary) 22%, transparent), 0 10px 28px -10px color-mix(in oklch, var(--primary) 60%, transparent); }
+.dark .hm-orbit-tile::after { background: linear-gradient(115deg, transparent 38%, color-mix(in oklch, var(--primary) 30%, oklch(1 0 0 / 25%)) 50%, transparent 62%); }
+.dark .hm-featured::after { background: linear-gradient(110deg, transparent 35%, color-mix(in oklch, var(--primary) 22%, transparent) 50%, transparent 65%); }
+.dark .hm-spot { background: linear-gradient(180deg, color-mix(in oklch, var(--brand-violet) 26%, transparent), color-mix(in oklch, var(--primary) 18%, transparent) 60%, transparent); }
+.dark .hm-sheen { background: conic-gradient(from 20deg, transparent 0deg, color-mix(in oklch, var(--primary) 26%, transparent) 30deg, color-mix(in oklch, var(--primary) 45%, oklch(1 0 0 / 20%)) 45deg, color-mix(in oklch, var(--brand-violet) 24%, transparent) 60deg, transparent 95deg, transparent 360deg); }
+@media (width < 640px) {
+  .hm-twinkle:nth-of-type(n + 5) { display: none; }
+  .hm-spot { filter: blur(8px); }
+}
+.hm-root[data-lite] .hm-spot, .hm-root[data-lite] .hm-sheen, .hm-root[data-lite] .hm-featured,
+.hm-root[data-lite] .hm-orbit-tile::after, .hm-root[data-lite] .hm-featured::after, .hm-root[data-lite] .hm-twinkle { animation: none; }
+.hm-root[data-paused] .hm-orbit-tile::after, .hm-root[data-paused] .hm-featured, .hm-root[data-paused] .hm-featured::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .hm-featured, .hm-orbit-tile::after, .hm-featured::after, .hm-twinkle { animation: none !important; }
+  .hm-orbit-tile::after, .hm-featured::after, .hm-twinkle { display: none; }
+}
+@keyframes hm-spot { 0%, 100% { opacity: 0.6; transform: scaleX(0.94); } 50% { opacity: 1; transform: scaleX(1.04); } }
+@keyframes hm-twinkle { 0%, 100% { opacity: 0; scale: 0.4; rotate: 0deg; } 50% { opacity: 1; scale: 1; rotate: 45deg; } }
+@keyframes hm-glint { 0%, 70% { translate: -120% 0; } 100% { translate: 120% 0; } }
+@keyframes hm-card-glow {
+  0%, 100% { box-shadow: var(--shadow-ember), 0 0 0 1px color-mix(in oklch, var(--primary) 12%, transparent); }
+  50% { box-shadow: var(--shadow-ember), 0 0 0 1px color-mix(in oklch, var(--brand-violet) 30%, transparent), 0 0 28px -4px color-mix(in oklch, var(--primary) 35%, transparent); }
+}
