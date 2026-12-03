@@ -1,25 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, CaretLeft, CaretRight, Lightning, Pause, Play } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, CaretLeft, CaretRight, Lightning, Pause, Play, ShieldCheck, Sparkle } from "@phosphor-icons/react/dist/ssr";
 import { ProductLogo } from "@/components/site/product-logo";
 import type { CatalogProduct } from "@/components/site/product-card";
 import { useCurrency } from "@/components/site/currency-provider";
 import { cleanProductText } from "@/lib/product-content";
 import { bannerSlides, type BannerOfferLike } from "@/lib/product-banner";
 
-const TONES = ["banner-tone-blue", "banner-tone-violet", "banner-tone-magenta"] as const;
+const TONE_COUNT = 5;
+const SLIDE_MS = 5000;
 
 /** Flipkart-style rotating banner of real, in-stock products with their current price. */
 export function ProductBanner({ products, offers = [], loading = false, label = "Products available now" }: { products: CatalogProduct[]; offers?: BannerOfferLike[]; loading?: boolean; label?: string }) {
   const slides = useMemo(() => bannerSlides(products, offers), [products, offers]);
   const { currency, priceParts } = useCurrency();
   const track = useRef<HTMLDivElement>(null);
-  const indexRef = useRef(0);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [reduced, setReduced] = useState(false);
   const count = slides.length;
+  const running = playing && !hovered && count > 1;
 
   // Decided after mount: the server cannot read the visitor's motion setting.
   useEffect(() => {
@@ -35,84 +36,106 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
     el.scrollTo({ left: next * el.clientWidth, behavior: reduced ? "auto" : "smooth" });
   };
 
+  // One timer per visible slide, so the progress bar and the change always line up.
   useEffect(() => {
-    if (!playing || hovered || count < 2) return;
-    const id = window.setInterval(() => go(indexRef.current + 1), 5000);
-    return () => window.clearInterval(id);
+    if (!running) return;
+    const id = window.setTimeout(() => go(index + 1), SLIDE_MS);
+    return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, hovered, count, reduced]);
+  }, [running, index, count, reduced]);
 
   const onScroll = () => {
     const el = track.current;
     if (!el || !el.clientWidth) return;
-    const i = Math.round(el.scrollLeft / el.clientWidth);
-    indexRef.current = i;
-    setIndex(i);
+    setIndex(Math.round(el.scrollLeft / el.clientWidth));
   };
   // Manual navigation stops the automatic rotation.
   const manual = (i: number) => { setPlaying(false); go(i); };
 
-  if (loading) return <div className="h-[220px] animate-pulse rounded-2xl border border-border bg-card sm:h-[280px]" aria-hidden="true" />;
+  if (loading) return <div className="h-[240px] animate-pulse rounded-3xl border border-border bg-card sm:h-[300px]" aria-hidden="true" />;
   if (!count) return null;
 
   return (
     <section aria-roledescription="carousel" aria-label={label} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-      <div ref={track} onScroll={onScroll} onTouchStart={() => setPlaying(false)} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl">
+      <div ref={track} onScroll={onScroll} onTouchStart={() => setPlaying(false)} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-3xl">
         {slides.map((slide, i) => {
           const product = slide.product;
           const name = cleanProductText(product.name);
           const parts = priceParts(product, currency);
+          const active = i === index;
           return (
             <div
               key={slide.key}
               role="group"
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${count}: ${name}`}
-              className={`${TONES[i % TONES.length]} relative grid min-h-[220px] w-full shrink-0 snap-center grid-cols-[minmax(0,1fr)_auto] items-center gap-4 overflow-hidden rounded-2xl border border-border p-5 sm:min-h-[280px] sm:gap-8 sm:p-8 lg:px-12`}
+              data-active={active}
+              className={`pb-slide pb-tone-${i % TONE_COUNT} grid min-h-[240px] w-full shrink-0 snap-center grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-3xl p-5 sm:min-h-[300px] sm:gap-8 sm:p-8 lg:px-12`}
             >
-              <div className="relative min-w-0">
-                <p className="caption-3 inline-flex items-center gap-1.5 text-primary">
+              {/* Decorative graphics */}
+              <div className="pb-dots" aria-hidden="true" />
+              <div className="pb-orb pb-orb-a" aria-hidden="true" />
+              <div className="pb-orb pb-orb-b" aria-hidden="true" />
+              <svg className="pb-wave" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 90 C 200 30, 380 150, 600 90 S 1000 30, 1200 90 V160 H0Z" fill="currentColor" opacity="0.5" />
+                <path d="M0 120 C 240 70, 420 170, 640 115 S 1020 70, 1200 120 V160 H0Z" fill="currentColor" />
+              </svg>
+              <div className="pb-shine" aria-hidden="true" />
+
+              <div className="pb-copy relative z-[2] min-w-0">
+                <p className="caption-3 pb-chip w-fit">
                   <Lightning size={14} weight="fill" /> {slide.badge ?? "Available now"}
                 </p>
-                <h3 className="heading-6 mt-2 line-clamp-2 sm:heading-4">{slide.headline ?? name}</h3>
-                {slide.headline && <p className="body-6 mt-1 truncate text-muted-foreground">{name}</p>}
-                {product.duration_label && <p className="caption-4 mt-1 text-muted-foreground">{product.duration_label}</p>}
+                <h3 className="heading-6 mt-3 line-clamp-2 sm:heading-3">{slide.headline ?? name}</h3>
+                <p className="body-6 pb-soft mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {slide.headline && <span className="truncate">{name}</span>}
+                  {product.duration_label && <span>{product.duration_label}</span>}
+                  <span className="inline-flex items-center gap-1"><ShieldCheck size={14} weight="fill" /> Checked by a person</span>
+                </p>
                 <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                   {parts ? (
                     <>
-                      <span className="caption-3 text-muted-foreground">Now at</span>
-                      <span className="heading-5 font-bold tabular-nums sm:heading-3">{parts.primary}</span>
-                      {parts.secondary && <span className="caption-4 text-muted-foreground">{parts.secondary}</span>}
+                      <span className="caption-3 pb-soft uppercase tracking-wider">Now at</span>
+                      <span className="pb-price heading-4 font-bold tabular-nums sm:heading-2">{parts.primary}</span>
+                      {parts.secondary && <span className="caption-4 pb-soft">{parts.secondary}</span>}
                     </>
                   ) : (
-                    <span className="caption-3 text-muted-foreground">Price on request</span>
+                    <span className="caption-3 pb-soft">Price on request</span>
                   )}
                 </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link to="/shop" search={{ product: product.id, buy: true }} tabIndex={i === index ? 0 : -1} className="btn-glow button-sm inline-flex items-center gap-2 rounded-lg px-4 py-2">
-                    Buy now <ArrowRight size={14} />
+                <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
+                  <Link to="/shop" search={{ product: product.id, buy: true }} tabIndex={active ? 0 : -1} className="pb-buy button-sm inline-flex items-center gap-2 rounded-xl px-4 py-2.5 sm:px-5">
+                    Buy now <ArrowRight size={14} weight="bold" />
                   </Link>
-                  <Link to="/product/$productId" params={{ productId: product.id }} tabIndex={i === index ? 0 : -1} className="button-sm hidden items-center rounded-lg border border-border bg-background/60 px-4 py-2 transition duration-300 hover:bg-muted sm:inline-flex">
+                  <Link to="/product/$productId" params={{ productId: product.id }} tabIndex={active ? 0 : -1} className="pb-ghost button-sm hidden items-center rounded-xl px-4 py-2.5 sm:inline-flex">
                     Details
                   </Link>
                 </div>
               </div>
-              <div className="relative flex size-24 items-center justify-center sm:size-44 lg:size-52">
-                <div className="bg-brand-gradient absolute inset-2 rounded-full opacity-30 blur-2xl" aria-hidden="true" />
-                {product.image_url ? (
-                  <img src={product.image_url} alt="" width={208} height={208} loading={i === 0 ? "eager" : "lazy"} decoding="async" className="relative size-full rounded-2xl object-contain" />
-                ) : (
-                  <span className="relative sm:scale-150">
-                    <ProductLogo name={name} logoUrl={product.logo_url} emoji={null} size="xl" />
-                  </span>
-                )}
+
+              <div className="pb-stage relative z-[2] size-28 sm:size-56 lg:size-64" aria-hidden="true">
+                <div className="pb-halo" />
+                <div className="pb-ring" />
+                <div className="pb-ring pb-ring-inner" />
+                <Sparkle className="pb-spark left-0 top-2" size={18} weight="fill" />
+                <Sparkle className="pb-spark bottom-3 right-1 [animation-delay:900ms]" size={14} weight="fill" />
+                <Sparkle className="pb-spark right-6 top-0 hidden [animation-delay:1600ms] sm:block" size={10} weight="fill" />
+                <div className="pb-tile">
+                  {product.image_url ? (
+                    <img src={product.image_url} alt="" width={128} height={128} loading={i === 0 ? "eager" : "lazy"} decoding="async" className="size-14 rounded-2xl object-contain sm:size-28" />
+                  ) : (
+                    <span className="block sm:scale-125">
+                      <ProductLogo name={name} logoUrl={product.logo_url} emoji={null} size="xl" />
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           );
         })}
       </div>
       {count > 1 && (
-        <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="mt-4 flex items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             {slides.map((s, i) => (
               <button
@@ -121,8 +144,10 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
                 aria-label={`Show product ${i + 1}`}
                 aria-current={i === index}
                 onClick={() => manual(i)}
-                className={`h-1.5 rounded-full transition-all duration-300 ${i === index ? "w-8 bg-primary" : "w-3 bg-foreground/25 hover:bg-foreground/40"}`}
-              />
+                className={`h-1.5 overflow-hidden rounded-full transition-all duration-300 ${i === index ? "w-10 bg-foreground/20" : "w-3 bg-foreground/25 hover:bg-foreground/40"}`}
+              >
+                {i === index && (running ? <span key={`${index}-${hovered}`} className="pb-progress" /> : <span className="block h-full rounded-full bg-primary" />)}
+              </button>
             ))}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
