@@ -28,6 +28,7 @@ import { HomeOfferCard, OfferCardSkeleton } from "@/components/home/home-offer-c
 import { Reveal } from "@/components/home/reveal";
 import { TaglineReveal } from "@/components/home/tagline-reveal";
 import { ShowcaseMarquee } from "@/components/home/showcase-marquee";
+import { ProductBanner } from "@/components/site/product-banner";
 import { TrustStatsBand } from "@/components/home/trust-stats-band";
 import { HeroMotionScene } from "@/components/home/hero-motion/hero-motion-scene";
 import { fullAnimationCatalogue } from "@/lib/animation-catalogue";
@@ -216,6 +217,15 @@ function Home() {
           inStock={catalog.data ? live.length : null}
           reviewMinutes={reviewMinutes}
         />
+
+        {/* ROTATING PRODUCT BANNER — real in-stock products with today's price */}
+        {(catalog.isLoading || live.length > 0) && (
+          <section aria-labelledby="banner-title" className="container-page py-12 lg:py-16">
+            <p className="caption-3 uppercase tracking-wider text-primary">In stock now</p>
+            <h2 id="banner-title" className="heading-5 mb-6 mt-2 sm:heading-4">Popular products, ready to order</h2>
+            <ProductBanner products={products} offers={promos} loading={catalog.isLoading} />
+          </section>
+        )}
 
         {/* AVAILABLE OFFERS */}
         <section id="offers" aria-labelledby="offers-title" className="scroll-mt-24 border-y border-border bg-card py-16 lg:py-24">

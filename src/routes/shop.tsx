@@ -27,6 +27,7 @@ import {
   type MyOrder,
   type ShopCatalog,
 } from "@/lib/shop.functions";
+import { ProductBanner } from "@/components/site/product-banner";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ProductLogo } from "@/components/site/product-logo";
@@ -463,6 +464,7 @@ function ShopPage() {
         {/* LIST */}
         {step === "list" && (
           <div className="space-y-6">
+            {catalog && !query && category === "all" && <ProductBanner products={catalog.products} label="Products available now" />}
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
               <label className="relative flex-1">
                 <span className="sr-only">Search products</span>
