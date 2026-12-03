@@ -330,6 +330,13 @@
       "when": 1796162735428,
       "tag": "0046_store_backend_spec_state_machine",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796341645427,
+      "tag": "0047_bot_alerts_instant_notifications",
+      "breakpoints": true
     }
   ]
 }

@@ -175,6 +175,106 @@ export type Database = {
         }
         Relationships: []
       }
+      bot_alert_deliveries: {
+        Row: {
+          alert_id: string
+          attempts: number
+          chat_id: number
+          claimed_at: string | null
+          created_at: string
+          id: string
+          last_error: string | null
+          next_attempt_at: string
+          profile_id: string
+          sent_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_id: string
+          attempts?: number
+          chat_id: number
+          claimed_at?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          profile_id: string
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          alert_id?: string
+          attempts?: number
+          chat_id?: number
+          claimed_at?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          next_attempt_at?: string
+          profile_id?: string
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bot_alert_deliveries_alert_id_fkey"
+            columns: ["alert_id"]
+            isOneToOne: false
+            referencedRelation: "bot_alerts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bot_alert_deliveries_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bot_alerts: {
+        Row: {
+          audience: number
+          created_at: string
+          id: string
+          image_url: string | null
+          kind: string
+          message: string
+          product_id: string | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: number
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          kind: string
+          message: string
+          product_id?: string | null
+          source?: string
+        }
+        Update: {
+          audience?: number
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          kind?: string
+          message?: string
+          product_id?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bot_alerts_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bot_error_logs: {
         Row: {
           category: string
@@ -202,6 +302,39 @@ export type Database = {
           telegram_user_id?: number | null
         }
         Relationships: []
+      }
+      bot_stock_events: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          processed_at: string | null
+          product_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          processed_at?: string | null
+          product_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          processed_at?: string | null
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bot_stock_events_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       campaign_awards: {
         Row: {
@@ -3200,6 +3333,45 @@ export type Database = {
         }[]
       }
       award_referral: { Args: { _referred_user_id: string }; Returns: boolean }
+      bot_alert_claim: {
+        Args: { _limit: number }
+        Returns: {
+          chat_id: number
+          delivery_id: string
+          image_url: string
+          kind: string
+          message: string
+          product_id: string
+          profile_id: string
+        }[]
+      }
+      bot_alert_enqueue: {
+        Args: {
+          _image_url: string
+          _kind: string
+          _message: string
+          _not_before: string
+          _product_id: string
+          _source: string
+        }
+        Returns: Json
+      }
+      bot_alert_summary: {
+        Args: { _limit: number }
+        Returns: {
+          audience: number
+          created_at: string
+          due: number
+          failed: number
+          id: string
+          kind: string
+          message: string
+          product_id: string
+          sent: number
+          source: string
+          waiting: number
+        }[]
+      }
       bot_buyer_stats: { Args: { _profile_id: string }; Returns: Json }
       crm_record_sale: {
         Args: {
