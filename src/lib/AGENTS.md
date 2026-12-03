@@ -10,3 +10,5 @@
 - Telegram bot orders never use the email step (whatever the product's email flag); delivery goes only to the order's bot chat, followed by one thank-you message. Website orders keep email.
 - Order rejection (Admin and CRM) shares `shopRejectOrder`: unconfirmed payments only (`canRejectOrder`), bot orders notified in their chat, website orders by the `order-rejected` app email plus an account notice; a repeat reject replays success without re-notifying.
 - Home/Shop rotating banner slides come from `bannerSlides`: live admin offers first, then purchasable products only, with the real price; no invented discounts.
+- Channel isolation lives in `order-channel.ts`: bot orders use Telegram only, website orders email + account only, and CRM responses carry only that side's keys; prevents cross-channel leaks and stray errors.
+- Store emails go through `sendStoreEmail` (managed app email, fixed templates); a failed website delivery email still completes via My orders because credentials are saved first.

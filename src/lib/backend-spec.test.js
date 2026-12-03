@@ -54,6 +54,29 @@ test("reject action needs a reason and the bot message carries the order number 
   expect(shopActionSchema.safeParse({ action: "reject", order_id: crypto.randomUUID() }).success).toBe(false);
   const text = telegramRejectionText("FG-001031", "UTR <fake> & unpaid");
   expect(text).toContain("#FG-001031");
+  expect(text).toContain("Your order has been cancelled");
+  expect(text).not.toMatch(/[\u0980-\u09FF]/);
   expect(text).toContain("UTR &lt;fake&gt; &amp; unpaid");
   expect(text).not.toContain("<fake>");
+});
+
+const { orderChannel, routeChannels, deliveryReceipt, emailOutcome } = await import("./order-channel");
+
+test("bot orders and website orders never share a delivery channel", () => {
+  expect(orderChannel({ channel: "telegram", telegram_user_id: 5 })).toBe("telegram");
+  expect(orderChannel({ channel: "website", telegram_user_id: null })).toBe("website");
+  // A website order stays on email even if a Telegram ID is recorded on it.
+  expect(orderChannel({ channel: "website", telegram_user_id: 5 })).toBe("website");
+  expect(routeChannels("website", ["telegram"])).toEqual(["email", "account"]);
+  expect(routeChannels("website", ["telegram", "email"])).toEqual(["email"]);
+  expect(routeChannels("telegram", ["email"])).toEqual(["telegram"]);
+  expect(routeChannels("telegram", ["email", "telegram"])).toEqual(["telegram"]);
+});
+
+test("CRM delivery responses carry only the order's own channel", () => {
+  expect(deliveryReceipt("telegram", { telegram: true, email: true, account: true })).toEqual({ telegram: true });
+  expect(deliveryReceipt("website", { telegram: true, email: true, account: true })).toEqual({ email: true, account: true });
+  const failed = deliveryReceipt("website", { email: emailOutcome(false, "domain_not_verified"), account: true });
+  expect(failed).toEqual({ email: "Email provider error: the sender domain is not verified yet", account: true });
+  expect(Object.keys(failed)).not.toContain("telegram");
 });

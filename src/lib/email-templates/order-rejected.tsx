@@ -10,23 +10,25 @@ interface Props {
 const OrderRejectedEmail = ({ orderNumber, reason }: Props) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>{`Your order ${orderNumber ?? ''} was cancelled`}</Preview>
+    <Preview>{`Order cancellation notice for order #${orderNumber ?? ''}`}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Text style={brand}>{BRAND.name}</Text>
-        <Heading style={h1}>Your order was cancelled</Heading>
+        <Heading style={h1}>Order cancellation notice</Heading>
+        <Text style={text}>Hello,</Text>
         <Text style={text}>
-          <strong>Order ID:</strong> #{orderNumber ?? '—'}
+          We are writing to let you know that your order #{orderNumber ?? '—'} has been cancelled.
         </Text>
         <Text style={text}>
           <strong>Reason:</strong> {reason ?? 'Your payment could not be confirmed.'}
         </Text>
         <Text style={text}>
-          If you have any questions, please contact our support team and include your order ID.
+          If you have already paid or believe this is an error, please reach out to our customer support with your transaction reference.
         </Text>
         <Button style={button} href="https://foxyaihub.com/shop?view=orders">
           View my orders
         </Button>
+        <Text style={text}><br />Best regards,<br />{BRAND.name} Support Team</Text>
       </Container>
     </Body>
   </Html>
@@ -34,7 +36,7 @@ const OrderRejectedEmail = ({ orderNumber, reason }: Props) => (
 
 export const template = {
   component: OrderRejectedEmail,
-  subject: (data: Record<string, any>) => `Your ${BRAND.name} order ${data['orderNumber'] ?? ''} was cancelled`.replace(/\s+/g, ' ').trim(),
+  subject: (data: Record<string, any>) => `Important: Order Cancellation Notice - Order #${data['orderNumber'] ?? ''}`,
   displayName: 'Order cancelled',
   previewData: { orderNumber: 'FG-001234', reason: 'The payment reference could not be found.' },
 } satisfies TemplateEntry

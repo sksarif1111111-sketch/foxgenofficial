@@ -1,6 +1,7 @@
 import { db, getSettings, tg } from "@/lib/hub.server";
 import { orderEvent } from "@/lib/shop.server";
 import { actionErrorResult, canApproveAndDeliver } from "@/lib/crm-action-policy";
+import { deliveryReceipt, emailOutcome, orderChannel, routeChannels, type OrderChannel } from "@/lib/order-channel";
 export { actionErrorResult, canApproveAndDeliver };
 
 export type ActionResult = { status: number; body: Record<string, unknown> };
@@ -44,15 +45,8 @@ async function resolveCustomer(id: string): Promise<Customer | null> {
 }
 
 async function sendEmail(to: string, subject: string, text: string): Promise<string> {
-  const settings = await getSettings();
-  const apiKey = process.env["RESEND_API_KEY"];
-  const from = (settings["shop_email_from"] ?? "").trim();
-  const fromName = (settings["shop_email_from_name"] ?? "Foxy AI Hub").trim();
-  if (!apiKey || !from) return "email_not_configured";
-  try {
-    const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: `${fromName} <${from}>`, to: [to], subject, text }) });
-    return res.ok ? "sent" : "email_failed";
-  } catch { return "email_failed"; }
+  const { sendStoreEmail } = await import("@/lib/store-email.server");
+  return sendStoreEmail("customer-message", to, { subject, message: text });
 }
 
 async function sendTelegram(chatId: number, html: string): Promise<string> {
@@ -68,23 +62,26 @@ async function resync(orderId: string | null, customerId: string | null) {
 }
 
 export async function messageCustomer(input: { order_id?: string; customer_id?: string; message: string; channels: Array<"telegram" | "email" | "account"> }): Promise<ActionResult> {
-  let orderId: string | null = null, customerId = input.customer_id ?? null, orderTelegram: number | null = null, orderEmail: string | null = null, orderNumber: string | null = null, websiteUser: string | null = null;
+  let orderId: string | null = null, customerId = input.customer_id ?? null, orderTelegram: number | null = null, orderEmail: string | null = null, orderNumber: string | null = null, websiteUser: string | null = null, side: OrderChannel | null = null;
   if (input.order_id) {
-    const o = await db.from("shop_orders").select("id,order_number,customer_external_id,customer_user_id,telegram_user_id,delivery_emails").eq("id", input.order_id).maybeSingle();
+    const o = await db.from("shop_orders").select("id,order_number,channel,customer_external_id,customer_user_id,telegram_user_id,delivery_emails").eq("id", input.order_id).maybeSingle();
     if (!o.data) return fail(404, "ORDER_NOT_FOUND");
     orderId = o.data.id; orderNumber = o.data.order_number; customerId = customerId ?? o.data.customer_external_id;
+    side = orderChannel(o.data);
     orderTelegram = o.data.telegram_user_id; orderEmail = o.data.delivery_emails?.split(",")[0]?.trim() || null; websiteUser = o.data.customer_user_id;
   }
   const customer = customerId ? await resolveCustomer(customerId) : null;
   if (!customer && !orderId) return fail(404, "CUSTOMER_NOT_FOUND");
-  const telegramId = orderTelegram ?? customer?.telegramId ?? null;
-  const email = orderEmail ?? customer?.email ?? null;
+  // Channel isolation: a bot buyer is reached in Telegram only, a website buyer by email and account only.
+  side = side ?? (customer?.kind === "website" ? "website" : "telegram");
+  const telegramId = side === "telegram" ? orderTelegram ?? customer?.telegramId ?? null : null;
+  const email = side === "website" ? orderEmail ?? customer?.email ?? null : null;
   const accountUser = websiteUser ?? (customer?.kind === "website" ? customer.id : null);
   const subject = orderNumber ? `Update on your Foxy AI Hub order ${orderNumber}` : "Message from Foxy AI Hub";
   const results: Record<string, string> = {};
-  for (const channel of new Set(input.channels)) {
-    if (channel === "telegram") results["telegram"] = telegramId ? await sendTelegram(telegramId, `<b>${esc(subject)}</b>\n\n${esc(input.message)}`) : "no_telegram";
-    if (channel === "email") results["email"] = email ? await sendEmail(email, subject, `${input.message}\n\n— Foxy AI Hub`) : "no_email";
+  for (const channel of routeChannels(side, input.channels)) {
+    if (channel === "telegram") results["telegram"] = telegramId ? await sendTelegram(telegramId, `<b>${esc(subject)}</b>\n\n${esc(input.message)}`) : "chat_unavailable";
+    if (channel === "email") results["email"] = email ? await sendEmail(email, subject, input.message) : "no_email";
     if (channel === "account") {
       if (accountUser) {
         const r = await db.from("customer_notices").insert({ user_id: accountUser, title: subject, body: input.message, order_id: orderId });
@@ -134,36 +131,41 @@ export async function approveAndDeliver(input: { order_id: string; fields: Deliv
     : await db.from("shop_fulfillments").insert({ order_id: order.id, kind: "instructions", content });
   if (saved.error) return fail(500, "FULFILLMENT_SAVE_FAILED");
   await orderEvent(order.id, existing.data ? "fulfillment_updated" : "fulfillment_added", "crm", "instructions");
-  const delivery: Record<string, string> = {};
-  const isTelegram = order.channel === "telegram";
-  // Telegram only to the chat recorded on this exact order (verified bot buyer) or, for website orders,
-  // the account's explicitly verified Telegram link. Never a chat found by matching email or profile.
-  const telegramChat: number | null = order.telegram_user_id ?? await verifiedLinkedTelegram(order.customer_user_id);
-  if (telegramChat) { const r = await sendTelegramDelivery(order.id, "crm", telegramChat); delivery["telegram"] = r.ok ? "sent" : r.reason ?? "failed"; }
-  else delivery["telegram"] = "no_telegram";
-  if (!isTelegram) {
-    const r = await sendFulfillmentEmail(order.id, "crm"); delivery["email"] = r.ok ? "sent" : r.reason ?? "failed";
-  }
-  // Delivered only when a real channel reached the buyer; otherwise keep it waiting for fulfillment.
-  if (delivery["telegram"] !== "sent" && delivery["email"] !== "sent") {
-    await orderEvent(order.id, "delivery_failed", "crm", Object.entries(delivery).map(([k, v]) => `${k}=${v}`).join(", "));
-    // The approval notice was held back for the delivery; send it now so the buyer knows the payment is confirmed.
-    if (!order.stock_consumed && isTelegram && delivery["telegram"] !== "blocked") await notifyBuyerTelegram(order.id, "Payment successful. Please wait while we prepare your access. We will notify you when your access is ready.", "payment_approved").catch(() => undefined);
+  const side = orderChannel(order);
+  const failed = async (detail: Record<string, boolean | string>, note: string): Promise<ActionResult> => {
+    await orderEvent(order.id, "delivery_failed", "crm", note);
     await resync(order.id, order.customer_external_id);
-    return { status: 409, body: { ok: false, error: "DELIVERY_FAILED", code: "DELIVERY_FAILED", message: "No delivery channel reached the customer. The order stays awaiting fulfillment.", delivery } };
+    return { status: 409, body: { ok: false, error: "DELIVERY_FAILED", code: "DELIVERY_FAILED", message: "The delivery did not reach the customer. The order stays awaiting fulfillment.", order_id: order.id, delivery: detail } };
+  };
+  let delivery: Record<string, boolean | string>;
+  let note: string;
+  if (side === "telegram") {
+    // Bot orders go only to the chat recorded on this exact order; email is never attempted.
+    const r = order.telegram_user_id ? await sendTelegramDelivery(order.id, "crm", order.telegram_user_id) : { ok: false, reason: "chat_unavailable" };
+    if (!r.ok) {
+      // The approval notice was held back for the delivery; send it now so the buyer knows the payment is confirmed.
+      if (!order.stock_consumed && r.reason !== "blocked") await notifyBuyerTelegram(order.id, "Payment successful. Please wait while we prepare your access. We will notify you when your access is ready.", "payment_approved").catch(() => undefined);
+      return failed({ telegram: `Telegram delivery error: ${r.reason ?? "failed"}` }, `telegram=${r.reason ?? "failed"}`);
+    }
+    delivery = deliveryReceipt(side, { telegram: true });
+    note = "telegram=sent";
+  } else {
+    // Website orders go only to the buyer's email and their account; the Telegram API is never contacted.
+    const r = await sendFulfillmentEmail(order.id, "crm");
+    const account = Boolean(order.customer_user_id);
+    // The credentials are already saved on the order, so a signed-in buyer sees them under My orders even when the email fails.
+    if (!r.ok && !account) return failed({ email: emailOutcome(false, r.reason) }, `email=${r.reason ?? "failed"}`);
+    if (!r.ok) {
+      const moved = await db.rpc("shop_transition_order", { _id: order.id, _to: "delivered", _actor: "crm", _reason: "Delivered to the customer account" });
+      if (moved.error) return fail(500, "DELIVERY_RECORD_FAILED");
+    }
+    if (order.customer_user_id) await db.from("customer_notices").insert({ user_id: order.customer_user_id, title: `Order ${order.order_number} is ready`, body: "Your order has been approved. Open My orders to view your delivery details.", order_id: order.id });
+    delivery = deliveryReceipt(side, { email: emailOutcome(r.ok, r.reason), account });
+    note = `email=${r.ok ? "sent" : r.reason ?? "failed"}, account=${account ? "saved" : "none"}`;
   }
-  if (!isTelegram) delivery["account"] = "visible_in_my_orders";
-  const now = new Date().toISOString();
-  await db.from("shop_orders").update({ status: "delivered", delivered_at: order.delivered_at ?? now, updated_at: now }).eq("id", order.id).neq("status", "delivered");
-  await orderEvent(order.id, "approved_and_delivered", "crm", Object.entries(delivery).map(([k, v]) => `${k}=${v}`).join(", "));
+  await orderEvent(order.id, "approved_and_delivered", "crm", note);
   await resync(order.id, order.customer_external_id);
-  return ok({ status: "delivered", delivery });
-}
-
-async function verifiedLinkedTelegram(userId: string | null): Promise<number | null> {
-  if (!userId) return null;
-  const linked = await db.from("shop_customer_accounts").select("linked_telegram_user_id,linked_at").eq("user_id", userId).maybeSingle();
-  return linked.data?.linked_at ? linked.data.linked_telegram_user_id : null;
+  return ok({ status: "completed", order_id: order.id, delivery });
 }
 
 /** Resend an already delivered order's details on the chosen channels; never changes order state. */
@@ -181,19 +183,23 @@ export async function resendDelivery(input: { order_id: string; channels: Array<
   const product = (items.data ?? []).map(i => `${i.product_name} x${i.quantity}`).join(", ");
   const support = settings["support_url"] ?? settings["whatsapp_support_url"] ?? "our support channel";
   const results: Record<string, string> = {};
-  for (const channel of new Set(input.channels)) {
-    if (channel === "telegram") {
-      const chat = order.telegram_user_id ?? await verifiedLinkedTelegram(order.customer_user_id);
-      if (!chat) { results["telegram"] = "no_telegram"; continue; }
-      const { telegramDeliveryText } = await import("@/lib/shop-fulfillment");
-      const text = telegramDeliveryText(product, materials.data.map(m => m.content), order.order_number, support);
-      results["telegram"] = text.length > 4096 ? "telegram_material_too_long" : await sendTelegram(chat, text);
-    } else {
-      const email = order.activation_email ?? order.delivery_emails?.split(",")[0]?.trim() ?? null;
-      results["email"] = email ? await sendEmail(email, `Your Foxy AI Hub order ${order.order_number} — access details`, `Your order ${order.order_number} (${product}) details again:\n\n${materials.data.map(m => m.content).join("\n\n")}`) : "no_email";
-    }
-    await db.from("shop_delivery_jobs").insert({ order_id: order.id, channel, kind: "delivery_resend", target: null, status: results[channel] === "sent" ? "sent" : "failed", attempts: 1, sent_at: results[channel] === "sent" ? new Date().toISOString() : null, last_error: results[channel] === "sent" ? null : results[channel] ?? "failed", payload: { resend: true } });
+  // Channel isolation: the resend always uses the order's own channel, whatever was requested.
+  const side = orderChannel(order);
+  const channel = side === "telegram" ? "telegram" : "email";
+  if (side === "telegram") {
+    const chat = order.telegram_user_id;
+    const { telegramDeliveryText } = await import("@/lib/shop-fulfillment");
+    const text = telegramDeliveryText(product, materials.data.map(m => m.content), order.order_number, support);
+    results["telegram"] = !chat ? "chat_unavailable" : text.length > 4096 ? "telegram_material_too_long" : await sendTelegram(chat, text);
+  } else {
+    let email = order.activation_email ?? order.delivery_emails?.split(",")[0]?.trim() ?? null;
+    if (!email && order.customer_user_id) email = (await db.from("shop_customer_accounts").select("email").eq("user_id", order.customer_user_id).maybeSingle()).data?.email ?? null;
+    const { sendStoreEmail } = await import("@/lib/store-email.server");
+    results["email"] = email ? await sendStoreEmail("order-delivered", email, { orderNumber: order.order_number, productName: product, credentials: materials.data.map(m => m.content).join("\n\n") }) : "no_email";
+    // The details stay visible under My orders for a signed-in buyer.
+    if (order.customer_user_id) results["account"] = "sent";
   }
+  await db.from("shop_delivery_jobs").insert({ order_id: order.id, channel, kind: "delivery_resend", target: null, status: results[channel] === "sent" ? "sent" : "failed", attempts: 1, sent_at: results[channel] === "sent" ? new Date().toISOString() : null, last_error: results[channel] === "sent" ? null : results[channel] ?? "failed", payload: { resend: true } });
   await orderEvent(order.id, "delivery_resent", "crm", Object.entries(results).map(([k, v]) => `${k}=${v}`).join(", "));
   await resync(order.id, order.customer_external_id);
   if (!Object.values(results).includes("sent")) return { status: 409, body: { ok: false, error: "NOT_DELIVERED", code: "NOT_DELIVERED", message: "No selected channel reached the customer.", channels: results } };
@@ -212,7 +218,7 @@ export async function runShopAction(data: ShopAction): Promise<ActionResult> {
     const { data: product, error } = await db.rpc("shop_crm_upsert_product", { _input: data as unknown as import("@/integrations/supabase/types").Json });
     return error ? fail(400, "PRODUCT_UPDATE_FAILED") : ok({ product_id: product });
   }
-  const read = await db.from("shop_orders").select("id,customer_external_id").eq("id", data.order_id).maybeSingle();
+  const read = await db.from("shop_orders").select("id,customer_external_id,channel,telegram_user_id").eq("id", data.order_id).maybeSingle();
   if (read.error) return fail(500, "SERVICE_UNAVAILABLE");
   if (!read.data) return fail(404, "ORDER_NOT_FOUND");
   const actions = await import("@/lib/shop-actions.server");
@@ -234,7 +240,8 @@ export async function runShopAction(data: ShopAction): Promise<ActionResult> {
       case "add_fulfillment": result = ok(await actions.shopAddFulfillment({ id: data.order_id, kind: data.kind, content: data.content }, "crm")); break;
       case "deliver_email":
       case "deliver_telegram": {
-        const r = data.action === "deliver_email" ? await delivery.sendFulfillmentEmail(data.order_id, "crm") : await delivery.sendTelegramDelivery(data.order_id, "crm");
+        // Either delivery action uses the order's own channel; the other side is never contacted.
+        const r = orderChannel(read.data) === "website" ? await delivery.sendFulfillmentEmail(data.order_id, "crm") : await delivery.sendTelegramDelivery(data.order_id, "crm");
         result = r.ok ? ok({ delivery: "sent" }) : { status: 409, body: { ok: false, error: "DELIVERY_FAILED", code: "DELIVERY_FAILED", message: "No delivery channel reached the customer.", reason: r.reason ?? "failed" } };
         break;
       }

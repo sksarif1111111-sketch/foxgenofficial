@@ -64,8 +64,11 @@ const STATUSES = [
 ];
 
 const DELIVERY_REASONS: Record<string, string> = {
-  email_provider_not_configured:
-    "Email provider is not configured. Add a verified sender address in Shop settings and the email API secret, then retry.",
+  domain_not_verified: "The store's email domain is not verified yet, so the email could not be sent. The buyer can still see the details under My orders.",
+  emails_disabled: "App emails are turned off for this project.",
+  rate_limited: "The hourly email limit was reached. Try again in a few minutes.",
+  recipient_suppressed: "This email address has unsubscribed or bounced, so no email was sent.",
+  telegram_order: "This is a Telegram order; it is delivered in the buyer's bot chat, not by email.",
   no_delivery_material: "Add a delivery link, activation code or workspace instructions first.",
   payment_not_confirmed: "Approve the payment before sending delivery.",
   no_email: "This order has no confirmed delivery email yet.",

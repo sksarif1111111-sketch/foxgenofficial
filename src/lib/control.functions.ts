@@ -256,10 +256,10 @@ export const integrationsStatus = createServerFn({ method: "POST" }).middleware(
 
   // Email delivery
   const settings = await getSettings();
-  const emailReady = Boolean(process.env["RESEND_API_KEY"]) && Boolean((settings["shop_email_from"] ?? "").trim());
+  const emailReady = Boolean(process.env["LOVABLE_API_KEY"]);
   cards.push({
     id: "email", name: "Order email delivery", kind: "email", configured: emailReady, status: emailReady ? "connected" : "not_configured",
-    detail: emailReady ? `Sends from ${settings["shop_email_from"]}` : "Needs an email API key and a verified sender address. Orders can still be delivered manually.",
+    detail: emailReady ? "Website orders are emailed from the store's own domain once it is verified. Details are always saved under My orders." : "Email sending is not available. Website buyers still see their details under My orders.",
     capabilities: ["Delivery emails to buyers"], lastSuccess: null, lastError: null, lastErrorAt: null, products: null, syncable: false,
   });
 

@@ -18,7 +18,7 @@ export async function systemHealth() {
     deliveryJobsBlockedOrRateLimited: jobsBlocked.count ?? 0,
     webhookErrors24h: webhookErrors.count ?? 0,
     cronRuns: cron.data ?? [],
-    emailReady: Boolean(process.env["RESEND_API_KEY"]),
+    emailReady: Boolean(process.env["LOVABLE_API_KEY"]),
     paymentProofBucket: Boolean(buckets.data?.some(b => b.id === "payment-proofs" && !b.public)),
     secrets: {
       telegramBot: Boolean(process.env["TELEGRAM_BOT_TOKEN"]),

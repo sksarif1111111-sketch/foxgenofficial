@@ -16,7 +16,7 @@ export const TELEGRAM_THANK_YOU = "🙏 <b>Thank you for your order!</b>\nWe hop
 /** Bot message sent when an order is rejected; the reason is HTML-escaped. */
 export function telegramRejectionText(orderNumber: string, reason: string) {
   const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return `❌ <b>আপনার অর্ডারটি বাতিল করা হয়েছে</b>\n\n<b>অর্ডার আইডি:</b> #${esc(orderNumber.replace(/^#/, ""))}\n<b>কারণ:</b> ${esc(reason)}\n\nকোনো প্রশ্ন থাকলে আমাদের সাপোর্টে যোগাযোগ করুন।`;
+  return `❌ <b>Your order has been cancelled</b>\n\n<b>Order ID:</b> #${esc(orderNumber.replace(/^#/, ""))}\n<b>Reason:</b> ${esc(reason)}\n\nIf you have any questions or believe this is an error, please reach out to our support team.`;
 }
 
 export function deliveryClock(order: { status: string; confirmed_at?: string | null; delivered_at?: string | null }, minutes = 30, now = Date.now()) {

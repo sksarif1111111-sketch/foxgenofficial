@@ -11,7 +11,6 @@ const fetchOriginal=globalThis.fetch;
 globalThis.fetch=async(input,init)=>{
   const url=String(input instanceof Request?input.url:input);
   if(url.startsWith('https://api.telegram.org/file/botQA/'))return new Response(png,{headers:{'Content-Type':'image/png'}});
-  if(url==='https://api.resend.com/emails'){emailSends++;assert(new Headers(init.headers).has('Idempotency-Key'),'email retry must have provider deduplication');return Response.json(emailWorks?{id:'qa-message'}:{message:'qa failure'},{status:emailWorks?200:503});}
   return fetchOriginal(input,init);
 };
 const acquireLock=async(key,ttl=15000)=>{
@@ -19,6 +18,7 @@ const acquireLock=async(key,ttl=15000)=>{
   return !(await db.from('bot_action_locks').insert({lock_key:key})).error;
 };
 const screens=[];
+mock.module('../store-email.server',()=>({sendStoreEmail:async(_t,_to,_d,key)=>{emailSends++;assert(key,'email retry must have a send key');return emailWorks?'sent':'email_send_failed';}}));
 mock.module('../hub.server',()=>({db,acquireLock,releaseLock:async key=>{await db.from('bot_action_locks').delete().eq('lock_key',key);},botToken:()=> 'QA',logActivity:async()=>{},getSettings:async()=>({shop_email_from:'qa@example.com'}),tg:async method=>{
   if(method==='getFile')return {ok:true,result:{file_path:'photos/qa.png',file_size:png.length}};
   if(method==='sendMessage'){telegramSends++;if(telegramThrows)throw new Error('QA simulated lost response');}
@@ -94,7 +94,6 @@ try{
   const evidence=await storeUploadedProof(websiteOrder.id,Buffer.from(png).toString('base64'));
   await submitPayment(websiteOrder.id,'QA-WEB-'+Date.now(),evidence);await setOrderEmails(websiteOrder.id,'qa@example.com');await shopApproveOrder({id:websiteOrder.id});
   await checked(db.from('shop_fulfillments').insert({order_id:websiteOrder.id,kind:'instructions',content:'Temporary QA email delivery instructions'}));
-  process.env['RESEND_API_KEY']='QA_MOCK_ONLY';
   emailWorks=false;assert(!(await sendFulfillmentEmail(websiteOrder.id)).ok,'email failure must report failure');
   assert((await checked(db.from('shop_orders').select('status').eq('id',websiteOrder.id).single())).status==='awaiting_fulfillment','email failure incorrectly delivered');
   emailWorks=true;const before=emailSends;const results=await Promise.all([sendFulfillmentEmail(websiteOrder.id),sendFulfillmentEmail(websiteOrder.id)]);

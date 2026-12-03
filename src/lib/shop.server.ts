@@ -426,33 +426,40 @@ export async function sendFulfillmentEmail(orderId: string, actor = "system"): P
     if (!['payment_confirmed','awaiting_fulfillment','delivered'].includes(order.status)) return {ok:false,reason:'payment_not_confirmed'};
     if (!materialRead.data?.length) return {ok:false,reason:'no_delivery_material'};
     const targets = [...new Set([...(itemRead.data??[]).map(i=>i.delivery_email).filter((v): v is string => !!v), ...(order.delivery_emails??'').split(',').map(v=>v.trim()).filter(Boolean)])];
+    // Bot orders are delivered in their Telegram chat only; email is never attempted for them.
+    if (order.channel === 'telegram') return {ok:false,reason:'telegram_order'};
+    // A website order without a delivery address falls back to the buyer's own account email.
+    if (!targets.length && order.customer_user_id) {
+      const account = await db.from('shop_customer_accounts').select('email').eq('user_id',order.customer_user_id).maybeSingle();
+      if (account.data?.email) targets.push(account.data.email);
+    }
     if (!targets.length) return {ok:false,reason:'no_email'};
-    const apiKey = process.env['RESEND_API_KEY'];
-    const from = (settings['shop_email_from']??'').trim();
-    const name = settings['shop_email_from_name'] || 'Foxy AI Hub';
-    const subject = order.email_subject?.trim() || `Your ${name} order ${order.order_number} — access details`;
-    const body = order.email_body?.trim() || `Hi ${order.customer_name || 'there'},\n\nYour payment for ${(itemRead.data??[]).map(i=>`${i.product_name} x${i.quantity}`).join(', ')} is confirmed.\n\n${materialRead.data.map(f=>f.content).join('\n\n')}\n\nOrder ID: ${order.order_number}\nFor help, contact ${settings['support_url'] || 'our support team'}.`;
+    void settings;
+    const { sendStoreEmail } = await import('./store-email.server');
+    const subject = order.email_subject?.trim() || '';
+    const templateData = {
+      orderNumber: order.order_number,
+      productName: (itemRead.data??[]).map(i=>`${i.product_name} x${i.quantity}`).join(', '),
+      credentials: materialRead.data.map(f=>f.content).join('\n\n'),
+      ...(subject ? { subject } : {}),
+      ...(order.email_body?.trim() ? { customBody: order.email_body.trim() } : {}),
+    };
     const results: Record<string,string> = {};
     for (const target of targets) {
       const existing = await db.from('shop_delivery_jobs').select('id,status,attempts').eq('order_id',orderId).eq('channel','email').eq('target',target).order('created_at',{ascending:false}).limit(1).maybeSingle();
       if (existing.error) {results[target]='delivery_read_failed';continue;}
       if (existing.data?.status==='sent') {results[target]='sent';continue;}
       // Delivery content lives only in shop_fulfillments; the queue row never stores it.
-      const job = existing.data ?? (await db.from('shop_delivery_jobs').insert({order_id:orderId,channel:'email',kind:'delivered',idempotency_key:`${orderId}:email:delivered:${target.toLowerCase()}`,target,status:'queued',payload:{subject,fulfillment:true}}).select('id,status,attempts').single()).data;
+      const job = existing.data ?? (await db.from('shop_delivery_jobs').insert({order_id:orderId,channel:'email',kind:'delivered',idempotency_key:`${orderId}:email:delivered:${target.toLowerCase()}`,target,status:'queued',payload:{fulfillment:true}}).select('id,status,attempts').single()).data;
       if (!job) {results[target]='delivery_job_failed';continue;}
-      if (!apiKey || !from) {
-        await db.from('shop_delivery_jobs').update({status:'blocked',last_error:'email_not_configured'}).eq('id',job.id);
-        results[target]='email_provider_not_configured';continue;
-      }
-      try {
-        // Provider deduplication covers a network timeout after the provider accepted the message.
-        const response = await fetch('https://api.resend.com/emails', {method:'POST',headers:{Authorization:`Bearer ${apiKey}`,'Content-Type':'application/json','Idempotency-Key':`fulfillment-${job.id}`},body:JSON.stringify({from:`${name} <${from}>`,to:[target],subject,text:body})});
-        if (!response.ok) {await response.text();throw new Error(`Email provider returned ${response.status}`);}
+      // The job id keys the send, so a retry after a lost response never mails the credentials twice.
+      const outcome = await sendStoreEmail('order-delivered', target, templateData, `fulfillment-${job.id}`);
+      if (outcome === 'sent') {
         const recorded = await db.from('shop_delivery_jobs').update({status:'sent',attempts:job.attempts+1,sent_at:new Date().toISOString(),last_error:null}).eq('id',job.id);
         results[target]=recorded.error?'delivery_record_failed':'sent';
-      } catch {
-        await db.from('shop_delivery_jobs').update({status:'failed',attempts:job.attempts+1,last_error:'email_failed',next_attempt_at:new Date(Date.now()+60_000*2**Math.min(job.attempts+1,6)).toISOString()}).eq('id',job.id);
-        results[target]='email_send_failed';
+      } else {
+        await db.from('shop_delivery_jobs').update({status:'failed',attempts:job.attempts+1,last_error:outcome,next_attempt_at:new Date(Date.now()+60_000*2**Math.min(job.attempts+1,6)).toISOString()}).eq('id',job.id);
+        results[target]=outcome;
       }
     }
     if (!Object.values(results).includes('sent')) {
