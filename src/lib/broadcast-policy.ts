@@ -35,3 +35,19 @@ export function nextBroadcastRun(now: Date, repeat: string): Date | null {
   if (repeat === "weekly") return new Date(now.getTime() + 7 * 86400_000);
   return null;
 }
+
+/** Who a bot-wide announcement can reach: everyone who opened the bot, minus Stop offers and blocked chats. */
+export function announcementAudience(profiles: ReadonlyArray<{ promo_opt_out?: boolean | null; bot_blocked_at?: string | null }>) {
+  let optedOut = 0, blocked = 0;
+  for (const profile of profiles) {
+    if (profile.bot_blocked_at) blocked++;
+    else if (profile.promo_opt_out) optedOut++;
+  }
+  return { total: profiles.length, eligible: profiles.length - optedOut - blocked, opted_out: optedOut, blocked };
+}
+
+/** Plain CRM text made safe for Telegram HTML; null when it no longer fits one broadcast message. */
+export function announcementText(message: string): string | null {
+  const safe = message.trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return safe && safe.length <= 3500 ? safe : null;
+}

@@ -17,4 +17,9 @@ describe("CRM action contract", () => {
   it("accepts a negative wallet adjustment", () => {
     expect(shopActionSchema.safeParse({ action: "adjust_wallet", customer_id: crypto.randomUUID(), amount_usd: -2.5, reason: "correction" }).success).toBe(true);
   });
+  it("accepts an announcement up to 3500 characters and refuses an empty or longer one", () => {
+    expect(shopActionSchema.safeParse({ action: "broadcast_announcement", message: "x".repeat(3500), dry_run: true, request_id: crypto.randomUUID() }).success).toBe(true);
+    expect(shopActionSchema.safeParse({ action: "broadcast_announcement", message: "x".repeat(3501) }).success).toBe(false);
+    expect(shopActionSchema.safeParse({ action: "broadcast_announcement", message: "   " }).success).toBe(false);
+  });
 });

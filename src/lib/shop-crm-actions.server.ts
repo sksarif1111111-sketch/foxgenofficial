@@ -214,6 +214,7 @@ export async function runShopAction(data: ShopAction): Promise<ActionResult> {
   if (data.action === "approve_and_deliver") return approveAndDeliver(data);
   if (data.action === "adjust_wallet") return adjustWallet(data);
   if (data.action === "resend_delivery") return resendDelivery(data);
+  if (data.action === "broadcast_announcement") return (await import("@/lib/broadcasts.server")).broadcastAnnouncement(data);
   if (data.action === "upsert_product") {
     const { data: product, error } = await db.rpc("shop_crm_upsert_product", { _input: data as unknown as import("@/integrations/supabase/types").Json });
     return error ? fail(400, "PRODUCT_UPDATE_FAILED") : ok({ product_id: product });

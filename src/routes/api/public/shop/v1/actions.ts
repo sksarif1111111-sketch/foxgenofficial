@@ -23,7 +23,8 @@ export const Route = createFileRoute("/api/public/shop/v1/actions")({
     const header = request.headers.get("idempotency-key")?.trim();
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)));
     const requestKey = header && header.length <= 200 ? `key:${header}` : `body:${Array.from(digest, b => b.toString(16).padStart(2, "0")).join("")}`;
-    const result = await crm.onceForRequest(requestKey, data.action, () => crm.runShopAction(data));
+    // An audience check changes nothing, so it always answers with the current count instead of a stored reply.
+    const result = data.action === "broadcast_announcement" && data.dry_run ? await crm.runShopAction(data) : await crm.onceForRequest(requestKey, data.action, () => crm.runShopAction(data));
     return json(result.body, result.status);
   } } },
 });

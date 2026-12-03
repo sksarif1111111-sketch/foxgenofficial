@@ -1,5 +1,5 @@
 import { acquireLock, db, getSettings, releaseLock, tg } from "@/lib/hub.server";
-import { campaignCanRun, isBroadcastQuietHours, kolkataParts, nextBroadcastRun, userCanReceivePromotion } from "@/lib/broadcast-policy";
+import { announcementAudience, announcementText, campaignCanRun, isBroadcastQuietHours, kolkataParts, nextBroadcastRun, userCanReceivePromotion } from "@/lib/broadcast-policy";
 import { dualPrice } from "@/lib/wallet-rate";
 import { shapeProduct, trendingProductIds, type ShopProduct } from "@/lib/shop.server";
 import type { Database } from "@/integrations/supabase/types";
@@ -103,6 +103,36 @@ async function sentTodayByProfile(now: Date): Promise<Map<string, number>> {
   }
 }
 
+/** Every bot profile, read in pages so audiences above one page are never cut short. */
+async function audienceProfiles() {
+  const rows: Array<{ id: string; telegram_user_id: number; promo_opt_out: boolean | null; bot_blocked_at: string | null }> = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await db.from("profiles").select("id,telegram_user_id,promo_opt_out,bot_blocked_at").order("created_at").order("id").range(offset, offset + 999);
+    if (error) throw new Error("Could not load broadcast audience");
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < 1000) return rows;
+  }
+}
+
+/** CRM announcement: a dry run only counts the audience; a real run queues one manual all-users campaign for the worker, so Stop offers, the daily cap and quiet hours still apply. */
+export async function broadcastAnnouncement(input: { message: string; dry_run?: boolean | undefined }): Promise<{ status: number; body: Record<string, unknown> }> {
+  const refuse = (status: number, error: string, message: string) => ({ status, body: { ok: false, error, code: error, message } });
+  const text = announcementText(input.message);
+  if (!text) return refuse(400, "MESSAGE_TOO_LONG", "The announcement is too long for one Telegram message.");
+  const now = new Date();
+  const [profiles, settings] = await Promise.all([audienceProfiles(), getSettings()]);
+  const audience = announcementAudience(profiles);
+  const enabled = settings["broadcast_autopilot_enabled"] !== "false";
+  const quiet = isBroadcastQuietHours(now);
+  if (input.dry_run) return { status: 200, body: { ok: true, dry_run: true, eligible: audience.eligible, audience, broadcasts_enabled: enabled, quiet_hours: quiet } };
+  if (!enabled) return refuse(409, "BROADCASTS_PAUSED", "Broadcasts are switched off in the Store Admin.");
+  if (!audience.eligible) return refuse(409, "NO_ELIGIBLE_AUDIENCE", "No bot user can receive this announcement.");
+  const stamp = now.toISOString();
+  const { data, error } = await db.from("shop_broadcast_campaigns").insert({ name: `CRM announcement ${stamp.slice(0, 16).replace("T", " ")}`, kind: "manual", target: "all", message: text, status: "scheduled", schedule_at: stamp, next_run_at: stamp, repeat_interval: "none" }).select("id").single();
+  if (error || !data) return refuse(500, "BROADCAST_QUEUE_FAILED", "The announcement could not be queued.");
+  return { status: 200, body: { ok: true, status: "queued", campaign_id: data.id, eligible: audience.eligible, audience, quiet_hours: quiet } };
+}
+
 async function enqueueCampaign(campaign: BroadcastCampaignRecord, now: Date, masterEnabled: boolean): Promise<number> {
   if (!campaignCanRun({ masterEnabled, lastRunAt: campaign.last_run_at, now })) return 0;
   const rendered = await renderBroadcastCampaign(campaign);
@@ -118,13 +148,12 @@ async function enqueueCampaign(campaign: BroadcastCampaignRecord, now: Date, mas
     if (!campaign.channel_chat_id) return 0;
     rows.push({ ...base, profile_id: null, target_chat_id: campaign.channel_chat_id, dedupe_key: `${campaign.id}:${runKey}:channel` });
   } else {
-    const [{ data: profiles, error }, buyers, sentCounts] = await Promise.all([
-      db.from("profiles").select("id,telegram_user_id,promo_opt_out,bot_blocked_at").order("created_at").limit(10000),
+    const [profiles, buyers, sentCounts] = await Promise.all([
+      audienceProfiles(),
       campaign.target === "buyers" ? paidProfileIds() : Promise.resolve(new Set<string>()),
       sentTodayByProfile(now),
     ]);
-    if (error) throw new Error("Could not load broadcast audience");
-    for (const profile of profiles ?? []) {
+    for (const profile of profiles) {
       if (campaign.target === "buyers" && !buyers.has(profile.id)) continue;
       if (!userCanReceivePromotion({ promoOptOut: profile.promo_opt_out, blockedAt: profile.bot_blocked_at, sentToday: sentCounts.get(profile.id) ?? 0, now })) continue;
       rows.push({ ...base, profile_id: profile.id, target_chat_id: String(profile.telegram_user_id), dedupe_key: `${campaign.id}:${runKey}:${profile.id}` });

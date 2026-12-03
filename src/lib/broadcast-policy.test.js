@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { campaignCanRun, isBroadcastQuietHours, nextBroadcastRun, userCanReceivePromotion } from "./broadcast-policy";
+import { announcementAudience, announcementText, campaignCanRun, isBroadcastQuietHours, nextBroadcastRun, userCanReceivePromotion } from "./broadcast-policy";
 
 test("private promotions stop at 22:00 and resume at 09:00 IST", () => {
   expect(isBroadcastQuietHours(new Date("2026-11-30T16:29:59Z"))).toBe(false);
@@ -37,4 +37,13 @@ test("one-off campaigns do not repeat", () => {
   const now = new Date("2026-11-30T10:00:00Z");
   expect(nextBroadcastRun(now, "none")).toBeNull();
   expect(nextBroadcastRun(now, "daily")?.toISOString()).toBe("2026-12-01T10:00:00.000Z");
+});
+
+test("an announcement audience leaves out Stop offers and blocked chats", () => {
+  expect(announcementAudience([{}, { promo_opt_out: true }, { bot_blocked_at: "2026-12-01T00:00:00Z" }, { promo_opt_out: true, bot_blocked_at: "2026-12-01T00:00:00Z" }])).toEqual({ total: 4, eligible: 1, opted_out: 1, blocked: 2 });
+});
+
+test("announcement text is escaped for Telegram and refused when it no longer fits", () => {
+  expect(announcementText(" Sale <today> & more ")).toBe("Sale &lt;today&gt; &amp; more");
+  expect(announcementText("&".repeat(701))).toBe(null);
 });

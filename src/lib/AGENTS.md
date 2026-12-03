@@ -12,3 +12,4 @@
 - Home/Shop rotating banner slides come from `bannerSlides`: live admin offers first, then purchasable products only, with the real price; no invented discounts.
 - Channel isolation lives in `order-channel.ts`: bot orders use Telegram only, website orders email + account only, and CRM responses carry only that side's keys; prevents cross-channel leaks and stray errors.
 - Store emails go through `sendStoreEmail` (managed app email, fixed templates); a failed website delivery email still completes via My orders because credentials are saved first.
+- CRM `broadcast_announcement` queues one manual all-users campaign through the broadcast worker (never sends inline); dry runs only count and skip the request-key store, so caps, quiet hours and Stop offers always apply.
