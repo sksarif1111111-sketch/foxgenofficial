@@ -1,5 +1,9 @@
 # Roadmap
 
+## Home circle lighting + email (Dec 3 2026)
+- [x] More detailed lighting on the home page product circle (spotlight, glass shine, twinkles, tile and card glow); light/dark, PC/phone checked.
+- [ ] Email for notify.foxyaihub.com — app email setup and templates already in place; sending waits for DNS verification at the domain provider (records in More → Emails).
+
 ## Detailed logo and theme repair (Dec 2 2026)
 - [x] Create and inspect two fox logos with original AI/OTT symbols, as confirmed by the owner.
 - [x] Owner selected the round orbit with eight original icons; shared site logo and favicon updated.
