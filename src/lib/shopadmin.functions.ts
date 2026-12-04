@@ -2,6 +2,7 @@ import { requireAdminPassword } from "@/lib/admin-access.middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { walletReviewSchema, walletDeductSchema } from "./wallet-topup.contract";
+import { parseProductInput } from "./product-form";
 
 const idInput = z.object({ id: z.string().uuid() });
 
@@ -209,52 +210,11 @@ export const shopSendDelivery = createServerFn({ method: "POST" }).middleware([r
 
 /* ----------------------------- Shop products ------------------------------ */
 
-const productShopSchema = z.object({
-  id: z.string().uuid().optional(),
-  announce: z.boolean().optional(),
-  name: z.string().trim().min(1).max(120),
-  slug: z
-    .string()
-    .trim()
-    .max(120)
-    .regex(/^[a-z0-9-]*$/, "Use lowercase letters, numbers and dashes."),
-  emoji: z.string().trim().max(8).optional(),
-  short_description: z.string().trim().max(300).optional(),
-  description: z.string().trim().max(4000).optional(),
-  features: z.array(z.string().trim().max(200)).max(20),
-  terms: z.string().trim().max(2000).optional(),
-  image_url: z.string().trim().max(700).optional(),
-  logo_url: z.string().trim().max(700).optional(),
-  featured: z.boolean().optional(),
-  duration_label: z.string().trim().max(60).optional(),
-  warranty_label: z.string().trim().max(120).optional(),
-  activation_method: z.enum(["ready_made_account", "own_email_activation", "redeem_link", "invite", "license_key"]).nullable().optional(),
-  delivery_time: z.string().trim().max(80).optional(),
-  requirements: z.array(z.string().trim().max(500)).max(10).optional(),
-  activation_steps: z.array(z.string().trim().max(500)).max(12).optional(),
-  important_notes: z.array(z.string().trim().max(500)).max(10).optional(),
-  replacement_policy: z.string().trim().max(2000).optional(),
-  extra_sections: z.array(z.object({ title: z.string().trim().min(1).max(80), text: z.string().trim().min(1).max(3000) })).max(8).optional(),
-  category_id: z.string().uuid().nullable().optional(),
-  min_per_order: z.number().int().min(1).max(100).optional(),
-  credits_per_interval: z.number().int().min(0).max(1000000).nullable().optional(),
-  renewal_interval: z.string().trim().max(30).optional(),
-  price_usdt: z.number().min(0).max(1000000).nullable().optional(),
-  price_inr: z.number().min(0).max(100000000).nullable().optional(),
-  price_stars: z.number().int().min(1).max(1000000).nullable().optional(),
-  stock_mode: z.enum(["manual", "tracked"]),
-  stock_quantity: z.number().int().min(0).max(1000000).nullable().optional(),
-  max_per_order: z.number().int().min(1).max(100),
-  availability: z.enum(["in_stock", "out_of_stock", "coming_soon"]),
-  shop_published: z.boolean(),
-  shop_order: z.number().int().min(0).max(999),
-  delivery_method: z.string().trim().min(1).max(60),
-  requires_buyer_email: z.boolean(),
-  installation_instructions: z.string().trim().max(4000).optional(),
-  private_delivery_notes: z.string().trim().max(4000).optional(),
-  download_url: z.string().trim().max(700).optional(),
-  status: z.enum(["active", "draft", "archived"]),
-});
+/** Only a duplicate short name is the owner's to fix; anything else is a retry. */
+const saveFailure = (code: string | undefined, verb: "save" | "create") =>
+  code === "23505"
+    ? "Another product already uses this short name. Change the short name under More settings, or leave it blank."
+    : `Could not ${verb} this product right now. Nothing was changed; please try again.`;
 
 const blank = (value: string | undefined | null) => {
   const trimmed = (value ?? "").trim();
@@ -277,7 +237,7 @@ export const shopAdminProducts = createServerFn({ method: "POST" }).middleware([
 });
 
 export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
-  .inputValidator((input: unknown) => productShopSchema.parse(input))
+  .inputValidator((input: unknown) => parseProductInput(input))
   .handler(async ({ data }) => {
     const { db, logActivity } = await import("@/lib/hub.server");
     const { id, announce, ...rest } = data;
@@ -316,16 +276,20 @@ export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([re
     let savedId: string | null = id ?? null;
     if (id) {
       const { error } = await db.from("products").update(row).eq("id", id);
-      if (error) throw new Error("Could not save this product. The short name must be unique.");
+      if (error) { console.error("Product update failed", error.code); throw new Error(saveFailure(error.code, "save")); }
     } else {
       const { data: created, error } = await db
         .from("products")
         .insert({ ...row, product_type: "digital", price: rest.price_usdt ?? 0, currency: "USDT", is_free: false })
         .select("id")
         .single();
-      if (error || !created) throw new Error("Could not create this product. The short name must be unique.");
-      if (!row.image_url) { const { autoFillProductImages } = await import("@/lib/product-image.server"); await autoFillProductImages(1); }
+      if (error || !created) { console.error("Product create failed", error?.code); throw new Error(saveFailure(error?.code, "create")); }
       savedId = created.id;
+      // The product is already saved; a picture problem must never report the save as failed (a retry would add it twice).
+      if (!row.image_url) {
+        try { const { autoFillProductImages } = await import("@/lib/product-image.server"); await autoFillProductImages(1, created.id); }
+        catch (e) { console.error("Auto picture failed after create", e instanceof Error ? e.message : e); }
+      }
     }
     await logActivity("shop", id ? "Shop product updated" : "Shop product added", "success", row.name);
     // A newly added product is announced to bot users once, after it is safely saved.

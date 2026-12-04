@@ -1,5 +1,6 @@
 import { walletUsd } from "@/lib/wallet-rate";
 import { ProductPasteSetup } from "@/components/admin/product-setup";
+import { buildProductPayload, type ProductIssue } from "@/lib/product-form";
 import type { ProductSetupResult } from "@/lib/product-setup";
 import { InventoryManager } from "@/components/admin/inventory-manager";
 import { marketplaceAssignInventory, marketplaceGenerateImage, marketplaceFillMissingImages, marketplacePictureQuota } from "@/lib/marketplace-admin.functions";
@@ -592,11 +593,14 @@ const numOrNull = (value: string) => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-function EditorSection({ title, open = false, children }: { title: string; open?: boolean; children: React.ReactNode }) {
+function EditorSection({ title, open: initial = false, error = false, children }: { title: string; open?: boolean; error?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(initial);
+  // A section holding something to fix opens itself, so the owner never hunts for the problem.
+  useEffect(() => { if (error) setOpen(true); }, [error]);
   return (
-    <details open={open} className="group rounded-xl border border-border bg-card">
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)} className={`group rounded-xl border bg-card ${error ? "border-destructive/60" : "border-border"}`}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-bold [&::-webkit-details-marker]:hidden">
-        {title}
+        <span className="flex items-center gap-2">{title}{error && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive">Needs fixing</span>}</span>
         <span className="text-xs font-medium text-muted-foreground group-open:hidden">Open</span>
         <span className="hidden text-xs font-medium text-muted-foreground group-open:inline">Close</span>
       </summary>
@@ -651,15 +655,26 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [methods, setMethods] = useState<Row[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [issues, setIssues] = useState<ProductIssue[]>([]);
+  const [saveError, setSaveError] = useState("");
+  const [wide, setWide] = useState(false);
+  const firstLoad = useRef(true);
+  const openEditor = (next: Draft) => {
+    setIssues([]); setSaveError("");
+    setWide(window.matchMedia("(min-width: 1024px)").matches);
+    setDraft(next);
+  };
+  const flagged = (section: ProductIssue["section"]) => issues.some((issue) => issue.section === section);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    // Only the first load shows a placeholder; later refreshes keep the list still so the page never jumps.
+    setLoading(firstLoad.current);
     try {
     const [p, m, c] = await Promise.all([fProducts({ data: undefined }), fMethods({ data: undefined }), fCategories()]);
     setCategories(c);
     setRows(p as Row[]);
     setMethods(m as Row[]);
-    } catch { notify("Could not load products. Refresh this page to retry."); } finally {setLoading(false);}
+    } catch { notify("Could not load products. Refresh this page to retry."); } finally {firstLoad.current=false;setLoading(false);}
   }, [fMethods, fProducts, fCategories]);
 
   useEffect(() => {
@@ -705,7 +720,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
   };
 
   const edit = (row: Row) =>
-    setDraft({
+    openEditor({
       id: String(row["id"]),
       name: String(row["name"] ?? ""),
       slug: String(row["slug"] ?? ""),
@@ -786,60 +801,53 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
 
   const save = async () => {
     if (!draft || actionLock.current) return;
+    // Check everything before sending, and say exactly what to fix inside the editor.
+    const built = buildProductPayload(draft, announce);
+    setSaveError("");
+    if (!built.ok) { setIssues(built.issues); return; }
+    setIssues([]);
     actionLock.current=true;setBusy(true);
     try {
-      const saved = await fSave({
-        data: {
-          ...(draft.id ? { id: draft.id } : { announce: announce && draft.shop_published }),
-          name: draft.name,
-          slug: draft.slug,
-          emoji: draft.emoji,
-          short_description: draft.short_description,
-          description: draft.description,
-          features: draft.features.split("\n").map((f) => f.trim()).filter(Boolean),
-          terms: draft.terms,
-          image_url: draft.image_url,
-          logo_url: draft.logo_url,
-          featured: draft.featured,
-          duration_label: draft.duration_label,
-          warranty_label: draft.warranty_label,
-          activation_method: (draft.activation_method || null) as "ready_made_account" | "own_email_activation" | "redeem_link" | "invite" | "license_key" | null,
-          delivery_time: draft.delivery_time,
-          requirements: draft.requirements.split("\n").map((item) => item.trim()).filter(Boolean),
-          activation_steps: draft.activation_steps.split("\n").map((item) => item.trim()).filter(Boolean),
-          important_notes: draft.important_notes.split("\n").map((item) => item.trim()).filter(Boolean),
-          replacement_policy: draft.replacement_policy,
-          extra_sections: draft.extra_sections,
-          category_id: draft.category_id || null,
-          min_per_order: Number(draft.min_per_order || 1),
-          credits_per_interval: numOrNull(draft.credits_per_interval),
-          renewal_interval: draft.renewal_interval,
-          price_usdt: numOrNull(draft.price_usdt),
-          price_inr: numOrNull(draft.price_inr),
-          price_stars: numOrNull(draft.price_stars),
-          stock_mode: draft.stock_mode as "manual" | "tracked",
-          stock_quantity: numOrNull(draft.stock_quantity),
-          max_per_order: Number(draft.max_per_order || 1),
-          availability: draft.availability as "in_stock" | "out_of_stock" | "coming_soon",
-          shop_published: draft.shop_published,
-          shop_order: Number(draft.shop_order || 0),
-          delivery_method: draft.delivery_method,
-          requires_buyer_email: draft.requires_buyer_email,
-          installation_instructions: draft.installation_instructions,
-          private_delivery_notes: draft.private_delivery_notes,
-          download_url: draft.download_url,
-          status: draft.status as "active" | "draft" | "archived",
-        },
-      });
+      const saved = await fSave({ data: built.data });
       const notice = saved.notice;
       if (notice?.ok) { notify(`Product saved. New product notification is going out to ${notice.audience} bot users.`); void pump.start(); }
       else if (notice) notify(`Product saved. Not announced: ${notice.reason}`);
-      else notify(!draft.id && announce && !draft.shop_published ? "Product saved as hidden, so it was not announced. Publish it, then use Notify." : "Product saved.");
+      else notify(!draft.id && announce && !draft.shop_published ? "Product saved as hidden, so it was not announced. Publish it, then use Notify." : `Saved: ${draft.name.trim()}`);
       setDraft(null);
       await load();
     } catch (error) {
-      notify(error instanceof Error ? error.message : "Could not save this product.");
+      setSaveError(error instanceof Error && error.message && error.message.length < 240 ? error.message : "Could not save this product right now. Your changes are still here; please try again.");
     } finally {actionLock.current=false;setBusy(false);}
+  };
+
+  const stats = useMemo(() => {
+    const live = rows.filter((row) => row["status"] !== "archived");
+    const canBuy = (row: Row) => row["availability"] === "in_stock" && (row["stock_mode"] !== "tracked" || Number(row["stock_quantity"] ?? 0) > 0);
+    const published = live.filter((row) => row["shop_published"] === true);
+    return [
+      ["Products", live.length],
+      ["Published", published.length],
+      ["Out of stock", published.filter((row) => !canBuy(row)).length],
+      ["Hidden", live.length - published.length],
+    ] as const;
+  }, [rows]);
+
+  const rowMenu = (row: Row, large: boolean) => {
+    const id = String(row["id"]);
+    const archived = row["status"] === "archived";
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button type="button" variant="outline" className={large ? "h-11 px-3" : "h-9 px-3 text-xs font-bold"} disabled={busy} aria-label={`More actions for ${String(row["name"])}`}>More</Button></DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-48">
+          <DropdownMenuItem onSelect={() => void act(() => fState({ data: { id, featured: !(row["featured"] === true) } }), row["featured"] ? "Removed from featured." : "Marked as featured on the Home page.")}>{row["featured"] ? "Remove from featured" : "Feature on Home"}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void act(() => fDuplicate({ data: { id } }), "Product duplicated as a hidden draft.")}>Duplicate</DropdownMenuItem>
+          {!row["image_url"] && <DropdownMenuItem onSelect={() => void generateFor(row)}>Generate picture</DropdownMenuItem>}
+          <DropdownMenuItem onSelect={() => void act(() => fState({ data: { id, status: archived ? "active" : "archived" } }), archived ? "Product restored." : "Product archived.")}>{archived ? "Restore" : "Archive"}</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem className="text-destructive" onSelect={() => { if (!window.confirm(`Remove “${String(row["name"])}” from website and Telegram? Supplier products stay removed on future syncs. Order history is retained.`)) return; void act(() => fDeleteProduct({ data: { id } }), "Product deleted."); }}>Delete</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
   };
 
   return (
@@ -860,10 +868,19 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
           const r = await fSetupAll({ data: { apply: true } });
           notify(`${r.updated} product(s) set up.`);
         }, "Setup all finished.")}>⚡ Setup all</Button>
-        <Button variant="ghost" type="button" disabled={busy} className={primaryBtn} onClick={() => { setAnnounce(true); setDraft({ ...emptyProduct }); }}>
+        <Button variant="ghost" type="button" disabled={busy} className={primaryBtn} onClick={() => { setAnnounce(true); openEditor({ ...emptyProduct }); }}>
           + Add Product
         </Button>
       </div>
+
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {stats.map(([label, value]) => (
+          <div key={label} className="rounded-xl border border-border bg-card px-4 py-3 shadow-soft">
+            <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+            <dd className="mt-0.5 text-2xl font-bold tabular-nums">{loading ? "–" : value}</dd>
+          </div>
+        ))}
+      </dl>
 
       <div className="flex flex-wrap items-center gap-2">
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" aria-label="Search products" className="h-11 min-w-0 basis-full rounded-lg border border-input bg-background px-3 text-base sm:flex-1 sm:basis-auto sm:text-sm" />
@@ -917,17 +934,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
               <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
                 <Button type="button" disabled={busy} className="h-11 font-bold" onClick={() => edit(row)}>Edit</Button>
                 <NotifyMenu disabled={busy} large onPick={(kind) => void notifyBot(row, kind)} />
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild><Button type="button" variant="outline" className="h-11 px-3" disabled={busy} aria-label={`More actions for ${String(row["name"])}`}>More</Button></DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="min-w-48">
-                    <DropdownMenuItem onSelect={() => void act(() => fState({ data: { id, featured: !(row["featured"] === true) } }), row["featured"] ? "Removed from featured." : "Marked as featured on the Home page.")}>{row["featured"] ? "Remove from featured" : "Feature on Home"}</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => void act(() => fDuplicate({ data: { id } }), "Product duplicated as a hidden draft.")}>Duplicate</DropdownMenuItem>
-                    {!row["image_url"] && <DropdownMenuItem onSelect={() => void generateFor(row)}>Generate picture</DropdownMenuItem>}
-                    <DropdownMenuItem onSelect={() => void act(() => fState({ data: { id, status: archived ? "active" : "archived" } }), archived ? "Product restored." : "Product archived.")}>{archived ? "Restore" : "Archive"}</DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="text-destructive" onSelect={() => { if (!window.confirm(`Remove “${String(row["name"])}” from website and Telegram? Supplier products stay removed on future syncs. Order history is retained.`)) return; void act(() => fDeleteProduct({ data: { id } }), "Product deleted."); }}>Delete</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                {rowMenu(row, true)}
               </div>
             </li>
           );
@@ -935,93 +942,75 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
         {!loading && !visibleRows.length && <li className="rounded-xl border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground">No products match.</li>}
       </ul>
       <div className="hidden overflow-hidden rounded-xl border border-border bg-card shadow-soft md:block">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="bg-muted/50 text-xs text-muted-foreground">
-              <tr>{["Product", "Source", "Price", "Stock", "Visibility", ""].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {visibleRows.map((row) => {
-                const id = String(row["id"]);
-                const api = Boolean(row["reseller_product_id"]);
-                const archived = row["status"] === "archived";
-                return (
-                  <tr key={id} className={`hover:bg-muted/30 ${archived ? "opacity-60" : ""}`}>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-base">
-                          {row["image_url"] || row["logo_url"] ? <img src={String(row["image_url"] || row["logo_url"])} alt="" className="size-6 object-contain" /> : String(row["emoji"] ?? "") || String(row["name"]).charAt(0)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="flex items-center gap-1.5 truncate font-medium">{row["featured"] === true && <span className="text-warning" aria-label="Featured">★</span>}{String(row["name"])}</p>
-                          <p className="text-xs text-muted-foreground">{String(row["status"])}{row["duration_label"] ? ` · ${String(row["duration_label"])}` : ""}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${api ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"}`}>
-                        {api ? (String(row["reseller_product_id"]).startsWith("digihup:") ? "DIGIHUP API" : "Reseller API") : "Store managed"}
+        <table className="w-full table-fixed text-left text-sm">
+          <colgroup><col /><col className="w-32" /><col className="w-32" /><col className="w-28" /><col className="w-60" /></colgroup>
+          <thead className="border-b border-border bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
+            <tr>{["Product", "Price", "Stock", "Store", ""].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {visibleRows.map((row) => {
+              const id = String(row["id"]);
+              const api = Boolean(row["reseller_product_id"]);
+              const archived = row["status"] === "archived";
+              const published = row["shop_published"] === true;
+              const tracked = row["stock_mode"] === "tracked";
+              const inStock = row["availability"] === "in_stock" && (!tracked || Number(row["stock_quantity"] ?? 0) > 0);
+              return (
+                <tr key={id} className={`align-middle transition-colors hover:bg-muted/30 ${archived ? "opacity-60" : ""}`}>
+                  <td className="px-4 py-3">
+                    <button type="button" disabled={busy} onClick={() => edit(row)} className="flex w-full min-w-0 items-center gap-3 text-left">
+                      <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-base">
+                        {row["image_url"] || row["logo_url"] ? <img src={String(row["image_url"] || row["logo_url"])} alt="" loading="lazy" className="size-8 object-contain" /> : String(row["emoji"] ?? "") || String(row["name"]).charAt(0)}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 tabular-nums">
-                      {row["price_usdt"] === null ? <span className="text-muted-foreground">Not set</span> : `${Number(row["price_usdt"]).toFixed(2)} USDT`}
-                      <p className="text-xs text-muted-foreground">{row["display_price_inr"] == null ? "No INR price" : `${Number(row["display_price_inr"]).toFixed(2)} INR${row["price_inr"] == null ? " · auto" : ""}`}</p><p className="text-xs text-muted-foreground">{row["price_stars"] === null ? "No Stars price" : `${String(row["price_stars"])} Stars`}</p>
-                    </td>
-                    <td className="px-4 py-3 text-xs">{String(row["availability"]).replaceAll("_", " ")}{row["stock_mode"] === "tracked" ? ` · ${String(row["stock_quantity"] ?? 0)} left` : ""}</td>
-                    <td className="px-4 py-3">
-                      <Button variant="ghost"
-                        type="button"
-                        disabled={busy}
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${row["shop_published"] ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
-                        onClick={() => void act(() => fState({ data: { id, shop_published: !(row["shop_published"] === true) } }), row["shop_published"] ? "Product hidden from the store and bot." : "Product published to the store and bot.")}
-                      >
-                        {row["shop_published"] ? "Published" : "Hidden"}
-                      </Button>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1.5">
-                        {!row['image_url'] && <Button size="sm" variant="outline" disabled={busy||generating} onClick={() => void generateFor(row)}>Generate picture</Button>}
-                        <NotifyMenu disabled={busy} onPick={(kind) => void notifyBot(row, kind)} />
-                        <Button variant="ghost" type="button" disabled={busy} className={ghostBtn} onClick={() => edit(row)}>Edit</Button>
-                        <Button variant="ghost" type="button" disabled={busy} className={ghostBtn} onClick={() => void act(() => fState({ data: { id, featured: !(row["featured"] === true) } }), row["featured"] ? "Removed from featured." : "Marked as featured on the Home page.")}>
-                          {row["featured"] ? "Unfeature" : "Feature"}
-                        </Button>
-                        <Button variant="ghost" type="button" disabled={busy} className={ghostBtn} onClick={() => void act(() => fDuplicate({ data: { id } }), "Product duplicated as a hidden draft.")}>Duplicate</Button>
-                        {archived ? (
-                          <Button variant="ghost" type="button" disabled={busy} className={ghostBtn} onClick={() => void act(() => fState({ data: { id, status: "active" } }), "Product restored.")}>Restore</Button>
-                        ) : (
-                          <Button variant="ghost" type="button" disabled={busy} className={ghostBtn} onClick={() => void act(() => fState({ data: { id, status: "archived" } }), "Product archived.")}>Archive</Button>
-                        )}
-                        <Button variant="ghost"
-                          type="button"
-                          className="rounded-xl border border-destructive/40 px-3 py-2 text-xs font-bold text-destructive"
-                          onClick={() => {
-                            if (!window.confirm(`Remove “${String(row["name"])}” from website and Telegram? Supplier products stay removed on future syncs. Order history is retained.`)) return;
-                            void act(() => fDeleteProduct({ data: { id } }), "Product deleted.");
-                          }}
-                        >
-                          Delete
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {!visibleRows.length && <p className="px-4 py-10 text-center text-sm text-muted-foreground">No products match.</p>}
-        </div>
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold">{row["featured"] === true && <span className="text-warning" aria-label="Featured">★ </span>}{String(row["name"])}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{api ? (String(row["reseller_product_id"]).startsWith("digihup:") ? "DIGIHUP API" : "Reseller API") : "Store managed"} · {String(row["status"])}{row["duration_label"] ? ` · ${String(row["duration_label"])}` : ""}</span>
+                      </span>
+                    </button>
+                  </td>
+                  <td className="px-4 py-3 tabular-nums">
+                    <p className="font-bold">{row["price_usdt"] == null ? <span className="font-medium text-muted-foreground">Not set</span> : `$${Number(row["price_usdt"]).toFixed(2)}`}</p>
+                    <p className="text-xs text-muted-foreground">{row["display_price_inr"] == null ? "No INR" : `₹${Number(row["display_price_inr"]).toFixed(2)}${row["price_inr"] == null ? " · auto" : ""}`}</p>
+                    {row["price_stars"] != null && <p className="text-xs text-muted-foreground">{String(row["price_stars"])} Stars</p>}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${inStock ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>
+                      {inStock ? "In stock" : String(row["availability"]) === "coming_soon" ? "Coming soon" : "Out of stock"}
+                    </span>
+                    {tracked && <p className="mt-1 text-xs text-muted-foreground">{String(row["stock_quantity"] ?? 0)} left</p>}
+                  </td>
+                  <td className="px-4 py-3">
+                    <Button variant="ghost" type="button" disabled={busy}
+                      className={`h-8 rounded-full px-3 text-xs font-semibold ${published ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
+                      onClick={() => void act(() => fState({ data: { id, shop_published: !published } }), published ? "Product hidden from the store and bot." : "Product published to the store and bot.")}>
+                      {published ? "Published" : "Hidden"}
+                    </Button>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-1.5">
+                      <Button type="button" disabled={busy} className="h-9 px-4 text-xs font-bold" onClick={() => edit(row)}>Edit</Button>
+                      <NotifyMenu disabled={busy} onPick={(kind) => void notifyBot(row, kind)} />
+                      {rowMenu(row, false)}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!loading && !visibleRows.length && <p className="px-4 py-10 text-center text-sm text-muted-foreground">No products match.</p>}
       </div>
 
       <Sheet open={draft !== null} onOpenChange={(open) => { if (!open && !busy) setDraft(null); }}>
-        <SheetContent side="right" onInteractOutside={(event) => event.preventDefault()} className="flex h-dvh w-full max-w-none flex-col gap-0 p-0 sm:max-w-2xl">
+        <SheetContent side="right" onInteractOutside={(event) => event.preventDefault()} className="flex h-dvh w-full max-w-none flex-col gap-0 p-0 sm:max-w-2xl lg:max-w-5xl">
           {draft && (<>
           <SheetHeader className="border-b border-border px-4 py-3 pr-12 text-left">
             <SheetTitle>{draft.id ? "Edit product" : "New product"}</SheetTitle>
             <SheetDescription className="truncate">{draft.name || "Fill in the name, price and stock, then save."}</SheetDescription>
           </SheetHeader>
-          <div id="product-editor" className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:p-4">
-            <EditorSection title="Basics" open>
+          <div id="product-editor" className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:p-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+            <div className="space-y-3">
+            <EditorSection title="Basics" open error={flagged("basics")}>
               <Field label="Name">
                 <input className={input} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
               </Field>
@@ -1033,7 +1022,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
               </Field>
             </EditorSection>
 
-            <EditorSection title="Price & stock" open>
+            <EditorSection title="Price & stock" open error={flagged("price")}>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Price USDT">
                   <input inputMode="decimal" className={input} value={draft.price_usdt} onChange={(e) => setDraft({ ...draft, price_usdt: e.target.value })} />
@@ -1088,22 +1077,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
               )}
             </EditorSection>
 
-            <EditorSection title="Pictures & paste setup">
-              <ProductPasteSetup draft={draft} onApply={applySetup} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <ImageUpload folder="products" label="Product image (cards & product page)" value={draft.image_url} onChange={(url) => setDraft({ ...draft, image_url: url })} />
-                <ImageUpload folder="products" label="Brand logo (square)" value={draft.logo_url} onChange={(url) => setDraft({ ...draft, logo_url: url })} />
-              </div>
-              <Button variant="outline" className="w-full sm:w-auto" disabled={generating||!draft.name.trim()} onClick={async()=>{if(!window.confirm("Create a product picture with Cloudflare AI?"))return;setGenerating(true);try{const r=await fGenerateImage({data:{name:draft.name,description:draft.description}});setDraft({...draft,image_url:r.url});notify("Image saved. Save the product to use it.");}catch(e){notify(e instanceof Error?e.message:"Image generation unavailable. Upload an image instead.");}finally{setGenerating(false);}}}>{generating?"Generating…":"Generate picture · Cloudflare AI"}</Button>
-              {draft.reseller_product_id && (
-                <p className="rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
-                  Connected to supplier product <span className="font-mono">{draft.reseller_product_id}</span>. Name and stock are refreshed on each sync; selling prices stay unchanged; everything else you edit here is kept.
-                </p>
-              )}
-            </EditorSection>
-
-
-            <EditorSection title="Delivery">
+            <EditorSection title="Delivery" open={wide} error={flagged("delivery")}>
               <Field label="Delivery method">
                 <input className={input} value={draft.delivery_method} onChange={(e) => setDraft({ ...draft, delivery_method: e.target.value })} />
               </Field>
@@ -1135,8 +1109,23 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                 <textarea rows={2} className={input} value={draft.private_delivery_notes} onChange={(e) => setDraft({ ...draft, private_delivery_notes: e.target.value })} />
               </Field>
             </EditorSection>
+            </div>
+            <div className="space-y-3">
+            <EditorSection title="Pictures & paste setup" open={wide} error={flagged("pictures")}>
+              <ProductPasteSetup draft={draft} onApply={applySetup} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <ImageUpload folder="products" label="Product image (cards & product page)" value={draft.image_url} onChange={(url) => setDraft({ ...draft, image_url: url })} />
+                <ImageUpload folder="products" label="Brand logo (square)" value={draft.logo_url} onChange={(url) => setDraft({ ...draft, logo_url: url })} />
+              </div>
+              <Button variant="outline" className="w-full sm:w-auto" disabled={generating||!draft.name.trim()} onClick={async()=>{if(!window.confirm("Create a product picture with Cloudflare AI?"))return;setGenerating(true);try{const r=await fGenerateImage({data:{name:draft.name,description:draft.description}});setDraft({...draft,image_url:r.url});notify("Image saved. Save the product to use it.");}catch(e){notify(e instanceof Error?e.message:"Image generation unavailable. Upload an image instead.");}finally{setGenerating(false);}}}>{generating?"Generating…":"Generate picture · Cloudflare AI"}</Button>
+              {draft.reseller_product_id && (
+                <p className="rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
+                  Connected to supplier product <span className="font-mono">{draft.reseller_product_id}</span>. Name and stock are refreshed on each sync; selling prices stay unchanged; everything else you edit here is kept.
+                </p>
+              )}
+            </EditorSection>
 
-            <EditorSection title="Description & details">
+            <EditorSection title="Description & details" open={wide} error={flagged("details")}>
               <Field label="Full description">
                 <textarea rows={4} className={input} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
               </Field>
@@ -1160,7 +1149,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
               </Field>
             </EditorSection>
 
-            <EditorSection title="More settings">
+            <EditorSection title="More settings" error={flagged("more")}>
               <Field label="Short name (slug)">
                 <input className={input} value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} />
               </Field>
@@ -1187,9 +1176,17 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                 <input className={input} value={draft.download_url} onChange={(e) => setDraft({ ...draft, download_url: e.target.value })} />
               </Field>
             </EditorSection>
+            </div>
           </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-border bg-background p-3">
-            <Button type="button" className="h-12 text-sm font-bold" disabled={busy||generating} onClick={() => void save()}>
+          {(issues.length > 0 || saveError) && (
+            <div role="alert" className="max-h-36 overflow-y-auto border-t border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive">
+              <p className="font-bold">Not saved yet{issues.length > 0 ? " — please fix:" : ""}</p>
+              {saveError && <p className="mt-0.5">{saveError}</p>}
+              {issues.length > 0 && <ul className="mt-0.5 list-disc space-y-0.5 pl-5">{issues.map((issue) => <li key={issue.message}>{issue.message}</li>)}</ul>}
+            </div>
+          )}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-border bg-background p-3 lg:flex lg:flex-row-reverse lg:justify-start lg:px-4">
+            <Button type="button" className="h-12 text-sm font-bold lg:min-w-48" disabled={busy||generating} onClick={() => void save()}>
               {busy?"Saving…":"Save product"}
             </Button>
             <Button variant="outline" type="button" disabled={busy} className="h-12 px-5" onClick={() => setDraft(null)}>

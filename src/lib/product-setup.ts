@@ -46,7 +46,8 @@ const clip = (value: string, max: number) => {
   const part = value.slice(0, max + 1);
   return `${part.slice(0, Math.max(1, part.lastIndexOf(" "))).trim()}…`;
 };
-const list = (items: string[], max: number) => items.map(bullet).filter(Boolean).slice(0, max);
+// Lines are clipped to what the product editor can save, so applying a paste never blocks the save.
+const list = (items: string[], max: number, length = 500) => items.map(bullet).filter(Boolean).slice(0, max).map((item) => clip(item, length - 1));
 
 function activation(value: string): ActivationMethod | "" {
   const v = value.toLowerCase();
@@ -112,11 +113,11 @@ export function parseProductDetails(raw: string): ProductSetupResult {
   const many = (key: Section) => (text[key] ?? []).join("\n").trim();
   const description = many("description");
   const short = one("short_description") || description.split("\n")[0] || "";
-  const features = list(text.features ?? [], 6);
+  const features = list(text.features ?? [], 6, 200);
   // Supplier sheets often start bullets immediately, without a Features heading.
   if (!features.length) {
     const leading = (text.description ?? []).filter((line) => /^(?:[-*•▪✓✔✅🔹🔸]|\d+[.)])\s*/.test(line));
-    features.push(...list(leading, 6));
+    features.push(...list(leading, 6, 200));
   }
   return {
     name: clip(one("name"), 120),
@@ -133,7 +134,7 @@ export function parseProductDetails(raw: string): ProductSetupResult {
     important_notes: list(text.important_notes ?? [], 10),
     replacement_policy: clip(many("replacement_policy"), 2000),
     terms: clip(many("terms"), 2000),
-    extra_sections: extras.filter((section) => section.text.trim()).slice(0, 8),
+    extra_sections: extras.filter((section) => section.title.trim() && section.text.trim()).slice(0, 8).map((section) => ({ title: clip(section.title.trim(), 79), text: clip(section.text.trim(), 2999) })),
   };
 }
 

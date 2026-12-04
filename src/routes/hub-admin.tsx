@@ -262,7 +262,7 @@ function HubAdmin() {
       }
     >
       {flash && (
-        <div role="status" className="mb-6 flex items-start justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-soft">
+        <div role="status" className="pointer-events-auto fixed inset-x-3 top-3 z-[70] mx-auto flex max-w-xl items-start justify-between gap-3 rounded-xl border border-primary/40 bg-card px-4 py-3 text-sm shadow-lg">
           <span>{flash}</span>
           <button type="button" onClick={() => setFlash(null)} className="text-xs font-medium text-muted-foreground hover:text-foreground">
             Dismiss
