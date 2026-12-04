@@ -59,3 +59,5 @@
 - Coupons: `shop_coupons`/`shop_coupon_redemptions` are server-only; the discount is computed only inside `shop_create_order_atomic` via `shop_coupon_evaluate` (previews use the same function), and redemptions are deleted by trigger when an order is cancelled/rejected/expired; so a client can never set its own price.
 - Bot product cards: one message, picture link preview, expandable details (≤4096); sold/rating from delivered orders + `product_reviews`.
 
+
+- Instant bot alerts use the durable queue documented in `src/lib/AGENTS.md`; mobile editors follow `src/components/admin/AGENTS.md`.

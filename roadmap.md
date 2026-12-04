@@ -283,7 +283,8 @@
 - [ ] Publish so the live bot uses the new flow.
 
 ## Mobile product management and instant bot notifications (Dec 4 2026)
-- [ ] Mobile product cards, prices/stock, in-place editor with fixed Save/Cancel.
-- [ ] Instant Admin/CRM announcements and new/hot/out/back product alerts, paced durable sending.
-- [ ] Owner answer: product notifications go out 24 hours a day.
-- [ ] Tests and authenticated mobile checks; real mass broadcast intentionally not used for testing.
+- [x] Mobile product cards with all configured prices/stock; full-height editor with grouped fields and fixed Save/Cancel; desktop table retained.
+- [x] Admin/CRM announcements, new-product notification at save, manual New/Hot Notify buttons, automatic stock-state notifications, durable paced sending and Telegram backoff.
+- [x] Owner answer: product notifications go out 24 hours a day; alert delivery is independent of scheduled-promotion caps.
+- [x] 35 focused tests passed; authenticated 390/320/1280px checks, real unchanged product save/readback and preserved list position verified.
+- [ ] Live mass delivery and hosted sending — requires publishing and a real owner announcement; no messages sent to buyers during tests.

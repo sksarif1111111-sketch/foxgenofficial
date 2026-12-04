@@ -51,7 +51,7 @@ export async function queueProductAlert(kind: ProductAlertKind, productId: strin
   const site = (settings["site_url"] || "https://foxyaihub.com").replace(/\/+$/, "");
   const rawImage = product.image_url || product.logo_url || BRAND.mark;
   const image = rawImage.startsWith("/") ? `${site}${rawImage}` : rawImage;
-  const message = `${alertHeader(kind)}\n\n${botProductCard({ ...product, warranty_label: row.warranty_label })}`;
+  const message = `${alertHeader(kind)}\n\n${botProductCard({ ...product, warranty_label: row.warranty_label, requires_buyer_email: false, delivery_method: "telegram_chat" })}`;
   const result = await enqueue(kind, productId, message, /^https:\/\//.test(image) ? image : null, source);
   if (result.ok) await logActivity("broadcast", `Bot ${kind.replace("product_", "")} notice queued`, "success", `${product.name} · ${result.audience} recipients`);
   return result;

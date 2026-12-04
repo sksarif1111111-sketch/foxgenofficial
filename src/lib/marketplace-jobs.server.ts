@@ -45,7 +45,7 @@ export async function runMarketplaceJobs(){
       if(prof&&!prof.bot_blocked_at&&stillOk){
         const rate=Number(settings['inr_per_usd']??100);
         const product=shapeProduct(prod as Record<string,unknown>,'website',Number.isFinite(rate)&&rate>=1&&rate<=10000?rate:100);
-        const r=await tg('sendMessage',{chat_id:prof.telegram_user_id,text:`${alertHeader('product_back')}\n\n${botProductCard(product)}`,parse_mode:'HTML',reply_markup:{inline_keyboard:[[{text:'🛒 Buy now',callback_data:`prod:${a.product_id}`}]]}}).catch(()=>({ok:false,error_code:0}));
+        const r=await tg('sendMessage',{chat_id:prof.telegram_user_id,text:`${alertHeader('product_back')}\n\n${botProductCard({...product,requires_buyer_email:false,delivery_method:"telegram_chat"})}`,parse_mode:'HTML',reply_markup:{inline_keyboard:[[{text:'🛒 Buy now',callback_data:`prod:${a.product_id}`}]]}}).catch(()=>({ok:false,error_code:0}));
         if(!r.ok&&(r as {error_code?:number}).error_code===403)await db.from('profiles').update({bot_blocked_at:new Date().toISOString()}).eq('telegram_user_id',prof.telegram_user_id);
         if(r.ok)sent++;else failed++;
       }
