@@ -262,9 +262,18 @@ const blank = (value: string | undefined | null) => {
 };
 
 export const shopAdminProducts = createServerFn({ method: "POST" }).middleware([requireAdminPassword]).handler(async () => {
-  const { db } = await import("@/lib/hub.server");
-  const { data } = await db.from("products").select("*").order("shop_order").order("created_at");
-  return data ?? [];
+  const { db, getSettings } = await import("@/lib/hub.server");
+  const { shapeProduct } = await import("@/lib/shop.server");
+  const settings = await getSettings();
+  const configuredRate = Number(settings["inr_per_usd"] ?? 100);
+  const rate = Number.isFinite(configuredRate) && configuredRate >= 1 && configuredRate <= 10000 ? configuredRate : 100;
+  const rows = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await db.from("products").select("*").order("shop_order").order("created_at").order("id").range(offset, offset + 999);
+    if (error) throw new Error("Could not load products. Please retry.");
+    rows.push(...(data ?? []).map(row => ({ ...row, display_price_inr: shapeProduct(row, "website", rate).price_inr })));
+    if ((data ?? []).length < 1000) return rows;
+  }
 });
 
 export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
@@ -324,6 +333,10 @@ export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([re
     if (announce && savedId) {
       const { queueProductAlert } = await import("@/lib/bot-alerts.server");
       notice = await queueProductAlert("product_new", savedId, "admin").catch(() => ({ ok: false as const, reason: "The product was saved, but the bot notification could not be queued." }));
+    }
+    if (notice?.ok) {
+      const { startBotAlertSending } = await import("@/lib/bot-alerts.server");
+      await startBotAlertSending();
     }
     return { ok: true, notice };
   });

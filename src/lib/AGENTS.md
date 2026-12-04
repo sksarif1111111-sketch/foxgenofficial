@@ -12,4 +12,8 @@
 - Home/Shop rotating banner slides come from `bannerSlides`: live admin offers first, then purchasable products only, with the real price; no invented discounts.
 - Channel isolation lives in `order-channel.ts`: bot orders use Telegram only, website orders email + account only, and CRM responses carry only that side's keys; prevents cross-channel leaks and stray errors.
 - Store emails go through `sendStoreEmail` (managed app email, fixed templates); a failed website delivery email still completes via My orders because credentials are saved first.
-- CRM `broadcast_announcement` queues one manual all-users campaign through the broadcast worker (never sends inline); dry runs only count and skip the request-key store, so caps, quiet hours and Stop offers always apply.
+- CRM `broadcast_announcement` and Admin announcements share `queueAnnouncement`; dry runs only count and skip request-key storage, while real requests begin bounded request-owned sending from a durable alert queue.
+
+- Scheduled promotions keep their existing broadcast policy; operational announcements and product alerts use `bot_alerts`/`bot_alert_deliveries`, atomic claims, paced sends and the existing minute marketplace job, so alerts are independent of promotional caps and survive page closure.
+- Product stock transitions are queued by `products_bot_stock_events`; coalesce reverted changes and suppress repeated identical stock events to avoid supplier flapping spam.
+- Admin/CRM announcements share `queueAnnouncement`; start bounded request-owned sending immediately, never retain shared promises or replay unknown Telegram outcomes.

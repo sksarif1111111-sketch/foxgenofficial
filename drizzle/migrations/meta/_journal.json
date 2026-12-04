@@ -337,6 +337,13 @@
       "when": 1796341645427,
       "tag": "0047_bot_alerts_instant_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796396630165,
+      "tag": "0048_bot_alerts_safe_claiming",
+      "breakpoints": true
     }
   ]
 }

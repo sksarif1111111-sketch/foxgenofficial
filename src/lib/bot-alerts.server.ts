@@ -1,8 +1,8 @@
 import { acquireLock, db, getSettings, logActivity, releaseLock, tg } from "@/lib/hub.server";
 import { isBroadcastQuietHours } from "@/lib/broadcast-policy";
 import {
-  ALERT_BATCH, AUTO_STOCK_ALERTS_PER_HOUR, STOCK_ALERT_COOLDOWN_MS, STOCK_EVENT_MAX_AGE_MS,
-  alertButtons, alertHeader, alertMatchesStock, alertNotBefore, announcementMessage, netStockEvent,
+  ALERT_BATCH, STOCK_ALERT_COOLDOWN_MS, STOCK_EVENT_MAX_AGE_MS,
+  canReceiveBotAlert, alertButtons, alertHeader, alertMatchesStock, alertNotBefore, announcementMessage, netStockEvent,
   type AlertKind, type ProductAlertKind,
 } from "@/lib/bot-alert-policy";
 import { botProductCard } from "@/lib/telegram-catalogue";
@@ -12,7 +12,7 @@ import { BRAND } from "@/lib/brand";
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const PUMP_LOCK = "bot-alerts:pump";
 
-export type QueueResult = { ok: true; audience: number; heldUntil: string | null } | { ok: false; reason: string };
+export type QueueResult = { ok: true; alertId: string; audience: number; heldUntil: string | null } | { ok: false; reason: string; retryable?: boolean };
 
 async function nightSending(): Promise<boolean> {
   // Owner choice: product notices go out day and night unless switched to hold in Admin.
@@ -23,9 +23,9 @@ async function enqueue(kind: AlertKind, productId: string | null, message: strin
   const now = new Date();
   const notBefore = alertNotBefore(kind, now, kind === "announcement" ? true : await nightSending());
   const { data, error } = await db.rpc("bot_alert_enqueue", { _kind: kind, _product_id: productId as string, _message: message, _image_url: image as string, _source: source, _not_before: notBefore.toISOString() });
-  if (error) return { ok: false, reason: "The notification could not be queued." };
+  if (error) return { ok: false, reason: "The notification could not be queued.", retryable: true };
   const audience = Number((data as { audience?: number } | null)?.audience ?? 0);
-  return { ok: true, audience, heldUntil: notBefore.getTime() > now.getTime() ? notBefore.toISOString() : null };
+  return { ok: true, alertId: String((data as { alert_id?: string } | null)?.alert_id ?? ""), audience, heldUntil: notBefore.getTime() > now.getTime() ? notBefore.toISOString() : null };
 }
 
 /** Instant notice to every bot user who has not blocked the bot; no daily cap and no quiet hours. */
@@ -39,7 +39,8 @@ export async function queueAnnouncement(text: string): Promise<QueueResult> {
 
 /** Product card under a New / Hot / Out of stock / Back in stock heading, checked against live stock first. */
 export async function queueProductAlert(kind: ProductAlertKind, productId: string, source: "admin" | "auto"): Promise<QueueResult> {
-  const [{ data: row }, settings] = await Promise.all([db.from("products").select("*").eq("id", productId).maybeSingle(), getSettings()]);
+  const [{ data: row, error: productError }, settings] = await Promise.all([db.from("products").select("*").eq("id", productId).maybeSingle(), getSettings()]);
+  if (productError) return { ok: false, reason: "Could not read the product. Please retry.", retryable: true };
   if (!row || !row.shop_published || row.status === "archived" || row.supplier_removed) return { ok: false, reason: "Publish this product first; hidden products are not announced." };
   const configuredRate = Number(settings["inr_per_usd"] ?? 100);
   const inrRate = Number.isFinite(configuredRate) && configuredRate >= 1 && configuredRate <= 10000 ? configuredRate : 100;
@@ -68,17 +69,31 @@ export async function pumpBotAlerts(rounds = 1): Promise<PumpResult> {
   if (!await acquireLock(PUMP_LOCK, 60000)) return { busy: true, sent: 0, failed: 0, remaining: await dueCount() };
   let sent = 0, failed = 0;
   try {
+    // An interrupted send has an uncertain outcome; never replay it automatically.
+    await db.from("bot_alert_deliveries").update({ status: "failed", last_error: "Send interrupted; outcome unknown, not replayed" }).eq("status", "sending").lt("claimed_at", new Date(Date.now() - 10 * 60_000).toISOString());
     for (let round = 0; round < rounds; round++) {
       const { data, error } = await db.rpc("bot_alert_claim", { _limit: ALERT_BATCH });
       if (error) throw new Error("Could not load the notification queue");
       const batch = data ?? [];
       if (!batch.length) break;
+      const { data: profiles, error: profileError } = await db.from("profiles").select("id,promo_opt_out,bot_blocked_at").in("id", batch.map(item => item.profile_id));
+      if (profileError) {
+        // No send has been attempted, so returning this batch for retry is safe.
+        await db.from("bot_alert_deliveries").update({ status: "pending", next_attempt_at: new Date(Date.now() + 30000).toISOString() }).in("id", batch.map(item => item.delivery_id));
+        throw new Error("Could not check notification recipients");
+      }
+      const profileMap = new Map((profiles ?? []).map(profile => [profile.id, profile]));
       const delivered: string[] = [];
       let waitSeconds = 0;
       for (const item of batch) {
         if (waitSeconds) {
           // Telegram asked us to slow down: hand the rest back untouched for a later round.
           await db.from("bot_alert_deliveries").update({ status: "pending", next_attempt_at: new Date(Date.now() + waitSeconds * 1000).toISOString() }).eq("id", item.delivery_id);
+          continue;
+        }
+        const profile = profileMap.get(item.profile_id);
+        if (!profile || !canReceiveBotAlert(item.kind as AlertKind, profile)) {
+          await db.from("bot_alert_deliveries").update({ status: "blocked", last_error: "Recipient opted out or blocked the bot" }).eq("id", item.delivery_id);
           continue;
         }
         const buttons = alertButtons(item.kind as AlertKind, item.product_id);
@@ -113,14 +128,17 @@ export async function pumpBotAlerts(rounds = 1): Promise<PumpResult> {
   }
 }
 
-/** Turns noted stock changes into Out of stock / Back in stock notices, a few per hour at most. */
+/** Coalesces stock changes; no daily cap, and no repeat notice for a flapping supplier stock value. */
 export async function processStockEvents(now = new Date()): Promise<number> {
+  if (!await acquireLock("bot-alerts:stock-events", 60000)) return 0;
+  try { return await processStockEventsLocked(now); }
+  finally { await releaseLock("bot-alerts:stock-events"); }
+}
+
+async function processStockEventsLocked(now: Date): Promise<number> {
   if (isBroadcastQuietHours(now) && !await nightSending()) return 0;
   const { data: events, error } = await db.from("bot_stock_events").select("id,product_id,kind,created_at").is("processed_at", null).order("created_at").limit(300);
   if (error || !events?.length) return 0;
-  const hourAgo = new Date(now.getTime() - 3600_000).toISOString();
-  const { count: recentAuto } = await db.from("bot_alerts").select("id", { count: "exact", head: true }).eq("source", "auto").gte("created_at", hourAgo);
-  let room = AUTO_STOCK_ALERTS_PER_HOUR - (recentAuto ?? 0);
   const byProduct = new Map<string, typeof events>();
   for (const event of events) byProduct.set(event.product_id, [...(byProduct.get(event.product_id) ?? []), event]);
   let queued = 0;
@@ -132,11 +150,10 @@ export async function processStockEvents(now = new Date()): Promise<number> {
     if (!kind || !newest || now.getTime() - Date.parse(newest.created_at) > STOCK_EVENT_MAX_AGE_MS) { await done(); continue; }
     const { count: repeated } = await db.from("bot_alerts").select("id", { count: "exact", head: true }).eq("product_id", productId).eq("kind", kind).gte("created_at", new Date(now.getTime() - STOCK_ALERT_COOLDOWN_MS).toISOString());
     if (repeated) { await done(); continue; }
-    // Over the hourly limit: leave the change open so it is re-checked against live stock later.
-    if (room <= 0) continue;
     const result = await queueProductAlert(kind, productId, "auto");
+    if (!result.ok && result.retryable) continue;
     await done();
-    if (result.ok) { queued++; room--; }
+    if (result.ok) queued++;
   }
   return queued;
 }
@@ -166,4 +183,10 @@ export async function botAlertOverview() {
     sendAtNight: settings["bot_alerts_night"] !== "hold",
     recent: (summary.data ?? []).map((row) => ({ id: row.id, kind: row.kind, message: row.message.replace(/<[^>]+>/g, "").slice(0, 140), source: row.source, created_at: row.created_at, audience: row.audience, sent: Number(row.sent), waiting: Number(row.waiting), failed: Number(row.failed) })),
   };
+}
+
+/** Retain a bounded first sending run on the owning request; the durable queue and Admin pump finish the rest. */
+export async function startBotAlertSending(): Promise<void> {
+  const { scheduleRequestWork } = await import("./request-work.server");
+  await scheduleRequestWork("bot-alerts", () => pumpBotAlerts(4));
 }

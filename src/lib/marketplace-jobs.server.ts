@@ -1,5 +1,8 @@
 import {db,tg,getSettings,acquireLock,releaseLock} from './hub.server';
 import {recordCronRun} from './cron-runs.server';
+import {shapeProduct} from './shop.server';
+import {botProductCard} from './telegram-catalogue';
+import {alertHeader} from './bot-alert-policy';
 
 const RETRYABLE=['queued','pending','failed','rate_limited'];
 const backoff=(attempts:number)=>new Date(Date.now()+60_000*2**Math.min(attempts,6)).toISOString();
@@ -35,13 +38,14 @@ export async function runMarketplaceJobs(){
     const emailRetry=await db.from('shop_delivery_jobs').select('order_id').eq('channel','email').eq('kind','delivered').in('status',['failed','rate_limited']).lt('attempts',5).or(`next_attempt_at.is.null,next_attempt_at.lte.${now}`).limit(10);
     if(emailRetry.data?.length){const {sendFulfillmentEmail}=await import('./shop.server');for(const id of new Set(emailRetry.data.map(r=>r.order_id)))await sendFulfillmentEmail(id,'system');}
     // Back-in-stock alerts queued by the products trigger; each subscriber is messaged once.
-    const alerts=await db.from('product_stock_alerts').select('id,product_id,profiles(telegram_user_id,bot_blocked_at),products(name,shop_published,availability,stock_mode,stock_quantity)').not('notify_pending_at','is',null).is('notified_at',null).order('notify_pending_at').limit(25);
+    const alerts=await db.from('product_stock_alerts').select('id,product_id,profiles(telegram_user_id,bot_blocked_at),products(*)').not('notify_pending_at','is',null).is('notified_at',null).order('notify_pending_at').limit(25);
     for(const a of alerts.data??[]){
       const prof=a.profiles as {telegram_user_id:number;bot_blocked_at:string|null}|null;const prod=a.products as {name:string;shop_published:boolean;availability:string;stock_mode:string;stock_quantity:number|null}|null;
-      const stillOk=prod&&prod.shop_published&&prod.availability==='in_stock'&&(prod.stock_mode!=='tracked'||(prod.stock_quantity??0)>0);
+      const stillOk=prod&&prod.shop_published&&!(prod as Record<string,unknown>)['supplier_removed']&&(prod as Record<string,unknown>)['status']!=='archived'&&prod.availability==='in_stock'&&(prod.stock_mode!=='tracked'||(prod.stock_quantity??0)>0);
       if(prof&&!prof.bot_blocked_at&&stillOk){
-        const esc=(v:string)=>v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-        const r=await tg('sendMessage',{chat_id:prof.telegram_user_id,text:`✓ <b>${esc(prod.name)}</b> is back in stock!`,parse_mode:'HTML',reply_markup:{inline_keyboard:[[{text:'🛒 Buy now',callback_data:`prod:${a.product_id}`}]]}}).catch(()=>({ok:false,error_code:0}));
+        const rate=Number(settings['inr_per_usd']??100);
+        const product=shapeProduct(prod as Record<string,unknown>,'website',Number.isFinite(rate)&&rate>=1&&rate<=10000?rate:100);
+        const r=await tg('sendMessage',{chat_id:prof.telegram_user_id,text:`${alertHeader('product_back')}\n\n${botProductCard(product)}`,parse_mode:'HTML',reply_markup:{inline_keyboard:[[{text:'🛒 Buy now',callback_data:`prod:${a.product_id}`}]]}}).catch(()=>({ok:false,error_code:0}));
         if(!r.ok&&(r as {error_code?:number}).error_code===403)await db.from('profiles').update({bot_blocked_at:new Date().toISOString()}).eq('telegram_user_id',prof.telegram_user_id);
         if(r.ok)sent++;else failed++;
       }

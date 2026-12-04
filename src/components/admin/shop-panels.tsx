@@ -866,7 +866,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" aria-label="Search products" className="h-10 min-w-56 flex-1 rounded-lg border border-input bg-background px-3 text-sm" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" aria-label="Search products" className="h-11 min-w-0 basis-full rounded-lg border border-input bg-background px-3 text-base sm:flex-1 sm:basis-auto sm:text-sm" />
         <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
           {([["all", "All"], ["manual", "Store managed"], ["api", "Supplier API"], ["featured", "Featured"], ["unpublished", "Hidden"]] as const).map(([id, label]) => (
             <Button variant="ghost" key={id} type="button" onClick={() => setSourceFilter(id)} className={`h-8 rounded-md px-3 text-xs font-medium ${sourceFilter === id ? "bg-card shadow-soft" : "text-muted-foreground hover:text-foreground"}`}>
@@ -904,7 +904,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                 </Button>
               </div>
               <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
-                {([["USDT", row["price_usdt"] == null ? "—" : Number(row["price_usdt"]).toFixed(2)], ["INR", row["price_inr"] == null ? "auto" : `₹${Number(row["price_inr"]).toFixed(0)}`], ["Stars", row["price_stars"] == null ? "—" : String(row["price_stars"])]] as const).map(([label, value]) => (
+                {([["USDT", row["price_usdt"] == null ? "—" : Number(row["price_usdt"]).toFixed(2)], ["INR", row["display_price_inr"] == null ? "—" : `₹${Number(row["display_price_inr"]).toFixed(2)}`], ["Stars", row["price_stars"] == null ? "—" : String(row["price_stars"])]] as const).map(([label, value]) => (
                   <div key={label} className="rounded-lg bg-muted/60 px-2 py-1.5">
                     <dt className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</dt>
                     <dd className="text-sm font-bold tabular-nums">{value}</dd>
@@ -965,7 +965,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                     </td>
                     <td className="px-4 py-3 tabular-nums">
                       {row["price_usdt"] === null ? <span className="text-muted-foreground">Not set</span> : `${Number(row["price_usdt"]).toFixed(2)} USDT`}
-                      <p className="text-xs text-muted-foreground">{row["price_inr"] == null ? "No INR price" : `${Number(row["price_inr"]).toFixed(2)} INR`}</p><p className="text-xs text-muted-foreground">{row["price_stars"] === null ? "No Stars price" : `${String(row["price_stars"])} Stars`}</p>
+                      <p className="text-xs text-muted-foreground">{row["display_price_inr"] == null ? "No INR price" : `${Number(row["display_price_inr"]).toFixed(2)} INR${row["price_inr"] == null ? " · auto" : ""}`}</p><p className="text-xs text-muted-foreground">{row["price_stars"] === null ? "No Stars price" : `${String(row["price_stars"])} Stars`}</p>
                     </td>
                     <td className="px-4 py-3 text-xs">{String(row["availability"]).replaceAll("_", " ")}{row["stock_mode"] === "tracked" ? ` · ${String(row["stock_quantity"] ?? 0)} left` : ""}</td>
                     <td className="px-4 py-3">
@@ -1022,7 +1022,6 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
           </SheetHeader>
           <div id="product-editor" className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:p-4">
             <EditorSection title="Basics" open>
-              <ProductPasteSetup draft={draft} onApply={applySetup} />
               <Field label="Name">
                 <input className={input} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
               </Field>
@@ -1032,16 +1031,6 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
               <Field label="Emoji">
                 <input className={input} value={draft.emoji} onChange={(e) => setDraft({ ...draft, emoji: e.target.value })} />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <ImageUpload folder="products" label="Product image (cards & product page)" value={draft.image_url} onChange={(url) => setDraft({ ...draft, image_url: url })} />
-                <ImageUpload folder="products" label="Brand logo (square)" value={draft.logo_url} onChange={(url) => setDraft({ ...draft, logo_url: url })} />
-              </div>
-              <Button variant="outline" className="w-full sm:w-auto" disabled={generating||!draft.name.trim()} onClick={async()=>{if(!window.confirm("Create a product picture with Cloudflare AI?"))return;setGenerating(true);try{const r=await fGenerateImage({data:{name:draft.name,description:draft.description}});setDraft({...draft,image_url:r.url});notify("Image saved. Save the product to use it.");}catch(e){notify(e instanceof Error?e.message:"Image generation unavailable. Upload an image instead.");}finally{setGenerating(false);}}}>{generating?"Generating…":"Generate picture · Cloudflare AI"}</Button>
-              {draft.reseller_product_id && (
-                <p className="rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
-                  Connected to supplier product <span className="font-mono">{draft.reseller_product_id}</span>. Name and stock are refreshed on each sync; selling prices stay unchanged; everything else you edit here is kept.
-                </p>
-              )}
             </EditorSection>
 
             <EditorSection title="Price & stock" open>
@@ -1098,6 +1087,21 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                 </label>
               )}
             </EditorSection>
+
+            <EditorSection title="Pictures & paste setup">
+              <ProductPasteSetup draft={draft} onApply={applySetup} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <ImageUpload folder="products" label="Product image (cards & product page)" value={draft.image_url} onChange={(url) => setDraft({ ...draft, image_url: url })} />
+                <ImageUpload folder="products" label="Brand logo (square)" value={draft.logo_url} onChange={(url) => setDraft({ ...draft, logo_url: url })} />
+              </div>
+              <Button variant="outline" className="w-full sm:w-auto" disabled={generating||!draft.name.trim()} onClick={async()=>{if(!window.confirm("Create a product picture with Cloudflare AI?"))return;setGenerating(true);try{const r=await fGenerateImage({data:{name:draft.name,description:draft.description}});setDraft({...draft,image_url:r.url});notify("Image saved. Save the product to use it.");}catch(e){notify(e instanceof Error?e.message:"Image generation unavailable. Upload an image instead.");}finally{setGenerating(false);}}}>{generating?"Generating…":"Generate picture · Cloudflare AI"}</Button>
+              {draft.reseller_product_id && (
+                <p className="rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
+                  Connected to supplier product <span className="font-mono">{draft.reseller_product_id}</span>. Name and stock are refreshed on each sync; selling prices stay unchanged; everything else you edit here is kept.
+                </p>
+              )}
+            </EditorSection>
+
 
             <EditorSection title="Delivery">
               <Field label="Delivery method">

@@ -39,8 +39,8 @@ test("one-off campaigns do not repeat", () => {
   expect(nextBroadcastRun(now, "daily")?.toISOString()).toBe("2026-12-01T10:00:00.000Z");
 });
 
-test("an announcement audience leaves out Stop offers and blocked chats", () => {
-  expect(announcementAudience([{}, { promo_opt_out: true }, { bot_blocked_at: "2026-12-01T00:00:00Z" }, { promo_opt_out: true, bot_blocked_at: "2026-12-01T00:00:00Z" }])).toEqual({ total: 4, eligible: 1, opted_out: 1, blocked: 2 });
+test("announcements include Stop offers users but exclude blocked chats", () => {
+  expect(announcementAudience([{}, { promo_opt_out: true }, { bot_blocked_at: "2026-12-01T00:00:00Z" }, { promo_opt_out: true, bot_blocked_at: "2026-12-01T00:00:00Z" }])).toEqual({ total: 4, eligible: 2, opted_out: 1, blocked: 2 });
 });
 
 test("announcement text is escaped for Telegram and refused when it no longer fits", () => {

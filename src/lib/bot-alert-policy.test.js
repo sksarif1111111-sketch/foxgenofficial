@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { alertButtons, alertMatchesStock, alertNotBefore, announcementMessage, netStockEvent } from "./bot-alert-policy";
+import { canReceiveBotAlert, alertButtons, alertMatchesStock, alertNotBefore, announcementMessage, netStockEvent } from "./bot-alert-policy";
 
 test("an announcement leaves at once, even at night", () => {
   const night = new Date("2026-12-03T20:00:00Z"); // 01:30 IST
@@ -44,4 +44,11 @@ test("announcement text is escaped and limited to one message", () => {
   expect(announcementMessage("  Bot <b>down</b> & back soon ")).toBe("📢 <b>ANNOUNCEMENT</b>\n\nBot &lt;b&gt;down&lt;/b&gt; &amp; back soon");
   expect(announcementMessage("   ")).toBeNull();
   expect(announcementMessage("x".repeat(3501))).toBeNull();
+});
+
+test("alerts have no daily cap: only product opt-out and blocked chats are excluded", () => {
+  expect(canReceiveBotAlert("announcement", { promo_opt_out: true })).toBe(true);
+  expect(canReceiveBotAlert("product_hot", { promo_opt_out: true })).toBe(false);
+  expect(canReceiveBotAlert("product_new", { bot_blocked_at: "2026-12-04T00:00:00Z" })).toBe(false);
+  for (let i = 0; i < 10; i++) expect(canReceiveBotAlert("product_back", {})).toBe(true);
 });

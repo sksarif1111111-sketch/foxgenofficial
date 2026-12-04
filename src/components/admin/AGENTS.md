@@ -1,0 +1,1 @@
+- Mobile product management uses compact cards and a Sheet editor with fixed save controls; editing preserves list scroll position.

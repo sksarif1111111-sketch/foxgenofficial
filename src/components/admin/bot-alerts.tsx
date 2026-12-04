@@ -90,7 +90,7 @@ export function AnnouncementCard({ notify }: { notify: (message: string) => void
     <section className="rounded-2xl border border-border bg-card p-4 shadow-soft sm:p-5">
       <h2 className="text-lg font-bold">📢 Announcement · send now</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Goes straight to every bot user{overview ? ` (${overview.announcementAudience} people)` : ""}, any time, with no daily limit. Messages are sent one by one so Telegram does not treat the bot as spam.
+        Goes straight to every bot user{overview ? ` (${overview.announcementAudience} people)` : ""}, any time, with no daily limit. Messages are paced one by one and slow down when Telegram asks.
       </p>
       <label className="mt-3 block">
         <span className="sr-only">Announcement message</span>

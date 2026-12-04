@@ -36,14 +36,14 @@ export function nextBroadcastRun(now: Date, repeat: string): Date | null {
   return null;
 }
 
-/** Who a bot-wide announcement can reach: everyone who opened the bot, minus Stop offers and blocked chats. */
+/** Operational announcements reach every bot user except blocked chats; Stop offers only excludes promotions. */
 export function announcementAudience(profiles: ReadonlyArray<{ promo_opt_out?: boolean | null; bot_blocked_at?: string | null }>) {
   let optedOut = 0, blocked = 0;
   for (const profile of profiles) {
     if (profile.bot_blocked_at) blocked++;
     else if (profile.promo_opt_out) optedOut++;
   }
-  return { total: profiles.length, eligible: profiles.length - optedOut - blocked, opted_out: optedOut, blocked };
+  return { total: profiles.length, eligible: profiles.length - blocked, opted_out: optedOut, blocked };
 }
 
 /** Plain CRM text made safe for Telegram HTML; null when it no longer fits one broadcast message. */

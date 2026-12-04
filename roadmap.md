@@ -281,3 +281,9 @@
 - [x] Four Telegram orders stuck waiting for an email moved back to review (not approved).
 - [ ] Database tune-ups (licence check writes, duplicate indexes, bot job timing, old schedule log) — waiting for the owner's go-ahead.
 - [ ] Publish so the live bot uses the new flow.
+
+## Mobile product management and instant bot notifications (Dec 4 2026)
+- [ ] Mobile product cards, prices/stock, in-place editor with fixed Save/Cancel.
+- [ ] Instant Admin/CRM announcements and new/hot/out/back product alerts, paced durable sending.
+- [ ] Owner answer: product notifications go out 24 hours a day.
+- [ ] Tests and authenticated mobile checks; real mass broadcast intentionally not used for testing.

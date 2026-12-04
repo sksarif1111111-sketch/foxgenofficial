@@ -114,23 +114,18 @@ async function audienceProfiles() {
   }
 }
 
-/** CRM announcement: a dry run only counts the audience; a real run queues one manual all-users campaign for the worker, so Stop offers, the daily cap and quiet hours still apply. */
+/** CRM and Admin share the operational announcement queue; dry runs never send. */
 export async function broadcastAnnouncement(input: { message: string; dry_run?: boolean | undefined }): Promise<{ status: number; body: Record<string, unknown> }> {
   const refuse = (status: number, error: string, message: string) => ({ status, body: { ok: false, error, code: error, message } });
-  const text = announcementText(input.message);
-  if (!text) return refuse(400, "MESSAGE_TOO_LONG", "The announcement is too long for one Telegram message.");
-  const now = new Date();
-  const [profiles, settings] = await Promise.all([audienceProfiles(), getSettings()]);
-  const audience = announcementAudience(profiles);
-  const enabled = settings["broadcast_autopilot_enabled"] !== "false";
-  const quiet = isBroadcastQuietHours(now);
-  if (input.dry_run) return { status: 200, body: { ok: true, dry_run: true, eligible: audience.eligible, audience, broadcasts_enabled: enabled, quiet_hours: quiet } };
-  if (!enabled) return refuse(409, "BROADCASTS_PAUSED", "Broadcasts are switched off in the Store Admin.");
+  if (!announcementText(input.message)) return refuse(400, "MESSAGE_TOO_LONG", "The announcement is too long for one Telegram message.");
+  const audience = announcementAudience(await audienceProfiles());
+  if (input.dry_run) return { status: 200, body: { ok: true, dry_run: true, eligible: audience.eligible, audience, broadcasts_enabled: true, quiet_hours: false } };
   if (!audience.eligible) return refuse(409, "NO_ELIGIBLE_AUDIENCE", "No bot user can receive this announcement.");
-  const stamp = now.toISOString();
-  const { data, error } = await db.from("shop_broadcast_campaigns").insert({ name: `CRM announcement ${stamp.slice(0, 16).replace("T", " ")}`, kind: "manual", target: "all", message: text, status: "scheduled", schedule_at: stamp, next_run_at: stamp, repeat_interval: "none" }).select("id").single();
-  if (error || !data) return refuse(500, "BROADCAST_QUEUE_FAILED", "The announcement could not be queued.");
-  return { status: 200, body: { ok: true, status: "queued", campaign_id: data.id, eligible: audience.eligible, audience, quiet_hours: quiet } };
+  const { queueAnnouncement, startBotAlertSending } = await import("@/lib/bot-alerts.server");
+  const result = await queueAnnouncement(input.message);
+  if (!result.ok) return refuse(500, "BROADCAST_QUEUE_FAILED", result.reason);
+  await startBotAlertSending();
+  return { status: 200, body: { ok: true, status: "queued", campaign_id: result.alertId, alert_id: result.alertId, eligible: result.audience, audience, quiet_hours: false } };
 }
 
 async function enqueueCampaign(campaign: BroadcastCampaignRecord, now: Date, masterEnabled: boolean): Promise<number> {

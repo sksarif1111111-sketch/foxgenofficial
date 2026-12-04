@@ -6,8 +6,6 @@ export type ProductAlertKind = Exclude<AlertKind, "announcement">;
 
 /** Messages per sending round; one round stays well under Telegram's bulk limit of about 30 a second. */
 export const ALERT_BATCH = 25;
-/** Automatic stock notices per hour, so a supplier refresh can never flood every chat. */
-export const AUTO_STOCK_ALERTS_PER_HOUR = 6;
 /** The same stock notice for one product is not repeated inside this window. */
 export const STOCK_ALERT_COOLDOWN_MS = 6 * 3600_000;
 /** Stock changes older than this are dropped instead of announced late. */
@@ -63,4 +61,9 @@ export function netStockEvent(kinds: ReadonlyArray<string>): "product_out" | "pr
 export function announcementMessage(text: string): string | null {
   const safe = text.trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return safe && safe.length <= 3500 ? `📢 <b>ANNOUNCEMENT</b>\n\n${safe}` : null;
+}
+
+/** No daily limit or quiet hours for alerts; only recipient preferences and blocking restrict delivery. */
+export function canReceiveBotAlert(kind: AlertKind, profile: { promo_opt_out?: boolean | null; bot_blocked_at?: string | null }): boolean {
+  return !profile.bot_blocked_at && (kind === "announcement" || !profile.promo_opt_out);
 }
