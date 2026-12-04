@@ -586,13 +586,6 @@ const emptyProduct = {
 
 type Draft = typeof emptyProduct & { id?: string };
 
-const numOrNull = (value: string) => {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : null;
-};
-
 function EditorSection({ title, open: initial = false, error = false, children }: { title: string; open?: boolean; error?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(initial);
   // A section holding something to fix opens itself, so the owner never hunts for the problem.

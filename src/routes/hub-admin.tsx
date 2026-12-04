@@ -203,6 +203,12 @@ function HubAdmin() {
     }
   }
   const [flash, setFlash] = useState<string | null>(null);
+  // The message floats above the page and any open editor, then clears itself.
+  useEffect(() => {
+    if (!flash) return;
+    const timer = window.setTimeout(() => setFlash(null), 9000);
+    return () => window.clearTimeout(timer);
+  }, [flash]);
   const [rewards, setRewards] = useState<RewardRow[]>([]);
   const [channelTests, setChannelTests] = useState<Awaited<ReturnType<typeof adminTestTelegramChannels>> | null>(null);
   const [redemptions, setRedemptions] = useState<RedemptionRow[]>([]);
