@@ -14,7 +14,7 @@ const THEME_KEY = "zokys_remote_theme";
 const FEATURES_KEY = "zokys_remote_features";
 
 const ZOKYS_BASE = "https://zokysvx.lovable.app";
-const TRIVIS_API = "https://foxgenofficial.lovable.app/api/public/license/verify";
+const TRIVIS_API = "https://foxyaihub.com/api/public/license/verify";
 const TRIVIS_API_FALLBACK = TRIVIS_API;
 const EXTENSION_STATUS_API = ZOKYS_BASE + "/api/public/extension-status";
 const EXTENSION_STATUS_API_FALLBACK = ZOKYS_BASE + "/api/extension-status";

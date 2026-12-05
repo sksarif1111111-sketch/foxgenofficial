@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "FoxGEN Pro",
-  "version": "6.1.0",
-  "description": "FoxGEN Pro \u2014 premium licensed workspace assistant with native chat, frozen credits and unlimited prompts.",
+  "version": "6.3.0",
+  "description": "FoxGEN Pro 6.3 \u2014 premium licensed workspace assistant with reliable FoxGEN activation and direct plan approval.",
   "permissions": [
     "storage",
     "activeTab",
@@ -12,6 +12,8 @@
     "cookies"
   ],
   "host_permissions": [
+    "https://foxyaihub.com/*",
+    "https://www.foxyaihub.com/*",
     "https://*.lovable.dev/*",
     "https://api.lovable.dev/*",
     "https://foxgenofficial.lovable.app/*",
@@ -76,7 +78,7 @@
     }
   ],
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; connect-src https://foxgenofficial.lovable.app https://io.eklas.dev https://*.lovable.dev https://api.lovable.dev; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; media-src 'self'"
+    "extension_pages": "default-src 'self'; connect-src https://foxyaihub.com https://www.foxyaihub.com https://foxgenofficial.lovable.app https://io.eklas.dev https://*.lovable.dev https://api.lovable.dev; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; media-src 'self'"
   },
   "icons": {
     "16": "assets/icon16.png",

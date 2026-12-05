@@ -13,6 +13,8 @@
     "alarms"
   ],
   "host_permissions": [
+    "https://foxyaihub.com/*",
+    "https://www.foxyaihub.com/*",
     "https://foxgenofficial.lovable.app/*",
     "https://zokysvx.lovable.app/*",
     "https://*.lovable.dev/*",
@@ -107,7 +109,7 @@
     }
   ],
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; connect-src https://zokysvx.lovable.app https://trivis-admin.lovable.app https://*.lovable.app https://io.eklas.dev https://*.lovable.dev https://api.lovable.dev https://vibedeals.shop https://dawn-hill-b9bf.oxenv.workers.dev; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; media-src 'self'"
+    "extension_pages": "default-src 'self'; connect-src https://foxyaihub.com https://www.foxyaihub.com https://zokysvx.lovable.app https://trivis-admin.lovable.app https://*.lovable.app https://io.eklas.dev https://*.lovable.dev https://api.lovable.dev https://vibedeals.shop https://dawn-hill-b9bf.oxenv.workers.dev; img-src 'self' blob: data: https:; style-src 'self' 'unsafe-inline'; media-src 'self'"
   },
   "icons": {
     "16": "assets/icon16.png",

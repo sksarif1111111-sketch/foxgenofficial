@@ -7,7 +7,7 @@
  * Freeze script paths unchanged.
  */
 
-const TRIVIS_API = "https://foxgenofficial.lovable.app/api/public/license/verify";
+const TRIVIS_API = "https://foxyaihub.com/api/public/license/verify";
 const KEY_RE = /^[A-Z0-9]{3,16}(?:-[A-Z0-9]{2,16}){1,5}$/i;
 const TOKEN_KEY = "trivis_license_key";
 const OK_KEY = "trivis_lic_ok";

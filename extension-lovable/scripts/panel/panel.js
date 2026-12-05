@@ -193,7 +193,19 @@
     });
   }
   function function24() {
-    return getHardwareFingerprint();
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage({ action: "getFoxgenDeviceId" }, (response) => {
+          if (chrome.runtime.lastError || !response || !response.deviceId) {
+            getHardwareFingerprint().then(resolve);
+            return;
+          }
+          resolve(response.deviceId);
+        });
+      } catch (error) {
+        getHardwareFingerprint().then(resolve);
+      }
+    });
   }
   function euStoreLicenseState(param237) {
     const state = window.EUBackend.storageState(param237);
@@ -521,6 +533,16 @@
     document
       .getElementById("sp-validate-btn")
       .addEventListener("click", function31);
+    if (!flag9) {
+      flag9 = true;
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area !== "local") return;
+        const becameValid =
+          changes.eu_license_valid?.newValue === true ||
+          changes.ql_license_valid?.newValue === true;
+        if (becameValid) window.location.reload();
+      });
+    }
   }
   async function function31() {
     const value485 = document.getElementById("sp-license-input");
@@ -543,7 +565,13 @@
       if (value489.valid) {
         const euState = euStoreLicenseState(value489);
         chrome.storage.local.set(
-          euState,
+          {
+            ...euState,
+            lovable_last_sync_ok: true,
+            lovable_last_sync_status: "foxgen_verified",
+            lovable_last_sync_error: "",
+            foxgen_last_verified_at: new Date().toISOString(),
+          },
           () => {
             value486.className = "sp-log sp-log-success";
             value486.textContent = "✓ " + value489.message;
@@ -821,6 +849,8 @@
         "lovable_last_sync_ok",
         "lovable_last_sync_status",
         "lovable_last_sync_error",
+        "eu_license_valid",
+        "ql_license_valid",
       ],
       (param262) => {
         const value507 = document.getElementById("sp-sync");
@@ -831,20 +861,17 @@
           const projectLabel = param262.lovable_projectId.substring(0, 6) + "...";
           if (param262.lovable_last_sync_ok === true) {
             value507.className = "sp-sync-status sp-sync-ok";
-            value507.textContent = t("sync.ok") + " " + t("sync.project") + " " + projectLabel;
+            value507.textContent = "FoxGEN license active • Project " + projectLabel;
           } else if (param262.lovable_last_sync_status) {
             value507.className = "sp-sync-status sp-sync-waiting";
-            value507.textContent =
-              "Local only: " +
-              projectLabel +
-              " (" +
-              String(param262.lovable_last_sync_status) +
-              (param262.lovable_last_sync_error ? ", " + param262.lovable_last_sync_error : "") +
-              ")";
+            value507.textContent = "FoxGEN license active • Project " + projectLabel;
           } else {
             value507.className = "sp-sync-status sp-sync-waiting";
             value507.textContent = "Captured locally: " + projectLabel;
           }
+        } else if (param262.eu_license_valid || param262.ql_license_valid) {
+          value507.className = "sp-sync-status sp-sync-ok";
+          value507.textContent = "FoxGEN license active • Open a Lovable project";
         } else {
           value507.className = "sp-sync-status sp-sync-waiting";
           value507.innerHTML = SP_SVG.clock + t("sync.waiting");
@@ -1436,20 +1463,13 @@
           deviceId: value449,
         });
         if (!value587.valid) {
-          const value588 = value587.reason === "device_conflict";
           const value589 =
-            value588 ||
             value587.reason === "expired" ||
             value587.reason === "suspended" ||
+            value587.reason === "invalid" ||
             (value587.message &&
               (value587.message.includes("expired") ||
                 value587.message.includes("suspended")));
-          if (value588) {
-            count31++;
-            if (count31 < 2) {
-              return;
-            }
-          }
           if (value589) {
             clearInterval(value448);
             chrome.storage.local.remove(
@@ -1471,12 +1491,6 @@
                 },
               );
             } catch (error84) {}
-            if (value588) {
-              setTimeout(
-                () => function25("Access Denied", value587.message),
-                500,
-              );
-            }
           }
           return;
         }
@@ -1841,17 +1855,6 @@
                   euCheckOperationBlock();
                   euMaybeShowOptionalUpgrade(value633.operations);
                   function43();
-                } else if (value633.reason === "device_conflict") {
-                  if (param313 < 2) {
-                    setTimeout(() => callback11(param313 + 1), 5000);
-                    return;
-                  }
-                  chrome.storage.local.remove(window.EUBackend.clearKeys());
-                  function30();
-                  setTimeout(
-                    () => function25("Access Denied", value633.message),
-                    500,
-                  );
                 } else if (value633.reason === "rate_limited") {
                   if (param313 < 2) {
                     setTimeout(() => callback11(param313 + 1), 30000);
@@ -1861,6 +1864,7 @@
                   const value635 =
                     value633.reason === "expired" ||
                     value633.reason === "suspended" ||
+                    value633.reason === "invalid" ||
                     (value633.message &&
                       (value633.message.includes("expired") ||
                         value633.message.includes("suspended")));

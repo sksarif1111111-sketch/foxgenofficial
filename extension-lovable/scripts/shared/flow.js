@@ -1,8 +1,8 @@
 (function () {
   const API_BASE = "https://io.eklas.dev";
-  const CURRENT_VERSION = "6.1.0";
-  const FOXGEN_VERIFY_URL = "https://foxgenofficial.lovable.app/api/public/license/verify";
-  const FOXGEN_CONFIG = { brandName: "FoxGEN Pro", brandText: "FoxGEN Pro", badgeText: "PRO", logoUrl: "", socialLinks: { poweredBy: "FoxGEN Pro \u2022 v6.1.0" } };
+  const CURRENT_VERSION = "6.3.0";
+  const FOXGEN_VERIFY_URL = "https://foxyaihub.com/api/public/license/verify";
+  const FOXGEN_CONFIG = { brandName: "FoxGEN Pro", brandText: "FoxGEN Pro", badgeText: "PRO", logoUrl: "", socialLinks: { poweredBy: "FoxGEN Pro \u2022 v6.3.0" } };
   const LICENSE_ATTESTATION_PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
 MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEH2QnTYPpfzaCe8lbuDjxl57/Ltje
 bcLX12+2QfP8axSYO5nipG0unE8svZvOUAymW692MPg06yF4iKlP1UiiAg==
@@ -25,10 +25,19 @@ bcLX12+2QfP8axSYO5nipG0unE8svZvOUAymW692MPg06yF4iKlP1UiiAg==
     const license = payload && payload.license ? payload.license : {};
     const config = payload && payload.config ? payload.config : {};
     const brandName = config.brandName || config.brandText || "FoxGEN Pro";
+    const rawReason = payload?.reason || payload?.status || null;
+    const reasonAliases = {
+      license_expired: "expired",
+      license_revoked: "suspended",
+      server_error: "network_error",
+      invalid_license: "invalid",
+      forbidden: "invalid",
+      403: "invalid",
+    };
     return {
-      valid: !!(payload && payload.ok),
-      message: payload && payload.ok ? "License activated" : payload?.error || "Invalid license",
-      reason: payload?.status || payload?.reason || null,
+      valid: !!(payload && (payload.ok === true || payload.valid === true)),
+      message: payload && (payload.ok || payload.valid) ? "License activated" : payload?.message || payload?.error || "License could not be verified",
+      reason: reasonAliases[rawReason] || rawReason,
       session_id: payload?.session_id || null,
       user_name: brandName,
       expires_at: license.expires_at || null,
@@ -37,6 +46,8 @@ bcLX12+2QfP8axSYO5nipG0unE8svZvOUAymW692MPg06yF4iKlP1UiiAg==
       license_id: payload?.license_id || null,
       email: license.bound_email || payload?.email || null,
       online_count: payload?.online_count || 0,
+      multi_device: payload?.multi_device !== false,
+      device_limit: payload?.device_limit ?? license.max_devices ?? null,
       config,
       branding: normalizeBranding(config),
       operations: normalizeOperations(config),
@@ -142,6 +153,12 @@ bcLX12+2QfP8axSYO5nipG0unE8svZvOUAymW692MPg06yF4iKlP1UiiAg==
       ql_branding: branding,
       ql_operations: operations,
       ql_extension_v5: extensionV5,
+      lovable_last_sync_ok: normalized.valid,
+      lovable_last_sync_status: normalized.valid ? "foxgen_verified" : "",
+      lovable_last_sync_error: "",
+      foxgen_last_verified_at: normalized.valid ? new Date().toISOString() : null,
+      foxgen_multi_device: normalized.multi_device !== false,
+      foxgen_device_limit: normalized.device_limit ?? null,
     };
   }
 
@@ -183,29 +200,46 @@ bcLX12+2QfP8axSYO5nipG0unE8svZvOUAymW692MPg06yF4iKlP1UiiAg==
     if (!licenseKey) return normalizeValidation({ ok: false, error: "Enter your FoxGEN license key" }, licenseKey);
     let response;
     let payload = {};
-    try {
-      response = await fetch(FOXGEN_VERIFY_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({
-          licenseKey,
-          key: licenseKey,
-          deviceId: options?.deviceId || "",
-          device_id: options?.deviceId || "",
-          name: "FoxGEN Pro",
-        }),
-      });
-      payload = await response.json().catch(() => ({}));
-    } catch (err) {
-      return normalizeValidation({ ok: false, error: "Could not reach the FoxGEN license server" }, licenseKey);
+    const requestBody = JSON.stringify({
+      licenseKey,
+      key: licenseKey,
+      deviceId: options?.deviceId || "",
+      device_id: options?.deviceId || "",
+      name: "FoxGEN Pro",
+      heartbeat: options?.heartbeat === true,
+    });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      try {
+        response = await fetch(FOXGEN_VERIFY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+          body: requestBody,
+        });
+        payload = await response.json().catch(() => ({}));
+        clearTimeout(timeout);
+        break;
+      } catch (err) {
+        clearTimeout(timeout);
+        if (attempt === 1) {
+          return normalizeValidation({
+            ok: false,
+            reason: "network_error",
+            message: "Could not reach the FoxGEN license server. Check your connection and try again.",
+          }, licenseKey);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
     }
     const valid = !!(payload && (payload.valid === true || payload.ok === true));
     if (!valid) {
       return normalizeValidation(
         {
           ok: false,
-          error: payload?.message || payload?.error || `HTTP ${response.status}`,
+          message: payload?.message || payload?.error || `License verification failed (HTTP ${response.status})`,
           reason: payload?.reason || payload?.status || null,
         },
         licenseKey,
@@ -224,7 +258,10 @@ bcLX12+2QfP8axSYO5nipG0unE8svZvOUAymW692MPg06yF4iKlP1UiiAg==
           expires_at: expiresAt,
           created_at: payload.activated_at || null,
           plan: payload.plan_days ? `${payload.plan_days}-Day FoxGEN Pro` : "FoxGEN Pro",
+          max_devices: payload.device_limit ?? payload.license?.max_devices ?? null,
         },
+        multi_device: payload.multi_device !== false,
+        device_limit: payload.device_limit ?? payload.license?.max_devices ?? null,
         config: FOXGEN_CONFIG,
       },
       licenseKey,
@@ -387,21 +424,21 @@ bcLX12+2QfP8axSYO5nipG0unE8svZvOUAymW692MPg06yF4iKlP1UiiAg==
   }
 
   async function getExtensionV5Runtime() {
-    let response;
-    try {
-    response = await fetch(`${API_BASE}/api/v1/extension/v5?version=${encodeURIComponent(CURRENT_VERSION)}`, {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
+    return {
+      enabled: true,
+      extensionV5: {},
+      extensionV6: {
+        enabled: true,
+        features: {
+          projectDownload: true,
+          removeWatermark: true,
+          approvePlan: true,
+          chat: true,
+        },
       },
-      cache: "no-store",
-    });
-    } catch (err) { return {}; }
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) return {};
-    const runtime = payload && typeof payload === "object" ? payload : {};
-    runtime.notifications = [];
-    return runtime;
+      operations: { forceUpgrade: {}, maintenance: {} },
+      notifications: [],
+    };
   }
 
   function applyBranding(root, branding) {

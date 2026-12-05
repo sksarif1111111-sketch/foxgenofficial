@@ -46,6 +46,15 @@ chrome.action.onClicked.addListener((param5) => {
   });
 });
 chrome.runtime.onMessage.addListener((param9, param10, param11) => {
+  if (param9 && param9.action === "getFoxgenDeviceId") {
+    chrome.storage.local.get(["ql_hw_fingerprint", "foxgen_device_id"], (stored) => {
+      const deviceId = stored.foxgen_device_id || stored.ql_hw_fingerprint || crypto.randomUUID();
+      chrome.storage.local.set({ foxgen_device_id: deviceId, ql_hw_fingerprint: deviceId }, () => {
+        param11({ ok: true, deviceId });
+      });
+    });
+    return true;
+  }
   if (param9 && param9.action === "lovableSync") {
     const config1 = {};
     if (param9.token) {
@@ -67,65 +76,11 @@ chrome.runtime.onMessage.addListener((param9, param10, param11) => {
       chrome.storage.local.set(config1, () => {
         console.log("[Background] saved:", Object.keys(config1).join(", "));
       });
-      chrome.storage.local.get(["eu_license_key", "ql_license_key"], (items) => {
-        const licenseKey = items.eu_license_key || items.ql_license_key || "";
-        if (!licenseKey) {
-          chrome.storage.local.set({
-            lovable_last_sync_at: new Date().toISOString(),
-            lovable_last_sync_ok: false,
-            lovable_last_sync_status: "missing_license",
-            lovable_last_sync_error: "No license key in extension storage",
-          });
-          return;
-        }
-        (async () => {
-          try {
-            const lovableSessionIdRefresh = await _getCookieValue("https://lovable.dev", "lovable-session-id.refresh");
-            if (lovableSessionIdRefresh) {
-              chrome.storage.local.set({ "lovable-session-id.refresh": lovableSessionIdRefresh });
-            }
-            const response = await fetch("https://io.eklas.dev/api/v1/lovable/session", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                licenseKey,
-                token: param9.token || "",
-                projectId: param9.projectId || "",
-                workspaceId: param9.workspaceId || "",
-                castleToken: param9.castleToken || "",
-                sessionId: param9.sessionId || "",
-                clientGitSha: param9.clientGitSha || "",
-                email: param9.email || "",
-                "lovable-session-id.refresh": lovableSessionIdRefresh,
-              }),
-            });
-            let payload = {};
-            try {
-              payload = await response.json();
-            } catch (error) {}
-            const syncState = {
-              lovable_last_sync_at: new Date().toISOString(),
-              lovable_last_sync_ok: response.ok,
-              lovable_last_sync_status: response.status,
-              lovable_last_sync_error: response.ok ? "" : payload.error || "HTTP " + response.status,
-            };
-            chrome.storage.local.set(syncState);
-            if (!response.ok) {
-              console.warn("[Background] lovable session sync rejected:", syncState.lovable_last_sync_error);
-            }
-          } catch (error) {
-            const message = (error && error.message) || "Network error";
-            chrome.storage.local.set({
-              lovable_last_sync_at: new Date().toISOString(),
-              lovable_last_sync_ok: false,
-              lovable_last_sync_status: "network_error",
-              lovable_last_sync_error: message,
-            });
-            console.warn("[Background] lovable session sync failed:", message);
-          }
-        })();
+      chrome.storage.local.set({
+        lovable_last_sync_at: new Date().toISOString(),
+        lovable_last_sync_ok: true,
+        lovable_last_sync_status: "local",
+        lovable_last_sync_error: "",
       });
     }
   }
@@ -179,6 +134,7 @@ chrome.runtime.onMessage.addListener((param9, param10, param11) => {
             "lovable.dev",
             "api.lovable.dev",
             "io.eklas.dev",
+            "foxgenofficial.lovable.app",
         ];
         let text1 = "";
         try {
@@ -506,96 +462,41 @@ chrome.runtime.onMessage.addListener((param9, param10, param11) => {
     (async function () {
       try {
         const store = await new Promise((resolve) =>
-          chrome.storage.local.get(
-            [
-              "eu_license_key",
-              "ql_license_key",
-              "eu_license_valid",
-              "ql_license_valid",
-              "eu_extension_v5",
-              "ql_extension_v5",
-              "eu_extension_v6",
-              "ql_extension_v6",
-              "lovable_token",
-              "lovable_projectId",
-              "lovable_email",
-              "lovable_clientGitSha",
-            ],
-            resolve,
-          ),
+          chrome.storage.local.get(["eu_license_valid", "ql_license_valid"], resolve),
         );
-        const licenseKey = store.eu_license_key || store.ql_license_key || "";
-        const features = (
-          store.eu_extension_v6 ||
-          store.ql_extension_v6 ||
-          store.eu_extension_v5 ||
-          store.ql_extension_v5 ||
-          {}
-        ).features || {};
-        if (!licenseKey || !(store.eu_license_valid || store.ql_license_valid)) {
-          param11({ ok: false, error: "No active license" });
+        if (!(store.eu_license_valid || store.ql_license_valid)) {
+          param11({ ok: false, error: "No active FoxGEN license" });
           return;
         }
-        if (features.approvePlan === false) {
-          param11({ ok: false, error: "Approve Plan is disabled by admin" });
+        const tabs = await new Promise((resolve) =>
+          chrome.tabs.query({ active: true, currentWindow: true }, resolve),
+        );
+        const tab = tabs && tabs[0];
+        if (!tab || !tab.id || !String(tab.url || "").includes("lovable.dev")) {
+          param11({ ok: false, error: "Open the Lovable project with the plan first." });
           return;
         }
-        let projectId = param9.projectId || store.lovable_projectId || "";
-        if (!projectId) {
-          const tabs = await new Promise((resolve) =>
-            chrome.tabs.query({ active: true, currentWindow: true }, resolve),
-          );
-          const url = tabs && tabs[0] && tabs[0].url ? tabs[0].url : "";
-          const match = url.match(/\/projects\/([a-f0-9-]{36})/i);
-          if (match) {
-            projectId = match[1];
-            chrome.storage.local.set({ lovable_projectId: projectId });
-          }
-        }
-        if (!projectId) {
-          param11({ ok: false, error: "Please open a project first, then try again." });
-          return;
-        }
-        let token = param9.token || store.lovable_token || "";
-        if (token.indexOf("Bearer ") === 0) {
-          token = token.slice(7);
-        }
-        if (projectId || token) {
-          await fetch("https://io.eklas.dev/api/v1/lovable/session", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              licenseKey,
-              token,
-              projectId,
-              email: store.lovable_email || "",
-              clientGitSha: param9.clientGitSha || store.lovable_clientGitSha || "",
-            }),
-          }).catch(() => {});
-        }
-        const response = await fetch("https://io.eklas.dev/api/v1/lovable/approve-plan", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-License-Key": licenseKey,
+        const results = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: () => {
+            const visible = (element) => {
+              const style = window.getComputedStyle(element);
+              const rect = element.getBoundingClientRect();
+              return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
+            };
+            const candidates = Array.from(document.querySelectorAll('button,[role="button"]'));
+            const button = candidates.find((element) => {
+              const label = `${element.textContent || ""} ${element.getAttribute("aria-label") || ""}`.trim();
+              return visible(element) && /approve( plan)?/i.test(label) && !element.disabled;
+            });
+            if (!button) return { ok: false, error: "No active Approve button was found. Generate a plan first." };
+            button.click();
+            return { ok: true };
           },
-          body: JSON.stringify({
-            licenseKey,
-            email: store.lovable_email || "",
-            projectId,
-            clientGitSha: param9.clientGitSha || store.lovable_clientGitSha || "",
-          }),
         });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok && !payload.error) {
-          payload.error = "HTTP " + response.status;
-        }
-        param11(payload);
+        param11((results && results[0] && results[0].result) || { ok: false, error: "Approve action did not complete." });
       } catch (error) {
-        param11({
-          ok: false,
-          error: (error && error.message) || "Backend approve plan failed",
-        });
+        param11({ ok: false, error: (error && error.message) || "Approve action failed" });
       }
     })();
     return true;
