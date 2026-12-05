@@ -60,4 +60,4 @@
 - Bot product cards: one message, picture link preview, expandable details (≤4096); sold/rating from delivered orders + `product_reviews`.
 
 - Instant bot alerts use the durable queue documented in `src/lib/AGENTS.md`; mobile editors follow `src/components/admin/AGENTS.md`.
-- Extension manifests allow the primary store domain in host_permissions and CSP connect-src.
+- Extension manifests list the main store domain in host_permissions, connect-src.
