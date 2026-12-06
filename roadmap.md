@@ -1,11 +1,12 @@
 # Roadmap
 
 ## FoxGEN Pro 5.70 (Dec 6 2026)
-- [ ] Audit all uploaded extension scripts and separate provider-dependent capabilities.
-- [ ] Create independent branded edition with existing Store licence and credit verification.
-- [ ] Package and add 5.70 without changing 5.40 recommended / 5.50 coming soon.
-- [ ] Verify activation, rejected keys, credit reads, safe networking and ZIP download.
-- [ ] Provider-owned account/chat services — blocked until authorized provider access is supplied; never forward customer sessions to the old server.
+- [x] Audit all uploaded extension scripts and separate provider-dependent capabilities; originals retained as inactive reference, excluded from installable ZIP.
+- [x] Create independent branded edition with existing Store licence, expiry and live credit verification; no cookie/session relay.
+- [x] Package and add 5.70 without changing 5.40 recommended / 5.50 coming soon; PC/mobile real ZIP download checked.
+- [x] Real Chromium activation with an isolated key, invalid-key rejection, changed balance 100 → 73, prompt-file open/save; 25 tests pass, review clean, build OK; temporary key deleted.
+- [x] Old provider disabled per owner confirmation; its account/chat/lab/remix and usage charging are not offered or connected.
+- [ ] Draft insertion in a real signed-in Lovable project — requires the user's own project and clicking the installed extension to grant active-tab access; unit-tested, not verified against the live editor.
 
 ## Home circle lighting + email (Dec 3 2026)
 - [x] More detailed lighting on the home page product circle (spotlight, glass shine, twinkles, tile and card glow); light/dark, PC/phone checked.
