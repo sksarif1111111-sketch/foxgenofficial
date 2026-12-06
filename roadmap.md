@@ -1,5 +1,12 @@
 # Roadmap
 
+## FoxGEN Pro 5.70 (Dec 6 2026)
+- [ ] Audit all uploaded extension scripts and separate provider-dependent capabilities.
+- [ ] Create independent branded edition with existing Store licence and credit verification.
+- [ ] Package and add 5.70 without changing 5.40 recommended / 5.50 coming soon.
+- [ ] Verify activation, rejected keys, credit reads, safe networking and ZIP download.
+- [ ] Provider-owned account/chat services — blocked until authorized provider access is supplied; never forward customer sessions to the old server.
+
 ## Home circle lighting + email (Dec 3 2026)
 - [x] More detailed lighting on the home page product circle (spotlight, glass shine, twinkles, tile and card glow); light/dark, PC/phone checked.
 - [ ] Email for notify.foxyaihub.com — app email setup and templates already in place; sending waits for DNS verification at the domain provider (records in More → Emails).

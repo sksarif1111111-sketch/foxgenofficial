@@ -1,0 +1,4 @@
+- Keep this edition independent; its icons are resized from the shared owner logo, never from another edition.
+- Only foxgen-worker.js contacts the Store's HTTPS licence/credit endpoints; popup-only calls and fresh server verdicts prevent pages from controlling licence state.
+- Retain uploaded scripts under upstream/ for inspection only; never load their session switching, paid-service prompt manipulation or credential forwarding without an authorized replacement design.
+- Unavailable provider operations do not spend credits; the existing Store remains the only credit authority.

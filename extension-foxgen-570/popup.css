@@ -1,0 +1,30 @@
+:root { color-scheme: dark; --canvas: #080d20; --surface: #121a32; --edge: #2c3e65; --text: #edf4ff; --muted: #a6b7d6; --blue: #57b9ff; --violet: #c77dff; --gold: #ffe099; --error: #ff9eae; --success: #73e0c4; --shadow: #23326380; }
+* { box-sizing: border-box; }
+body { width: 360px; margin: 0; padding: 24px; background: var(--canvas); color: var(--text); font-family: system-ui, sans-serif; font-size: 14px; letter-spacing: 0; }
+header { display: flex; gap: 16px; align-items: center; padding-bottom: 20px; border-bottom: 1px solid var(--edge); }
+.logo { width: 64px; height: 64px; border-radius: 8px; box-shadow: 0 0 24px var(--shadow); }
+h1 { font-size: 22px; margin: 0 0 4px; font-weight: 700; }
+.version { color: var(--gold); font-size: 12px; }
+p { line-height: 1.5; margin: 8px 0; }
+.muted, footer { color: var(--muted); }
+section { margin-top: 24px; }
+label { display: block; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+input { width: 100%; min-height: 44px; padding: 12px; border: 1px solid var(--edge); border-radius: 8px; color: var(--text); background: var(--surface); font: 14px ui-monospace, monospace; }
+input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+button { cursor: pointer; min-height: 44px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 8px; color: var(--text); background: var(--surface); font-weight: 600; font-size: 14px; }
+button:disabled { cursor: wait; opacity: .65; }
+.activate { width: 100%; margin-top: 12px; background: var(--blue); color: var(--canvas); border-color: var(--blue); }
+.actions { display: flex; gap: 8px; margin-top: 16px; }
+.actions button { flex: 1; }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 0; border-block: 1px solid var(--edge); }
+.metrics span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.metrics strong { font-size: 22px; color: var(--blue); }
+.expiry { font-size: 12px; color: var(--muted); }
+#status { min-height: 20px; margin-top: 12px; overflow-wrap: anywhere; font-size: 12px; }
+#status[data-tone=error] { color: var(--error); }
+#status[data-tone=success] { color: var(--success); }
+nav { display: grid; gap: 0; margin-top: 20px; }
+nav a { display: flex; justify-content: space-between; padding: 12px 0; text-decoration: none; color: var(--text); border-top: 1px solid var(--edge); }
+nav a:hover { color: var(--violet); }
+footer { padding-top: 16px; border-top: 1px solid var(--edge); font-size: 11px; text-align: center; }
+[hidden] { display: none !important; }
