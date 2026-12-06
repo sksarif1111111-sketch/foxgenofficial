@@ -4,7 +4,7 @@
   "short_name": "FoxGEN Pro",
   "version": "5.70",
   "description": "FoxGEN Pro 5.70 PC edition by Foxy AI Hub. FoxGEN license activation and live credit balance.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": ["https://foxyaihub.com/*", "https://www.foxyaihub.com/*"],
   "background": {"service_worker": "foxgen-worker.js"},
   "action": {"default_title": "FoxGEN Pro 5.70", "default_popup": "popup.html", "default_icon": {"16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png"}},

@@ -88,12 +88,54 @@ async function refresh() {
 function ownPopup(sender) {
   return sender.id === chrome.runtime.id && sender.url === chrome.runtime.getURL('popup.html');
 }
+async function insertPrompt(text) {
+  if (typeof text !== 'string' || !text.trim() || text.length > 100000) {
+    return { ok: false, message: 'Enter a prompt of up to 100,000 characters.' };
+  }
+  const checked = await refresh();
+  if (!checked.ok || !checked.license) return { ok: false, message: checked.message || 'Activate your FoxGEN license first.' };
+  const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+  const tab = tabs[0];
+  let url;
+  try { url = new URL(tab?.url || ''); } catch { return { ok: false, message: 'Open your Lovable project first.' }; }
+  if (url.protocol !== 'https:' || !(url.hostname === 'lovable.dev' || url.hostname.endsWith('.lovable.dev')) || !tab?.id) {
+    return { ok: false, message: 'Open your own project on lovable.dev first.' };
+  }
+  try {
+    const results = await chrome.scripting.executeScript({
+      target: { tabId: tab.id }, args: [text],
+      func: prompt => {
+        const visible = element => element.getClientRects().length > 0 && !element.disabled && element.getAttribute('aria-disabled') !== 'true';
+        const candidates = Array.from(document.querySelectorAll('textarea, [contenteditable="true"][role="textbox"], .tiptap[contenteditable="true"]')).filter(visible);
+        const editor = candidates.find(element => /ask|message|prompt|lovable/i.test(element.getAttribute('placeholder') || element.getAttribute('aria-label') || element.getAttribute('data-placeholder') || '')) || (candidates.length === 1 ? candidates[0] : null);
+        if (!editor) return { ok: false, message: 'The prompt box was not found. Open your project chat and try again.' };
+        const existing = editor instanceof HTMLTextAreaElement ? editor.value : editor.textContent;
+        if (existing?.trim()) return { ok: false, message: 'Your prompt box already contains text. Clear it before inserting a new draft.' };
+        editor.focus();
+        if (editor instanceof HTMLTextAreaElement) {
+          const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+          if (!setter) return { ok: false, message: 'This prompt box is not supported.' };
+          setter.call(editor, prompt);
+          editor.dispatchEvent(new Event('input', { bubbles: true }));
+        } else {
+          const selection = window.getSelection();
+          const range = document.createRange(); range.selectNodeContents(editor);
+          selection?.removeAllRanges(); selection?.addRange(range);
+          if (!document.execCommand('insertText', false, prompt)) return { ok: false, message: 'Could not insert the draft. Copy it manually.' };
+        }
+        return { ok: true, message: 'Draft inserted. Review it before sending. No FoxGEN credits were used.' };
+      },
+    });
+    return results[0]?.result || { ok: false, message: 'Could not insert the draft. Please try again.' };
+  } catch { return { ok: false, message: 'Could not access this project. Refresh the tab and try again.' }; }
+}
 async function handle(message, sender) {
   if (sender.id !== chrome.runtime.id) return { ok: false, message: 'Not authorized.' };
   const action = message?.action;
   if (!ownPopup(sender)) return { ok: false, message: 'Open the FoxGEN popup to manage your license.' };
   if (action === 'activate') return verify(message.key);
   if (action === 'refresh') return refresh();
+  if (action === 'insertPrompt') return insertPrompt(message.text);
   if (action === 'logout') {
     await chrome.storage.local.remove(SESSION_KEY);
     return { ok: true, license: null, message: 'License removed from this browser.' };
