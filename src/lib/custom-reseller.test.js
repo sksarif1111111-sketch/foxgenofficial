@@ -1,0 +1,51 @@
+import { describe, expect, test } from "bun:test";
+import { customFeedDisplayUrl, normalizeCustomFeedUrl, parseCustomResellerFeed } from "./custom-reseller";
+
+describe("custom reseller JSON feed", () => {
+  test("imports complete product details from a nested products response", () => {
+    const result = parseCustomResellerFeed({ data: { products: [{
+      product_id: "gemini-1", product_name: "Gemini AI Pro — 1 Month", cost: "$4.50", currency: "USD",
+      available_stock: "12", details: "Private AI access", instructions: "Activate from the delivered link.",
+      image: "https://cdn.example.com/gemini.png", features: ["Fast answers", "Private account"],
+      duration: "1 Month", warranty: "7 days", region: "Global",
+    }] } });
+    expect(result.skipped).toBe(0);
+    expect(result.products[0]).toMatchObject({
+      id: "custom:gemini-1", name: "Gemini AI Pro — 1 Month", wholesale_price: 4.5, currency: "USD",
+      stock: 12, description: "Private AI access", delivery_instruction: "Activate from the delivered link.",
+      image_url: "https://cdn.example.com/gemini.png", features: ["Fast answers", "Private account"],
+      duration_label: "1 Month", warranty_label: "7 days",
+      extra_sections: [{ title: "Supplier details", text: "region: Global" }],
+    });
+  });
+
+  test("accepts a root array and preserves an INR wholesale price", () => {
+    const result = parseCustomResellerFeed([{ sku: "ott-12", title: "OTT Premium", price: "₹1,250", currency_code: "INR", in_stock: false }]);
+    expect(result.products[0]).toMatchObject({ id: "custom:ott-12", wholesale_price: 1250, currency: "INR", stock: 0 });
+  });
+
+  test("deduplicates supplier ids and reports rows missing an id or name", () => {
+    const result = parseCustomResellerFeed({ items: [
+      { id: "a", name: "Product A" }, { id: "a", name: "Duplicate" }, { name: "Missing ID" }, { id: "b" },
+    ] });
+    expect(result.products.map((product) => product.id)).toEqual(["custom:a"]);
+    expect(result.skipped).toBe(3);
+  });
+
+  test("does not import HTML image addresses or private feed URLs", () => {
+    const result = parseCustomResellerFeed([{ id: "img", name: "Image", image_url: "http://example.com/a.png" }]);
+    expect(result.products[0]?.image_url).toBeUndefined();
+    expect(() => normalizeCustomFeedUrl("http://example.com/products")).toThrow("HTTPS");
+    expect(() => normalizeCustomFeedUrl("https://localhost/products")).toThrow("public");
+    expect(() => normalizeCustomFeedUrl("https://user:pass@example.com/products")).toThrow("Remove");
+  });
+
+  test("shows feed URLs without query values", () => {
+    expect(customFeedDisplayUrl("https://example.com/products.json?token=private")).toBe("https://example.com/products.json");
+  });
+
+  test("explains unsupported responses instead of importing an empty catalogue", () => {
+    expect(() => parseCustomResellerFeed({ ok: true, message: "Nothing here" })).toThrow("No product list");
+    expect(() => parseCustomResellerFeed([{ price: 10 }])).toThrow("No product list");
+  });
+});

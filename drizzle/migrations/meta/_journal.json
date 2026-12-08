@@ -344,6 +344,13 @@
       "when": 1796396630165,
       "tag": "0048_bot_alerts_safe_claiming",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796721716775,
+      "tag": "0049_add_custom_reseller_supplier",
+      "breakpoints": true
     }
   ]
 }

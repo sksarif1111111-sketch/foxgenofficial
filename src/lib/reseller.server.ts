@@ -4,18 +4,20 @@
  * Credentials are read from server secrets only and never returned to the browser.
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { supplierOf, supplierEnabled } from "./supplier-policy";
+import { supplierOf, supplierEnabled, type SupplierId } from "./supplier-policy";
 import { supplierFailure } from "./supplier-errors";
+import { CUSTOM_RESELLER_URL_KEY } from "./custom-reseller";
+import { fetchCustomResellerProducts } from "./custom-reseller.server";
 export { supplierOf } from "./supplier-policy";
+export type { SupplierId } from "./supplier-policy";
 
-export type SupplierId = "reseller" | "digihup";
-
-export const SUPPLIERS: Array<{ id: SupplierId; name: string; secret: string; capabilities: string[] }> = [
+export const SUPPLIERS: Array<{ id: SupplierId; name: string; secret: string | null; capabilities: string[] }> = [
   { id: "reseller", name: "Reseller API (original supplier)", secret: "RESELLER_API_KEY", capabilities: ["Products", "Wholesale price", "Stock", "Balance"] },
   { id: "digihup", name: "DIGIHUP", secret: "DIGIHUP_API_KEY", capabilities: ["Products", "Wholesale price", "Stock", "Instructions"] },
+  { id: "custom", name: "Custom reseller product feed", secret: null, capabilities: ["Products", "Wholesale price", "Stock", "Product details"] },
 ];
 
-type SupplierProduct = {
+export type SupplierProduct = {
   id: string;
   name: string;
   wholesale_price: number;
@@ -24,6 +26,11 @@ type SupplierProduct = {
   description?: string;
   delivery_instruction?: string;
   emoji?: string;
+  image_url?: string;
+  features?: string[];
+  extra_sections?: Array<{ title: string; text: string }>;
+  duration_label?: string;
+  warranty_label?: string;
 };
 
 const RESELLER_URL = "https://eygkdpfjrjwwbiackfpr.supabase.co/functions/v1/reseller-api";
@@ -120,12 +127,18 @@ async function fetchDigihupProducts(maxPages = 20): Promise<SupplierProduct[]> {
   return out;
 }
 
-/** Lightweight health check: verifies the key works without changing any data. */
-export async function checkSupplier(id: SupplierId): Promise<{ ok: boolean; detail: string }> {
+/** Lightweight health check: verifies the connection without changing any data. */
+export async function checkSupplier(id: SupplierId, customUrl?: string): Promise<{ ok: boolean; detail: string }> {
   try {
     if (id === "reseller") {
       const b = await resellerBalance();
       return { ok: true, detail: `Balance ${b.balance.toFixed(2)}${b.name ? ` · ${b.name}` : ""}` };
+    }
+    if (id === "custom") {
+      if (!customUrl) return { ok: false, detail: "Add a public HTTPS JSON feed URL above." };
+      const result = await fetchCustomResellerProducts(customUrl);
+      const skipped = result.skipped ? ` · ${result.skipped} rows skipped` : "";
+      return { ok: true, detail: `${result.products.length} products detected${skipped}` };
     }
     const items = await fetchDigihupProducts(1);
     return { ok: true, detail: `${items.length} products on the first page` };
@@ -154,17 +167,28 @@ async function recordRun(provider: string, trigger: "manual" | "auto", status: "
  * existing store prices, Stars prices, emoji, images and other store edits are never overwritten.
  * A failing supplier is skipped and its products are left untouched.
  */
-export async function syncSuppliers(trigger: "manual" | "auto") {
+export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierId) {
   const started = new Date().toISOString();
-  const { data: settingsRows, error: settingsError } = await supabaseAdmin.from("app_settings").select("key,value").like("key", "supplier_disabled_%");
-  if (settingsError) throw new Error("Could not check supplier controls; sync stopped.");
-  const settings = Object.fromEntries((settingsRows ?? []).map(r => [r.key, r.value ?? ""]));
-  const enabled = SUPPLIERS.filter(s => supplierEnabled(s.id, settings) && Boolean(process.env[s.secret]));
+  const [disabledResult, feedResult] = await Promise.all([
+    supabaseAdmin.from("app_settings").select("key,value").like("key", "supplier_disabled_%"),
+    supabaseAdmin.from("app_settings").select("key,value").in("key", [CUSTOM_RESELLER_URL_KEY, "inr_per_usd"]),
+  ]);
+  if (disabledResult.error || feedResult.error) throw new Error("Could not check supplier controls; sync stopped.");
+  const settings = Object.fromEntries([...(disabledResult.data ?? []), ...(feedResult.data ?? [])].map(r => [r.key, r.value ?? ""]));
+  const configured = (supplier: (typeof SUPPLIERS)[number]) => supplier.id === "custom"
+    ? Boolean(settings[CUSTOM_RESELLER_URL_KEY])
+    : Boolean(supplier.secret && process.env[supplier.secret]);
+  const enabled = SUPPLIERS.filter(s => (!only || s.id === only) && supplierEnabled(s.id, settings) && configured(s));
   if (!enabled.length) return { suppliers: [] };
-  const results = await Promise.allSettled(enabled.map(s => s.id === "reseller" ? fetchResellerProducts() : fetchDigihupProducts()));
+  const results = await Promise.allSettled(enabled.map(s => s.id === "reseller"
+    ? fetchResellerProducts()
+    : s.id === "digihup"
+      ? fetchDigihupProducts()
+      : fetchCustomResellerProducts(settings[CUSTOM_RESELLER_URL_KEY]!).then(result => result.products)));
   const bySupplier: Record<SupplierId, { list: SupplierProduct[]; error: string | null }> = {
     reseller: { list: [], error: null },
     digihup: { list: [], error: null },
+    custom: { list: [], error: null },
   };
   enabled.forEach(({ id }, i) => {
     const r = results[i];
@@ -185,6 +209,7 @@ export async function syncSuppliers(trigger: "manual" | "auto") {
   const counts: Record<SupplierId, { total: number; added: number; updated: number }> = {
     reseller: { total: bySupplier.reseller.list.length, added: 0, updated: 0 },
     digihup: { total: bySupplier.digihup.list.length, added: 0, updated: 0 },
+    custom: { total: bySupplier.custom.list.length, added: 0, updated: 0 },
   };
 
   const { data: existing, error } = await db.from("crm_products").select("id, reseller_product_id").not("reseller_product_id", "is", null);
@@ -201,6 +226,7 @@ export async function syncSuppliers(trigger: "manual" | "auto") {
       default_cost_price: wholesale,
       reseller_currency: String(p.currency ?? "USDT").slice(0, 10),
       reseller_stock: Number.isFinite(Number(p.stock)) ? Number(p.stock) : null,
+      description: plainText(p.description),
       last_synced_at: now,
     };
     const id = known.get(p.id);
@@ -208,7 +234,7 @@ export async function syncSuppliers(trigger: "manual" | "auto") {
       const { error: e } = await db.from("crm_products").update(common).eq("id", id);
       if (e) throw new Error(e.message);
     } else {
-      const { error: e } = await db.from("crm_products").insert({ ...common, reseller_product_id: p.id, default_sale_price: wholesale, currency: "USD", active: true });
+      const { error: e } = await db.from("crm_products").insert({ ...common, reseller_product_id: p.id, default_sale_price: wholesale, currency: String(p.currency ?? "USD").toUpperCase().slice(0, 10), active: true });
       if (e) throw new Error(e.message);
     }
   }
@@ -229,6 +255,12 @@ export async function syncSuppliers(trigger: "manual" | "auto") {
     if (!supplier) continue;
     const stock = Number.isFinite(Number(p.stock)) ? Math.max(0, Math.floor(Number(p.stock))) : null;
     const price = sellPrice.get(p.id) ?? Math.max(0, Number(p.wholesale_price) || 0);
+    const inrRate = Number(settings["inr_per_usd"]) > 0 ? Number(settings["inr_per_usd"]) : 100;
+    const customInr = supplier === "custom" && String(p.currency ?? "USD").toUpperCase() === "INR";
+    const usdPrice = customInr ? Math.round((price / inrRate) * 10000) / 100 : price;
+    const inrPrice = supplier === "custom"
+      ? Math.round((customInr ? price : price * inrRate) * 100) / 100
+      : Math.round(price * 10000) / 100;
     // Existing store products keep their selling price (edited in Products); only stock and name refresh.
     const refresh = {
       name: String(p.name).slice(0, 200),
@@ -245,15 +277,20 @@ export async function syncSuppliers(trigger: "manual" | "auto") {
     } else {
       const { error: e } = await db.from("products").insert({
         ...refresh,
-        price_usdt: price,
-        price_inr: Math.round(price * 10000) / 100,
-        price,
+        price_usdt: usdPrice,
+        price_inr: inrPrice,
+        price: usdPrice,
         currency: "USD",
         is_free: false,
         reseller_product_id: p.id,
         description: plainText(p.description),
         short_description: plainText(p.description, 160),
         installation_instructions: plainText(p.delivery_instruction),
+        image_url: p.image_url ?? null,
+        features: p.features ?? [],
+        extra_sections: p.extra_sections ?? [],
+        duration_label: p.duration_label ?? null,
+        warranty_label: p.warranty_label ?? null,
         emoji: p.emoji ?? null,
         product_type: "digital_product",
         delivery_method: "email_manual",

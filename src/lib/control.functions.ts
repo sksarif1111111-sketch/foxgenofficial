@@ -196,6 +196,7 @@ export type IntegrationCard = {
   syncable: boolean;
   removed?: boolean;
   endpoint?: string;
+  feedUrl?: string;
 };
 
 async function lastRuns(db: Db, provider: string) {
@@ -208,7 +209,8 @@ async function lastRuns(db: Db, provider: string) {
 
 export const integrationsStatus = createServerFn({ method: "POST" }).middleware([requireAdminPassword]).handler(async (): Promise<IntegrationCard[]> => {
   const { db, tg, getSettings } = await import("@/lib/hub.server");
-  const { SUPPLIERS, checkSupplier, DIGIHUP_PREFIX } = await import("@/lib/reseller.server");
+  const { SUPPLIERS, checkSupplier, supplierOf } = await import("@/lib/reseller.server");
+  const { CUSTOM_RESELLER_URL_KEY, customFeedDisplayUrl } = await import("@/lib/custom-reseller");
   const cards: IntegrationCard[] = [];
 
   // Telegram bot
@@ -243,14 +245,21 @@ export const integrationsStatus = createServerFn({ method: "POST" }).middleware(
   const supplierSettings = await getSettings();
   const { data: storeRows } = await db.from("products").select("reseller_product_id, supplier_removed").not("reseller_product_id", "is", null);
   for (const s of SUPPLIERS) {
-    const configured = Boolean(process.env[s.secret]);
+    const customUrl = s.id === "custom" ? supplierSettings[CUSTOM_RESELLER_URL_KEY] : undefined;
+    const configured = s.id === "custom" ? Boolean(customUrl) : Boolean(s.secret && process.env[s.secret]);
     const removed = supplierSettings[`supplier_disabled_${s.id}`] === "true";
     const runs = await lastRuns(db, s.id);
-    const products = (storeRows ?? []).filter((r) => !r.supplier_removed && (s.id === "digihup") === String(r.reseller_product_id).startsWith(DIGIHUP_PREFIX)).length;
-    const check = removed ? { ok: false, detail: "Removed from this store. Imports stopped; previous orders retained." } : configured ? await checkSupplier(s.id) : { ok: false, detail: `${s.secret} secret is missing.` };
+    const products = (storeRows ?? []).filter((r) => !r.supplier_removed && supplierOf(r.reseller_product_id) === s.id).length;
+    const check = removed
+      ? { ok: false, detail: "Removed from this store. Imports stopped; previous orders retained." }
+      : configured
+        ? await checkSupplier(s.id, customUrl)
+        : { ok: false, detail: s.id === "custom" ? "Add your public HTTPS JSON feed URL above, then select Save & sync products." : `${s.secret} secret is missing.` };
     cards.push({
       id: s.id, name: s.name, kind: "supplier", configured, status: removed || !configured ? "not_configured" : check.ok ? "connected" : "error",
-      detail: check.detail, capabilities: s.capabilities, ...runs, products, syncable: configured && !removed, removed, endpoint: s.id === "digihup" ? "shorky-new-production.up.railway.app · DIGIHUP" : "Original reseller · products / balance API",
+      detail: check.detail, capabilities: s.capabilities, ...runs, products, syncable: configured && !removed, removed,
+      endpoint: s.id === "custom" && customUrl ? customFeedDisplayUrl(customUrl) : s.id === "digihup" ? "shorky-new-production.up.railway.app · DIGIHUP" : s.id === "reseller" ? "Original reseller · products / balance API" : "No feed URL saved",
+      ...(customUrl ? { feedUrl: customUrl } : {}),
     });
   }
 
@@ -281,6 +290,31 @@ export const integrationsSync = createServerFn({ method: "POST" }).middleware([r
   await logActivity("integrations", "Supplier sync", result.suppliers.every((s) => s.ok) ? "success" : "warning", summary);
   return result;
 });
+
+export const saveCustomResellerFeed = createServerFn({ method: "POST" })
+  .middleware([requireAdminPassword])
+  .inputValidator((input: unknown) => z.object({ url: z.string().trim().min(1).max(2000) }).parse(input))
+  .handler(async ({ data }) => {
+    const { normalizeCustomFeedUrl, CUSTOM_RESELLER_URL_KEY } = await import("@/lib/custom-reseller");
+    const url = normalizeCustomFeedUrl(data.url);
+    const { db, clearSettingsCache, logActivity } = await import("@/lib/hub.server");
+    const { error } = await db.from("app_settings").upsert({ key: CUSTOM_RESELLER_URL_KEY, value: url, updated_at: new Date().toISOString() });
+    if (error) throw new Error("Could not save the feed URL. Please try again.");
+    clearSettingsCache();
+    try {
+      const { syncSuppliers } = await import("@/lib/reseller.server");
+      const result = await syncSuppliers("manual", "custom");
+      const sync = result.suppliers[0];
+      if (!sync) throw new Error("The custom feed is disabled. Existing products were left unchanged.");
+      if (!sync.ok) throw new Error(sync.error ?? "Feed sync failed.");
+      await logActivity("integrations", "Custom reseller feed sync", "success", `${sync.total} products (${sync.added} new)`);
+      return { url, sync: { total: sync.total, added: sync.added, updated: sync.updated } };
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Feed sync failed.";
+      await logActivity("integrations", "Custom reseller feed sync", "error", message);
+      throw new Error(`Feed URL saved, but sync failed: ${message} Previous products and selling prices were kept.`);
+    }
+  });
 
 export const integrationsHistory = createServerFn({ method: "POST" }).middleware([requireAdminPassword]).handler(async () => {
   const { db } = await import("@/lib/hub.server");

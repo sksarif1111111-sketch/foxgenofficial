@@ -1,0 +1,28 @@
+import { parseCustomResellerFeed } from "./custom-reseller";
+
+/** Fetches only the Admin-configured public JSON catalogue; no credentials or cookies are sent. */
+export async function fetchCustomResellerProducts(url: string) {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { Accept: "application/json" },
+      credentials: "omit",
+      redirect: "manual",
+      signal: AbortSignal.timeout(20000),
+    });
+  } catch (error) {
+    const timeout = error instanceof Error && error.name === "TimeoutError";
+    throw new Error(timeout ? "The reseller feed did not respond within 20 seconds." : "Could not reach the reseller feed. Check its HTTPS URL.");
+  }
+  if (response.status >= 300 && response.status < 400) throw new Error("The reseller feed redirected to another address. Enter its final HTTPS URL.");
+  if (!response.ok) throw new Error(`The reseller feed returned HTTP ${response.status}. Previous products and prices were kept.`);
+  const body = await response.text();
+  if (body.length > 5_000_000) throw new Error("The reseller feed is larger than 5 MB. Use a JSON product-list endpoint.");
+  let json: unknown;
+  try {
+    json = JSON.parse(body);
+  } catch {
+    throw new Error("The reseller feed did not return valid JSON.");
+  }
+  return parseCustomResellerFeed(json);
+}

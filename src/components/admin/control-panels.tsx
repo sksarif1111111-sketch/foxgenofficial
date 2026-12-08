@@ -39,7 +39,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { MetricCard, Panel, StatusDot, type AdminNavId } from "@/components/admin/admin-shell";
 import { ImageUpload } from "@/components/admin/image-upload";
-import { botDashboard, integrationsHistory, integrationsStatus, integrationsSync, integrationsRemoveSupplier, memberCreditHistory, referralLeaderboard, type LeaderRow } from "@/lib/control.functions";
+import { botDashboard, integrationsHistory, integrationsStatus, integrationsSync, integrationsRemoveSupplier, memberCreditHistory, referralLeaderboard, saveCustomResellerFeed, type LeaderRow } from "@/lib/control.functions";
+import { normalizeCustomFeedUrl } from "@/lib/custom-reseller";
 import { adminDeleteOffer, adminOffers, adminSaveOffer, type OfferInput } from "@/lib/offers.functions";
 import { shopAdminProducts } from "@/lib/shopadmin.functions";
 import { lockExtension } from "@/lib/admin-access.functions";
@@ -513,13 +514,32 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
   const fStatus = useServerFn(integrationsStatus);
   const fSync = useServerFn(integrationsSync);
   const fRemove = useServerFn(integrationsRemoveSupplier);
+  const fSaveCustom = useServerFn(saveCustomResellerFeed);
   const [removing, setRemoving] = useState(false);
+  const [feedUrl, setFeedUrl] = useState<string | null>(null);
+  const [feedError, setFeedError] = useState("");
   const cache = useQueryClient();
   const q = useQuery({ queryKey: ["integrations"], queryFn: () => fStatus() });
+  const customCard = (q.data ?? []).find((card) => card.id === "custom");
+  const saveFeed = useMutation({
+    mutationFn: (url: string) => fSaveCustom({ data: { url } }),
+    onSuccess: async (result) => {
+      setFeedUrl(result.url);
+      setFeedError("");
+      notify(`Custom feed synced: ${result.sync.total} products, ${result.sync.added} new. Open Products to set your selling prices.`);
+      await cache.invalidateQueries({ queryKey: ["integrations"] });
+      await cache.invalidateQueries({ queryKey: ["sync-history"] });
+      await cache.invalidateQueries({ queryKey: ["home-catalog"] });
+    },
+    onError: (error) => setFeedError(errMsg(error, "Could not save and sync the feed.")),
+  });
   const sync = useMutation({
     mutationFn: () => fSync(),
     onSuccess: async (res) => {
-      const parts = res.suppliers.map((s) => (s.ok ? `${s.id === "digihup" ? "DIGIHUP" : "Reseller API"}: ${s.total} products, ${s.added} new` : `${s.id === "digihup" ? "DIGIHUP" : "Reseller API"} failed — ${s.error}`));
+      const parts = res.suppliers.map((s) => {
+        const label = s.id === "digihup" ? "DIGIHUP" : s.id === "custom" ? "Custom feed" : "Reseller API";
+        return s.ok ? `${label}: ${s.total} products, ${s.added} new` : `${label} failed — ${s.error}`;
+      });
       notify(`Sync finished. ${parts.join(" · ")}`);
       await cache.invalidateQueries({ queryKey: ["integrations"] });
       await cache.invalidateQueries({ queryKey: ["sync-history"] });
@@ -530,6 +550,48 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
 
   return (
     <div className="space-y-4">
+      <form
+        className="rounded-xl border border-primary/25 bg-card p-4 shadow-soft sm:p-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setFeedError("");
+          try {
+            saveFeed.mutate(normalizeCustomFeedUrl(feedUrl ?? customCard?.feedUrl ?? ""));
+          } catch (error) {
+            setFeedError(errMsg(error, "Enter a valid public HTTPS JSON feed URL."));
+          }
+        }}
+      >
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"><Package className="size-5" /></span>
+          <div>
+            <h2 className="font-semibold">Add your reseller product API</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Paste a public HTTPS URL that returns JSON. Product names, IDs, wholesale prices, stock, descriptions, instructions, images and other available details are detected automatically.</p>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <label className="min-w-0 flex-1">
+            <span className="sr-only">Reseller product API URL</span>
+            <input
+              type="url"
+              inputMode="url"
+              autoComplete="url"
+              className={field}
+              value={feedUrl ?? customCard?.feedUrl ?? ""}
+              onChange={(event) => { setFeedUrl(event.target.value); setFeedError(""); }}
+              placeholder="https://example.com/products.json"
+              aria-describedby="custom-feed-help"
+              required
+            />
+          </label>
+          <Button type="submit" disabled={saveFeed.isPending} className="h-10 shrink-0 gap-2">
+            {saveFeed.isPending ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+            {saveFeed.isPending ? "Importing…" : "Save & sync products"}
+          </Button>
+        </div>
+        <p id="custom-feed-help" className="mt-2 text-xs leading-5 text-muted-foreground">Use a JSON array or a products / items / results / list / catalog / data list. After import, open Products to set your own USDT and INR selling prices. Later syncs never overwrite those prices or your store edits.</p>
+        {feedError && <p role="alert" className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{feedError}</p>}
+      </form>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-soft">
         <div>
           <p className="font-semibold">Supplier catalogue sync</p>
@@ -565,7 +627,7 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
                 {c.capabilities.map((cap) => <span key={cap} className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{cap}</span>)}
               </div>
               <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-xs">
-                <div><dt className="text-muted-foreground">Credentials</dt><dd className="mt-0.5 font-medium">{c.configured ? "Stored securely" : "Missing"}</dd></div>
+                <div><dt className="text-muted-foreground">{c.id === "custom" ? "Feed URL" : "Credentials"}</dt><dd className="mt-0.5 font-medium">{c.configured ? (c.id === "custom" ? "Saved" : "Stored securely") : (c.id === "custom" ? "Add above" : "Missing")}</dd></div>
                 {c.products !== null && <div><dt className="text-muted-foreground">Store products</dt><dd className="mt-0.5 font-medium tabular-nums">{c.products}</dd></div>}
                 {c.kind === "supplier" && <div><dt className="text-muted-foreground">Last successful sync</dt><dd className="mt-0.5 font-medium">{c.lastSuccess ? timeAgo(c.lastSuccess) : "No sync recorded"}</dd></div>}
                 {c.lastError && <div className="col-span-2"><dt className="text-muted-foreground">Last error {c.lastErrorAt ? `· ${timeAgo(c.lastErrorAt)}` : ""}</dt><dd className="mt-0.5 break-words text-destructive">{c.lastError}</dd></div>}
@@ -573,7 +635,8 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
               {c.kind === "supplier" && (
                 <div className="mt-4 flex gap-2">
                   <Button variant="ghost" size="sm" onClick={() => onOpen("SyncHistory")}>View logs</Button>
-                  {!c.removed && <Button variant="destructive" size="sm" disabled={removing || sync.isPending} onClick={async () => {
+                  {c.id === "custom" && <Button variant="outline" size="sm" onClick={() => onOpen("Shop")}>Products & pricing</Button>}
+                  {c.id !== "custom" && !c.removed && <Button variant="destructive" size="sm" disabled={removing || sync.isPending} onClick={async () => {
                     if (c.id !== "reseller" && c.id !== "digihup") return;
                     if (!window.confirm(`Remove ${c.name} from this store? All its products disappear from the website and Telegram. Imports stop; previous orders and accounts stay intact. Stored credentials are retained but no longer used.`)) return;
                     setRemoving(true);
@@ -614,7 +677,7 @@ export function SyncHistoryPanel() {
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{dateTime(r.started_at)}</td>
-                <td className="px-4 py-3 font-medium">{r.provider === "digihup" ? "DIGIHUP" : r.provider === "reseller" ? "Reseller API" : r.provider}</td>
+                <td className="px-4 py-3 font-medium">{r.provider === "digihup" ? "DIGIHUP" : r.provider === "reseller" ? "Reseller API" : r.provider === "custom" ? "Custom feed" : r.provider}</td>
                 <td className="px-4 py-3 capitalize text-muted-foreground">{r.trigger}</td>
                 <td className="px-4 py-3">
                   {r.status === "success" ? <StatusDot tone="success">Success</StatusDot> : r.status === "partial" ? <StatusDot tone="warning">Partial</StatusDot> : <StatusDot tone="danger">Failed</StatusDot>}

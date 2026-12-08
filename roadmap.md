@@ -1,5 +1,11 @@
 # Roadmap
 
+## Custom reseller product feed (Dec 8 2026)
+- [ ] Add an Admin-only HTTPS feed URL field with save + one-click sync.
+- [ ] Auto-detect common JSON product fields; import name, cost, stock and available details without overwriting edited store prices.
+- [ ] Add focused parser/sync tests and verify the Admin flow on phone and desktop.
+- [ ] Provider-specific field mapping awaits the owner's sample JSON or documentation; generic JSON support works meanwhile.
+
 ## FoxGEN Pro 5.70 (Dec 6 2026)
 - [x] Audit all uploaded extension scripts and separate provider-dependent capabilities; originals retained as inactive reference, excluded from installable ZIP.
 - [x] Create independent branded edition with existing Store licence, expiry and live credit verification; no cookie/session relay.
