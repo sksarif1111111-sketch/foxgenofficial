@@ -1,11 +1,12 @@
-import { parseCustomResellerFeed } from "./custom-reseller";
+import { normalizeCustomFeedUrl, parseCustomResellerFeed } from "./custom-reseller";
 
 /** Fetches only the Admin-configured JSON catalogue; the optional server key and cookies never reach the browser. */
 export async function fetchCustomResellerProducts(url: string) {
+  const catalogueUrl = normalizeCustomFeedUrl(url);
   const key = process.env["CUSTOM_RESELLER_API_KEY"];
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = await fetch(catalogueUrl, {
       headers: { Accept: "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}) },
       credentials: "omit",
       redirect: "manual",

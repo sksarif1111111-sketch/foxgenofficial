@@ -5,7 +5,8 @@
 - [x] Auto-detect common JSON product fields; import name, cost, stock and available details without overwriting edited store prices.
 - [x] Add focused parser/request tests and verify the Admin form on phone and desktop; no live provider import attempted.
 - [x] Store the owner-provided reseller key as a server secret and use it only for feed requests; never display or log it.
-- [ ] Provider-specific field mapping awaits the owner's product-list URL or documentation; generic JSON support works meanwhile.
+- [x] Resolve SMF SHOP base URL to its documented `/products` endpoint and prefer API wholesale pricing; live catalogue read returned 54 products.
+- [x] Saved SMF SHOP URL through unlocked Admin: 54 new products imported; sync history success, mobile Shop product readback verified, all 83 pre-existing product prices unchanged (matching fingerprint); 14 tests pass and review clean. Hosted supplier sync still needs publishing the updated adapter.
 
 ## FoxGEN Pro 5.70 (Dec 6 2026)
 - [x] Audit all uploaded extension scripts and separate provider-dependent capabilities; originals retained as inactive reference, excluded from installable ZIP.

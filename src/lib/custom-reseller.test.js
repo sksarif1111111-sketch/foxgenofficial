@@ -2,6 +2,22 @@ import { describe, expect, test } from "bun:test";
 import { customFeedDisplayUrl, initialCustomPrices, normalizeCustomFeedUrl, parseCustomResellerFeed } from "./custom-reseller";
 
 describe("custom reseller JSON feed", () => {
+  test("maps the SMF SHOP base URL to its documented product catalogue", () => {
+    expect(normalizeCustomFeedUrl("https://shop.smfollows.com/api/v1")).toBe("https://shop.smfollows.com/api/v1/products");
+    expect(normalizeCustomFeedUrl("https://shop.smfollows.com/api/v1/")).toBe("https://shop.smfollows.com/api/v1/products");
+    expect(normalizeCustomFeedUrl("https://example.com/api/v1")).toBe("https://example.com/api/v1");
+  });
+
+  test("uses SMF SHOP API wholesale pricing instead of the retail price and imports real stock", () => {
+    const result = parseCustomResellerFeed([{
+      id: 13, sku: "gemini-ai", name: "Gemini AI Plus 12M", api_price: 4.5,
+      price: 5, default_price: 6, stock: 18, description: "12-month subscription", category: "AI Tools",
+    }]);
+    expect(result.products[0]).toMatchObject({
+      id: "custom:13", wholesale_price: 4.5, stock: 18, currency: "USD", description: "12-month subscription",
+    });
+  });
+
   test("imports complete product details from a nested products response", () => {
     const result = parseCustomResellerFeed({ data: { products: [{
       product_id: "gemini-1", product_name: "Gemini AI Pro — 1 Month", cost: "$4.50", currency: "USD",

@@ -25,7 +25,7 @@ type FeedParseResult = {
 
 const ID_FIELDS = ["id", "product_id", "productId", "sku", "code", "slug"];
 const NAME_FIELDS = ["name", "product_name", "productName", "title"];
-const PRICE_FIELDS = ["price", "cost", "cost_price", "costPrice", "wholesale", "wholesale_price", "wholesalePrice", "base_price", "basePrice", "amount"];
+const PRICE_FIELDS = ["api_price", "price", "cost", "cost_price", "costPrice", "wholesale", "wholesale_price", "wholesalePrice", "base_price", "basePrice", "amount"];
 const STOCK_FIELDS = ["stock", "stock_quantity", "stockQuantity", "quantity", "available_stock", "availableStock", "inventory", "available", "in_stock", "inStock"];
 const DESCRIPTION_FIELDS = ["description", "details", "short_description", "shortDescription", "about"];
 const INSTRUCTION_FIELDS = ["delivery_instruction", "deliveryInstruction", "instructions", "activation_instructions", "activationInstructions", "how_to_use", "howToUse", "public_instructions"];
@@ -137,6 +137,10 @@ export function normalizeCustomFeedUrl(input: string) {
   if (parsed.username || parsed.password) throw new Error("Remove usernames and passwords from the feed URL.");
   if (privateHostname(parsed.hostname)) throw new Error("The feed URL must point to a public HTTPS service.");
   if (parsed.href.length > 2000) throw new Error("The feed URL is too long.");
+  // SMF SHOP's base endpoint is not its catalogue; only normalize this documented provider.
+  if (parsed.hostname === "shop.smfollows.com" && /^\/api\/v1\/?$/.test(parsed.pathname)) {
+    parsed.pathname = "/api/v1/products";
+  }
   return parsed.href;
 }
 

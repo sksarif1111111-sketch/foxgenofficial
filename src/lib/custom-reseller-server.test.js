@@ -8,6 +8,19 @@ afterEach(() => {
 });
 
 describe("custom reseller server request", () => {
+  test("reads SMF SHOP products with a bearer key using GET, never creating an order", async () => {
+    process.env.CUSTOM_RESELLER_API_KEY = "test-server-key";
+    globalThis.fetch = async (input, init) => {
+      expect(input).toBe("https://shop.smfollows.com/api/v1/products");
+      expect(init?.method ?? "GET").toBe("GET");
+      expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-server-key");
+      expect(init?.body).toBeUndefined();
+      return new Response(JSON.stringify([{ id: 13, name: "Gemini AI Plus 12M", api_price: 4.5, stock: 18 }]));
+    };
+    const result = await fetchCustomResellerProducts("https://shop.smfollows.com/api/v1");
+    expect(result.products[0]).toMatchObject({ id: "custom:13", wholesale_price: 4.5, stock: 18 });
+  });
+
   test("uses the server key without cookies and parses the returned products", async () => {
     process.env.CUSTOM_RESELLER_API_KEY = "test-server-key";
     globalThis.fetch = async (_input, init) => {
