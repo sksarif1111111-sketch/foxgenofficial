@@ -1,0 +1,29 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { fetchCustomResellerProducts } from "./custom-reseller.server";
+
+const originalFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  delete process.env.CUSTOM_RESELLER_API_KEY;
+});
+
+describe("custom reseller server request", () => {
+  test("uses the server key without cookies and parses the returned products", async () => {
+    process.env.CUSTOM_RESELLER_API_KEY = "test-server-key";
+    globalThis.fetch = async (_input, init) => {
+      const headers = new Headers(init?.headers);
+      expect(headers.get("Authorization")).toBe("Bearer test-server-key");
+      expect(init?.credentials).toBe("omit");
+      expect(init?.redirect).toBe("manual");
+      return new Response(JSON.stringify({ products: [{ id: "p1", name: "Product One", price: 5 }] }), { status: 200 });
+    };
+    const result = await fetchCustomResellerProducts("https://example.com/products.json");
+    expect(result.products[0]).toMatchObject({ id: "custom:p1", name: "Product One", wholesale_price: 5 });
+  });
+
+  test("a redirect is rejected rather than forwarding the key elsewhere", async () => {
+    process.env.CUSTOM_RESELLER_API_KEY = "test-server-key";
+    globalThis.fetch = async () => new Response(null, { status: 302 });
+    await expect(fetchCustomResellerProducts("https://example.com/products.json")).rejects.toThrow("final HTTPS URL");
+  });
+});

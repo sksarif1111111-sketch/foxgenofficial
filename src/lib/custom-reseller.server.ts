@@ -1,11 +1,12 @@
 import { parseCustomResellerFeed } from "./custom-reseller";
 
-/** Fetches only the Admin-configured public JSON catalogue; no credentials or cookies are sent. */
+/** Fetches only the Admin-configured JSON catalogue; the optional server key and cookies never reach the browser. */
 export async function fetchCustomResellerProducts(url: string) {
+  const key = process.env["CUSTOM_RESELLER_API_KEY"];
   let response: Response;
   try {
     response = await fetch(url, {
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}) },
       credentials: "omit",
       redirect: "manual",
       signal: AbortSignal.timeout(20000),

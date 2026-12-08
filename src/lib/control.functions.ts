@@ -254,7 +254,7 @@ export const integrationsStatus = createServerFn({ method: "POST" }).middleware(
       ? { ok: false, detail: "Removed from this store. Imports stopped; previous orders retained." }
       : configured
         ? await checkSupplier(s.id, customUrl)
-        : { ok: false, detail: s.id === "custom" ? "Add your public HTTPS JSON feed URL above, then select Save & sync products." : `${s.secret} secret is missing.` };
+        : { ok: false, detail: s.id === "custom" ? "Add your HTTPS JSON feed URL above, then select Save & sync products." : `${s.secret} secret is missing.` };
     cards.push({
       id: s.id, name: s.name, kind: "supplier", configured, status: removed || !configured ? "not_configured" : check.ok ? "connected" : "error",
       detail: check.detail, capabilities: s.capabilities, ...runs, products, syncable: configured && !removed, removed,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { customFeedDisplayUrl, normalizeCustomFeedUrl, parseCustomResellerFeed } from "./custom-reseller";
+import { customFeedDisplayUrl, initialCustomPrices, normalizeCustomFeedUrl, parseCustomResellerFeed } from "./custom-reseller";
 
 describe("custom reseller JSON feed", () => {
   test("imports complete product details from a nested products response", () => {
@@ -38,6 +38,11 @@ describe("custom reseller JSON feed", () => {
     expect(() => normalizeCustomFeedUrl("http://example.com/products")).toThrow("HTTPS");
     expect(() => normalizeCustomFeedUrl("https://localhost/products")).toThrow("public");
     expect(() => normalizeCustomFeedUrl("https://user:pass@example.com/products")).toThrow("Remove");
+  });
+
+  test("sets only the initial INR and USD prices using the configured exchange rate", () => {
+    expect(initialCustomPrices(1250, "INR", 100)).toEqual({ usd: 12.5, inr: 1250 });
+    expect(initialCustomPrices(4.5, "USD", 100)).toEqual({ usd: 4.5, inr: 450 });
   });
 
   test("shows feed URLs without query values", () => {

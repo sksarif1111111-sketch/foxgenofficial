@@ -566,7 +566,7 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
           <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"><Package className="size-5" /></span>
           <div>
             <h2 className="font-semibold">Add your reseller product API</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Paste a public HTTPS URL that returns JSON. Product names, IDs, wholesale prices, stock, descriptions, instructions, images and other available details are detected automatically.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Paste an HTTPS URL that returns JSON. Product names, IDs, wholesale prices, stock, descriptions, instructions, images and other available details are detected automatically.</p>
           </div>
         </div>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -589,7 +589,7 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
             {saveFeed.isPending ? "Importing…" : "Save & sync products"}
           </Button>
         </div>
-        <p id="custom-feed-help" className="mt-2 text-xs leading-5 text-muted-foreground">Use a JSON array or a products / items / results / list / catalog / data list. After import, open Products to set your own USDT and INR selling prices. Later syncs never overwrite those prices or your store edits.</p>
+        <p id="custom-feed-help" className="mt-2 text-xs leading-5 text-muted-foreground">Use a JSON array or a products / items / results / list / catalog / data list. Your saved server key is sent only to this feed and is never shown in the browser. After import, open Products to set your own USDT and INR selling prices. Later syncs never overwrite those prices or your store edits.</p>
         {feedError && <p role="alert" className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{feedError}</p>}
       </form>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-soft">

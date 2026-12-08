@@ -6,7 +6,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { supplierOf, supplierEnabled, type SupplierId } from "./supplier-policy";
 import { supplierFailure } from "./supplier-errors";
-import { CUSTOM_RESELLER_URL_KEY } from "./custom-reseller";
+import { CUSTOM_RESELLER_URL_KEY, initialCustomPrices } from "./custom-reseller";
 import { fetchCustomResellerProducts } from "./custom-reseller.server";
 export { supplierOf } from "./supplier-policy";
 export type { SupplierId } from "./supplier-policy";
@@ -255,12 +255,9 @@ export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierI
     if (!supplier) continue;
     const stock = Number.isFinite(Number(p.stock)) ? Math.max(0, Math.floor(Number(p.stock))) : null;
     const price = sellPrice.get(p.id) ?? Math.max(0, Number(p.wholesale_price) || 0);
-    const inrRate = Number(settings["inr_per_usd"]) > 0 ? Number(settings["inr_per_usd"]) : 100;
-    const customInr = supplier === "custom" && String(p.currency ?? "USD").toUpperCase() === "INR";
-    const usdPrice = customInr ? Math.round((price / inrRate) * 10000) / 100 : price;
-    const inrPrice = supplier === "custom"
-      ? Math.round((customInr ? price : price * inrRate) * 100) / 100
-      : Math.round(price * 10000) / 100;
+    const customPrices = initialCustomPrices(price, String(p.currency ?? "USD"), Number(settings["inr_per_usd"]));
+    const usdPrice = supplier === "custom" ? customPrices.usd : price;
+    const inrPrice = supplier === "custom" ? customPrices.inr : Math.round(price * 10000) / 100;
     // Existing store products keep their selling price (edited in Products); only stock and name refresh.
     const refresh = {
       name: String(p.name).slice(0, 200),

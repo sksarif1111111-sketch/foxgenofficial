@@ -149,6 +149,16 @@ export function customFeedDisplayUrl(input: string) {
   }
 }
 
+export function initialCustomPrices(sourcePrice: number, currency: string, configuredInrRate: number) {
+  const rate = Number.isFinite(configuredInrRate) && configuredInrRate > 0 ? configuredInrRate : 100;
+  const price = Math.max(0, sourcePrice);
+  const sourceIsInr = currency.toUpperCase() === "INR";
+  return {
+    usd: Math.round((sourceIsInr ? price / rate : price) * 10000) / 10000,
+    inr: Math.round((sourceIsInr ? price : price * rate) * 100) / 100,
+  };
+}
+
 /** Reads common supplier JSON shapes without an AI parser or changing any prices itself. */
 export function parseCustomResellerFeed(input: unknown): FeedParseResult {
   const list = findProducts(input);
