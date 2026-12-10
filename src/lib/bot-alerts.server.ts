@@ -2,15 +2,19 @@ import { acquireLock, db, getSettings, logActivity, releaseLock, tg } from "@/li
 import { isBroadcastQuietHours } from "@/lib/broadcast-policy";
 import {
   ALERT_BATCH, STOCK_ALERT_COOLDOWN_MS, STOCK_EVENT_MAX_AGE_MS,
-  canReceiveBotAlert, alertButtons, alertHeader, alertMatchesStock, alertNotBefore, announcementMessage, netStockEvent,
+  LOW_STOCK_UNITS, canReceiveBotAlert, alertButtons, alertMatchesStock, alertNotBefore, announcementMessage, netStockEvent,
   type AlertKind, type ProductAlertKind,
 } from "@/lib/bot-alert-policy";
-import { botProductCard } from "@/lib/telegram-catalogue";
+import { productNotice } from "@/lib/telegram-catalogue";
 import { shapeProduct } from "@/lib/shop.server";
 import { BRAND } from "@/lib/brand";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const PUMP_LOCK = "bot-alerts:pump";
+
+const PICTURE_KINDS = new Set<AlertKind>(["product_new", "product_hot"]);
+/** Live counted stock, or null when the product's stock is not counted. */
+const trackedStock = (row: { stock_mode?: string | null; stock_quantity?: number | null }) => row.stock_mode === "tracked" ? Number(row.stock_quantity ?? 0) : null;
 
 export type QueueResult = { ok: true; alertId: string; audience: number; heldUntil: string | null } | { ok: false; reason: string; retryable?: boolean };
 
@@ -48,11 +52,14 @@ export async function queueProductAlert(kind: ProductAlertKind, productId: strin
   if (!alertMatchesStock(kind, product.purchasable)) {
     return { ok: false, reason: kind === "product_out" ? "This product can still be bought, so it is not announced as out of stock." : "This product cannot be bought right now. Set a price and stock first." };
   }
+  const stock = trackedStock(row);
+  if (kind === "product_low" && !(stock !== null && stock >= 1 && stock <= LOW_STOCK_UNITS)) return { ok: false, reason: "Stock is no longer down to the last units." };
   const site = (settings["site_url"] || "https://foxyaihub.com").replace(/\/+$/, "");
   const rawImage = product.image_url || product.logo_url || BRAND.mark;
   const image = rawImage.startsWith("/") ? `${site}${rawImage}` : rawImage;
-  const message = `${alertHeader(kind)}${note ? `\n${note}` : ""}\n\n${botProductCard({ ...product, warranty_label: row.warranty_label, requires_buyer_email: false, delivery_method: "telegram_chat" })}`;
-  const result = await enqueue(kind, productId, message, /^https:\/\//.test(image) ? image : null, source);
+  const message = productNotice(kind, product, stock, note);
+  // Only New and Hot carry the product picture; stock and update notices stay small.
+  const result = await enqueue(kind, productId, message, PICTURE_KINDS.has(kind) && /^https:\/\//.test(image) ? image : null, source);
   if (result.ok) await logActivity("broadcast", `Bot ${kind.replace("product_", "")} notice queued`, "success", `${product.name} · ${result.audience} recipients`);
   return result;
 }
@@ -210,9 +217,8 @@ export async function processResellerNotices(): Promise<number> {
       const site = (settings["site_url"] || "https://foxyaihub.com").replace(/\/+$/, "");
       const rawImage = product.image_url || product.logo_url || BRAND.mark;
       const image = rawImage.startsWith("/") ? `${site}${rawImage}` : rawImage;
-      const priceNote = event.kind === "product_new" ? "" : `\nWas $${Number(event.old_usd).toFixed(2)} · ₹${Number(event.old_inr).toFixed(2)} → now <b>$${Number(event.new_usd).toFixed(2)} · ₹${Number(event.new_inr).toFixed(2)}</b>`;
-      const message = `${alertHeader(event.kind as ProductAlertKind)}${priceNote}\n\n${botProductCard({ ...product, warranty_label: row.warranty_label, requires_buyer_email: false, delivery_method: "telegram_chat" })}`;
-      const { data: completed, error: completeError } = await db.rpc("complete_reseller_notice", { _event_id: event.id, _message: message, _image: /^https:\/\//.test(image) ? image : "" });
+      const message = productNotice(event.kind as ProductAlertKind, product, trackedStock(row));
+      const { data: completed, error: completeError } = await db.rpc("complete_reseller_notice", { _event_id: event.id, _message: message, _image: event.kind === "product_new" && /^https:\/\//.test(image) ? image : "" });
       if (!completeError && completed) queued++;
     }
     return queued;

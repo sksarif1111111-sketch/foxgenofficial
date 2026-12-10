@@ -1737,6 +1737,7 @@ export type Database = {
           is_free: boolean
           license_required: boolean
           logo_url: string | null
+          margin_override: number | null
           match_override: string | null
           max_per_order: number
           min_per_order: number
@@ -1803,6 +1804,7 @@ export type Database = {
           is_free?: boolean
           license_required?: boolean
           logo_url?: string | null
+          margin_override?: number | null
           match_override?: string | null
           max_per_order?: number
           min_per_order?: number
@@ -1868,6 +1870,7 @@ export type Database = {
           is_free?: boolean
           license_required?: boolean
           logo_url?: string | null
+          margin_override?: number | null
           match_override?: string | null
           max_per_order?: number
           min_per_order?: number

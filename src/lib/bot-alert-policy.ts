@@ -1,6 +1,6 @@
 import { isBroadcastQuietHours, kolkataParts } from "./broadcast-policy";
 
-export const ALERT_KINDS = ["announcement", "product_new", "product_hot", "product_out", "product_back", "product_price_up", "product_price_down"] as const;
+export const ALERT_KINDS = ["announcement", "product_new", "product_hot", "product_out", "product_back", "product_low", "product_price_up", "product_price_down"] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 export type ProductAlertKind = Exclude<AlertKind, "announcement">;
 
@@ -11,23 +11,28 @@ export const STOCK_ALERT_COOLDOWN_MS = 6 * 3600_000;
 /** Stock changes older than this are dropped instead of announced late. */
 export const STOCK_EVENT_MAX_AGE_MS = 14 * 3600_000;
 
+/** Price changes are shown as a neutral update: the owner does not want "increased" or "dropped" wording. */
 const HEADERS: Record<ProductAlertKind, string> = {
-  product_new: "🆕 <b>NEW PRODUCT</b>",
+  product_new: "✨ <b>NEW IN STORE</b>",
   product_hot: "🔥 <b>HOT PRODUCT</b>",
-  product_out: "❌ <b>OUT OF STOCK</b>",
-  product_back: "✅ <b>BACK IN STOCK</b>",
-  product_price_up: "📈 <b>PRICE INCREASED</b>",
-  product_price_down: "📉 <b>PRICE DROPPED</b>",
+  product_out: "⛔ <b>OUT OF STOCK</b>",
+  product_back: "🔥 <b>BACK IN STOCK</b>",
+  product_low: "🚨 <b>ALMOST GONE</b>",
+  product_price_up: "🔔 <b>NEW UPDATE</b>",
+  product_price_down: "🔔 <b>NEW UPDATE</b>",
 };
 export const ALERT_LABELS: Record<AlertKind, string> = {
   announcement: "📢 Announcement",
-  product_new: "🆕 New product",
+  product_new: "✨ New product",
   product_hot: "🔥 Hot product",
-  product_out: "❌ Out of stock",
-  product_back: "✅ Back in stock",
-  product_price_up: "📈 Price increased",
-  product_price_down: "📉 Price dropped",
+  product_out: "⛔ Out of stock",
+  product_back: "🔥 Back in stock",
+  product_low: "🚨 Almost gone",
+  product_price_up: "🔔 New update",
+  product_price_down: "🔔 New update",
 };
+/** "Almost gone" is announced when tracked stock is between 1 and this many units. */
+export const LOW_STOCK_UNITS = 3;
 
 export const alertHeader = (kind: ProductAlertKind) => HEADERS[kind];
 
@@ -54,11 +59,13 @@ export function alertNotBefore(kind: AlertKind, now: Date, sendAtNight: boolean)
 }
 
 /** The stock change still worth announcing for one product, or null when it went back to where it started. */
-export function netStockEvent(kinds: ReadonlyArray<string>): "product_out" | "product_back" | null {
-  const first = kinds[0];
-  const last = kinds[kinds.length - 1];
-  if (!first || !last || first !== last) return null;
-  return last === "product_out" || last === "product_back" ? last : null;
+export function netStockEvent(kinds: ReadonlyArray<string>): "product_out" | "product_back" | "product_low" | null {
+  const turns = kinds.filter((kind) => kind === "product_out" || kind === "product_back");
+  const first = turns[0];
+  const last = turns[turns.length - 1];
+  if (first && last && first === last) return last as "product_out" | "product_back";
+  // Stock that ended where it began is not announced, unless it is now down to the last units.
+  return kinds[kinds.length - 1] === "product_low" ? "product_low" : null;
 }
 
 /** Plain admin text made safe for Telegram and framed as an announcement; null when empty or too long. */

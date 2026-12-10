@@ -379,6 +379,13 @@
       "when": 1796903723632,
       "tag": "0053_durable_reseller_product_notices",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796937208392,
+      "tag": "0054_product_margin_and_low_stock_notice",
+      "breakpoints": true
     }
   ]
 }
