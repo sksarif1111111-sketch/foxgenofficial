@@ -285,11 +285,6 @@ export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([re
         .single();
       if (error || !created) { console.error("Product create failed", error?.code); throw new Error(saveFailure(error?.code, "create")); }
       savedId = created.id;
-      // The product is already saved; a picture problem must never report the save as failed (a retry would add it twice).
-      if (!row.image_url) {
-        try { const { autoFillProductImages } = await import("@/lib/product-image.server"); await autoFillProductImages(1, created.id); }
-        catch (e) { console.error("Auto picture failed after create", e instanceof Error ? e.message : e); }
-      }
     }
     await logActivity("shop", id ? "Shop product updated" : "Shop product added", "success", row.name);
     // A newly added product is announced to bot users once, after it is safely saved.

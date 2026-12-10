@@ -9,12 +9,3 @@ export const marketplaceAddInventory=createServerFn({method:'POST'}).middleware(
   const r=await db.from('shop_inventory_items').insert(data.items.map(content=>({product_id:data.productId,content})));if(r.error)throw new Error('Could not add inventory; duplicate items are not allowed.');await logActivity('inventory','Inventory added','success',`${data.items.length} items`);return {ok:true};
 });
 export const marketplaceAssignInventory=createServerFn({method:'POST'}).middleware([requireAdminPassword]).inputValidator((v:unknown)=>z.object({id:z.string().uuid()}).parse(v)).handler(async({data})=>{const{db}=await import('./hub.server');const r=await db.rpc('shop_assign_inventory',{_order:data.id});if(r.error)throw new Error(r.error.message);return {assigned:r.data};});
-export const marketplaceGenerateImage=createServerFn({method:'POST'}).middleware([requireAdminPassword]).inputValidator((v:unknown)=>z.object({name:z.string().trim().min(1).max(120),description:z.string().max(4000).optional()}).parse(v)).handler(async({data})=>{
-  const {generateProductImage}=await import('./product-image.server');return{url:await generateProductImage(data.name,data.description)};
-});
-export const marketplaceFillMissingImages=createServerFn({method:'POST'}).middleware([requireAdminPassword]).handler(async()=>{
-  const {autoFillProductImages}=await import('./product-image.server');return autoFillProductImages(4);
-});
-export const marketplacePictureQuota=createServerFn({method:'POST'}).middleware([requireAdminPassword]).handler(async()=>{
-  const {pictureQuota}=await import('./product-image.server');return pictureQuota();
-});

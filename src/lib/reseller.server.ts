@@ -357,7 +357,6 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
   const { processResellerNotices } = await import("./bot-alerts.server");
   await processResellerNotices().catch(() => undefined);
 
-  try { const { autoFillProductImages } = await import("./product-image.server"); await autoFillProductImages(1); } catch { /* pictures are best effort */ }
   for (const { id } of enabled) {
     const err = bySupplier[id]!.error;
     await recordRun(id, trigger, err ? "failed" : "success", counts[id]!, err, started);

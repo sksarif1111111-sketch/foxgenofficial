@@ -3,8 +3,7 @@ import { ProductPasteSetup } from "@/components/admin/product-setup";
 import { buildProductPayload, type ProductIssue } from "@/lib/product-form";
 import type { ProductSetupResult } from "@/lib/product-setup";
 import { InventoryManager } from "@/components/admin/inventory-manager";
-import { marketplaceAssignInventory, marketplaceGenerateImage, marketplaceFillMissingImages, marketplacePictureQuota } from "@/lib/marketplace-admin.functions";
-import { formatReset, msUntilReset } from "@/lib/image-quota";
+import { marketplaceAssignInventory } from "@/lib/marketplace-admin.functions";
 import { catalogCategories } from "@/lib/hubcatalog.functions";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -623,18 +622,10 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
   const [announce, setAnnounce] = useState(true);
   const fProducts = useServerFn(shopAdminProducts);
   const fCategories = useServerFn(catalogCategories);
-  const fGenerateImage = useServerFn(marketplaceGenerateImage);
   const [busy,setBusy]=useState(false);
   const actionLock=useRef(false);
   const [loading,setLoading]=useState(true);
-  const [generating,setGenerating] = useState(false);
-  const fFillImages = useServerFn(marketplaceFillMissingImages);
   const fSetupAll = useServerFn(shopSetupAllProducts);
-  const fQuota = useServerFn(marketplacePictureQuota);
-  const [quota, setQuota] = useState<{ used: number; estimatedCap: number; left: number; limited: boolean } | null>(null);
-  const [nowTick, setNowTick] = useState(() => Date.now());
-  const refreshQuota = useCallback(() => { void fQuota().then(setQuota).catch(() => undefined); }, [fQuota]);
-  useEffect(() => { refreshQuota(); const t = window.setInterval(() => setNowTick(Date.now()), 60000); return () => window.clearInterval(t); }, [refreshQuota]);
   const [categories,setCategories] = useState<Array<{id:string;name:string}>>([]);
   const fSave = useServerFn(shopSaveProduct);
   const fDuplicate = useServerFn(shopDuplicateProduct);
@@ -756,18 +747,6 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
       status: String(row["status"] ?? "active"),
     });
 
-  const generateFor = async (row: Row) => {
-    const id = String(row["id"]);
-    if (generating || busy || !window.confirm("Generate a picture for this product with Cloudflare AI?")) return;
-    edit(row); setGenerating(true);
-    try {
-      const result = await fGenerateImage({ data: { name: String(row["name"]), description: String(row["description"] ?? "") } });
-      setDraft((d) => (d?.id === id ? { ...d, image_url: result.url } : d));
-      notify("Picture preview ready. Save the product to publish the picture.");
-    } catch (e) {
-      notify(e instanceof Error ? e.message : "Picture generation unavailable. Upload a picture instead.");
-    } finally { setGenerating(false); refreshQuota(); }
-  };
 
   const applySetup = (result: ProductSetupResult) => {
     if (!draft) return;
@@ -834,7 +813,6 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
         <DropdownMenuContent align="end" className="min-w-48">
           <DropdownMenuItem onSelect={() => void act(() => fState({ data: { id, featured: !(row["featured"] === true) } }), row["featured"] ? "Removed from featured." : "Marked as featured on the Home page.")}>{row["featured"] ? "Remove from featured" : "Feature on Home"}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void act(() => fDuplicate({ data: { id } }), "Product duplicated as a hidden draft.")}>Duplicate</DropdownMenuItem>
-          {!row["image_url"] && <DropdownMenuItem onSelect={() => void generateFor(row)}>Generate picture</DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => void act(() => fState({ data: { id, status: archived ? "active" : "archived" } }), archived ? "Product restored." : "Product archived.")}>{archived ? "Restore" : "Archive"}</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem className="text-destructive" onSelect={() => { if (!window.confirm(`Remove “${String(row["name"])}” from website and Telegram? Supplier products stay removed on future syncs. Order history is retained.`)) return; void act(() => fDeleteProduct({ data: { id } }), "Product deleted."); }}>Delete</DropdownMenuItem>
@@ -846,13 +824,6 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {quota && (
-          <p className="mr-auto rounded-xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
-            Cloudflare pictures today: <b className="text-foreground">{quota.used}</b> used ·{" "}
-            <b className={quota.left === 0 ? "text-destructive" : "text-foreground"}>{quota.limited ? "limit reached" : `about ${quota.left} left`}</b> of ~{quota.estimatedCap} free · resets in {formatReset(msUntilReset(new Date(nowTick)))}
-          </p>
-        )}
-        <Button variant="ghost" type="button" className={ghostBtn} disabled={generating||busy} onClick={() => { setGenerating(true); void act(async () => { const r = await fFillImages(); notify(`${r.made} picture(s) created.`); }, "Missing pictures checked.").finally(() => { setGenerating(false); refreshQuota(); }); }}>{generating ? "Creating pictures…" : "Create missing pictures"}</Button>
         <Button variant="ghost" type="button" className={ghostBtn} disabled={busy} onClick={() => void act(async () => {
           const preview = await fSetupAll({ data: { apply: false } });
           if (!preview.items.length) { notify("Every product with a description is already set up."); return; }
@@ -1110,7 +1081,6 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                 <ImageUpload folder="products" label="Product image (cards & product page)" value={draft.image_url} onChange={(url) => setDraft({ ...draft, image_url: url })} />
                 <ImageUpload folder="products" label="Brand logo (square)" value={draft.logo_url} onChange={(url) => setDraft({ ...draft, logo_url: url })} />
               </div>
-              <Button variant="outline" className="w-full sm:w-auto" disabled={generating||!draft.name.trim()} onClick={async()=>{if(!window.confirm("Create a product picture with Cloudflare AI?"))return;setGenerating(true);try{const r=await fGenerateImage({data:{name:draft.name,description:draft.description}});setDraft({...draft,image_url:r.url});notify("Image saved. Save the product to use it.");}catch(e){notify(e instanceof Error?e.message:"Image generation unavailable. Upload an image instead.");}finally{setGenerating(false);}}}>{generating?"Generating…":"Generate picture · Cloudflare AI"}</Button>
               {draft.reseller_product_id && (
                 <p className="rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
                   Connected to supplier product <span className="font-mono">{draft.reseller_product_id}</span>. Name and stock are refreshed on each sync; selling prices stay unchanged; everything else you edit here is kept.
@@ -1179,7 +1149,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
             </div>
           )}
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-border bg-background p-3 lg:flex lg:flex-row-reverse lg:justify-start lg:px-4">
-            <Button type="button" className="h-12 text-sm font-bold lg:min-w-48" disabled={busy||generating} onClick={() => void save()}>
+            <Button type="button" className="h-12 text-sm font-bold lg:min-w-48" disabled={busy} onClick={() => void save()}>
               {busy?"Saving…":"Save product"}
             </Button>
             <Button variant="outline" type="button" disabled={busy} className="h-12 px-5" onClick={() => setDraft(null)}>

@@ -6,7 +6,6 @@ const store=[{id:'store1',name:'Gemini Plus 6 months',reseller_product_id:'custo
 const db={from(table){let patch=null;const q={select(){return q;},like(){return q;},in(){return q;},not(){return q;},order(){return q;},range(){return q;},eq(){return q;},maybeSingle(){q.one=true;return q;},update(p){patch=p;return q;},insert(p){patch=p;return q;},single(){q.one=true;return q;},then(resolve,reject){if(patch)state.writes.push({table,patch});let data=table==='app_settings'?settings:table==='crm_products'?crm:table==='products'?store:[];if(q.one)data={value:'100',id:'new1'};return Promise.resolve({data,error:null}).then(resolve,reject);}};return q;}};
 mock.module('@/integrations/supabase/client.server',()=>({supabaseAdmin:db}));
 mock.module('./hub.server',()=>({acquireLock:async()=>true,releaseLock:async()=>{}}));
-mock.module('./product-image.server',()=>({autoFillProductImages:async()=>({made:0})}));
 mock.module('./bot-alerts.server',()=>({processResellerNotices:async()=>0}));
 const originalFetch=globalThis.fetch;
 globalThis.fetch=async()=>state.fail?new Response('Unavailable',{status:503}):Response.json([{id:1,name:'Gemini Plus 6 months',api_price:0.5,currency:'USD',stock:0,description:'Updated supplier details'}]);

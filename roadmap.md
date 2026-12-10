@@ -98,7 +98,7 @@
 - [x] 167 existing/focused tests passed; 12 real-database transport-mocked scenarios and signed-in mobile website proof/order, Admin bulk approve/private evidence/wallet/member search flows checked; 390/1280px light/dark checkout verified.
 - [x] Changed-file, migration, flow and secret checklist recorded; temporary fixtures removed. Whole-system production readiness is not claimed.
 - [x] Live branded OTP inbox test — user chose to skip it for now (Nov 30); notify.foxyaihub.com and managed Auth sending remain Active.
-- [ ] Real Telegram customer delivery, Google/email signup inbox roundtrips and Cloudflare picture generation — require recipient/provider interaction or working provider credentials; mocked transport is not a live-provider test.
+- [ ] Real Telegram customer delivery, Google/email signup inbox roundtrips — require recipient/provider interaction or working provider credentials; mocked transport is not a live-provider test.
 - [ ] Publish reviewed changes and verify hosted webhook/scheduler behaviour — requires deployment.
 
 ## FoxGEN Pro 5.40 replacement
@@ -291,7 +291,7 @@
 ## Day/night theme switch upgrade
 - [x] Sky-track switch: sun knob rolls into a moon, clouds drift out, stars twinkle; spring motion, hover/press feedback; first visit still follows the device setting (user choice). Checked at 390px in both themes, reload persistence, no overflow.
 - [x] Bigger logo tiles in product cards (PC + mobile)
-- [x] Auto product pictures via Cloudflare Workers AI flux-1-schnell (replaces Google plan) — needs CL_CLOUDFLARE_API_TOKEN + account ID
+- [x] (Removed Dec 10 2026 at owner request) Auto product pictures via Cloudflare Workers AI flux-1-schnell (replaces Google plan) — needs CL_CLOUDFLARE_API_TOKEN + account ID
 
 ## Generated Foxy mascot
 - [x] Generate an original chubby headphone-wearing Foxy; remove the background and animate its picture pieces without changing chat or commerce.
