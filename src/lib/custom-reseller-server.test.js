@@ -40,3 +40,13 @@ describe("custom reseller server request", () => {
     await expect(fetchCustomResellerProducts("https://example.com/products.json")).rejects.toThrow("final HTTPS URL");
   });
 });
+
+test("each added reseller has a separate product namespace and only its own key", async () => {
+  process.env.CUSTOM_RESELLER_API_KEY = "wrong-legacy-test-key";
+  globalThis.fetch = async (_input, init) => {
+    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer own-test-key");
+    return Response.json([{ id: "same-id", name: "Gemini Plus", api_price: 0.3 }]);
+  };
+  const result = await fetchCustomResellerProducts("https://example.com/products", { key: "own-test-key", prefix: "api2:" });
+  expect(result.products[0].id).toBe("api2:same-id");
+});

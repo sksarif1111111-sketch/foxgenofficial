@@ -4,6 +4,7 @@
  */
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { resellerRows } from "./reseller-rows.server";
 import { marginPrices } from "./custom-reseller";
 import { resolveDuplicateGroups, type MatchItem } from "./product-match";
 import { supplierOf, type SupplierId } from "./supplier-policy";
@@ -45,15 +46,20 @@ export async function listResellerFeeds(): Promise<ResellerFeed[]> {
 export async function createResellerFeed(input: { name: string; url: string; key: string | null }): Promise<ResellerFeed> {
   const feeds = await listResellerFeeds();
   const next = feeds.reduce((max, feed) => Math.max(max, Number(feed.id.slice(3)) || 0), 0) + 1;
-  const row = { id: `api${next}`, name: input.name, feed_url: input.url, key_cipher: input.key ? encryptFeedKey(input.key) : null };
-  const { error } = await supabaseAdmin.from("reseller_feeds").insert(row);
-  if (error) throw new Error("Could not save the reseller API. Please try again.");
-  return row as ResellerFeed;
+  const encrypted = input.key ? encryptFeedKey(input.key) : null;
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const row = { id: `api${next + attempt}`, name: input.name, feed_url: input.url, key_cipher: encrypted };
+    const { error } = await supabaseAdmin.from("reseller_feeds").insert(row);
+    if (!error) return row as ResellerFeed;
+    if (error.code !== "23505") break;
+  }
+  throw new Error("Could not save the reseller API. Please try again.");
 }
 
 /** Removing a reseller also destroys its stored key; the row stays so its id is never reused. */
 export async function forgetResellerFeedKey(id: string) {
-  await supabaseAdmin.from("reseller_feeds").update({ key_cipher: null, updated_at: new Date().toISOString() }).eq("id", id);
+  const { error } = await supabaseAdmin.from("reseller_feeds").update({ key_cipher: null, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw new Error("Supplier removed, but its saved key could not be cleared.");
 }
 
 /**
@@ -61,21 +67,28 @@ export async function forgetResellerFeedKey(id: string) {
  * Products without a known cost keep their price rather than becoming free.
  */
 export async function applySupplierMargin(id: SupplierId, percent: number) {
+  const { acquireLock, releaseLock } = await import("./hub.server");
+  if (!await acquireLock("reseller-catalogue:sync", 180000)) throw new Error("A supplier sync is running. Apply your percentage after it finishes.");
+  try { return await applySupplierMarginLocked(id, percent); }
+  finally { await releaseLock("reseller-catalogue:sync"); }
+}
+
+async function applySupplierMarginLocked(id: SupplierId, percent: number) {
   const db = supabaseAdmin;
   const now = new Date().toISOString();
   const saved = await db.from("app_settings").upsert({ key: `supplier_margin_${id}`, value: String(percent), updated_at: now });
   if (saved.error) throw new Error("Could not save the percentage.");
   const [rate, costs, store] = await Promise.all([
     db.from("app_settings").select("value").eq("key", "inr_per_usd").maybeSingle(),
-    db.from("crm_products").select("id, reseller_product_id, wholesale_price, reseller_currency").not("reseller_product_id", "is", null),
-    db.from("products").select("id, reseller_product_id, price_usdt, price_inr, supplier_removed").not("reseller_product_id", "is", null),
+    resellerRows((from, to) => db.from("crm_products").select("id, reseller_product_id, wholesale_price, reseller_currency").not("reseller_product_id", "is", null).order("id").range(from, to)),
+    resellerRows((from, to) => db.from("products").select("id, reseller_product_id, price_usdt, price_inr, supplier_removed").not("reseller_product_id", "is", null).order("id").range(from, to)),
   ]);
-  if (rate.error || costs.error || store.error) throw new Error("Percentage saved, but prices could not be read. Run Sync suppliers now.");
+  if (rate.error) throw new Error("Percentage saved, but prices could not be read. Run Sync suppliers now.");
   const inrRate = Number(rate.data?.value);
-  const cost = new Map((costs.data ?? []).map((r) => [r.reseller_product_id as string, r]));
+  const cost = new Map(costs.map((r) => [r.reseller_product_id as string, r]));
   const jobs: Array<() => PromiseLike<{ error: unknown }>> = [];
   let skipped = 0;
-  for (const product of store.data ?? []) {
+  for (const product of store) {
     const rid = product.reseller_product_id as string;
     if (product.supplier_removed || supplierOf(rid) !== id) continue;
     const source = cost.get(rid);
@@ -84,10 +97,10 @@ export async function applySupplierMargin(id: SupplierId, percent: number) {
     const price = marginPrices(wholesale, String(source.reseller_currency ?? "USD"), percent, inrRate);
     if (Number(product.price_usdt) === price.usd && Number(product.price_inr) === price.inr) continue;
     jobs.push(() => db.from("products").update({ price_usdt: price.usd, price_inr: price.inr, price: price.usd, updated_at: now }).eq("id", product.id));
-    jobs.push(() => db.from("crm_products").update({ default_sale_price: price.usd, updated_at: now }).eq("id", source.id));
+    jobs.push(() => db.from("crm_products").update({ default_sale_price: price.usd, currency: "USD", updated_at: now }).eq("id", source.id));
   }
-  for (let i = 0; i < jobs.length; i += 10) {
-    const results = await Promise.all(jobs.slice(i, i + 10).map((job) => job()));
+  for (let i = 0; i < jobs.length; i += 6) {
+    const results = await Promise.all(jobs.slice(i, i + 6).map((job) => job()));
     if (results.some((r) => r.error)) throw new Error("Some prices could not be updated. Press Apply again.");
   }
   return { repriced: jobs.length / 2, skipped };
@@ -95,24 +108,23 @@ export async function applySupplierMargin(id: SupplierId, percent: number) {
 
 /** Only the names, so the owner can see which products came from which reseller. */
 export async function supplierProductNames(id: SupplierId) {
-  const { data, error } = await supabaseAdmin.from("products").select("name, reseller_product_id, supplier_removed").not("reseller_product_id", "is", null).order("name");
-  if (error) throw new Error("Could not load the product names.");
-  return (data ?? []).filter((r) => !r.supplier_removed && supplierOf(r.reseller_product_id) === id).map((r) => r.name);
+  const rows = await resellerRows((from, to) => supabaseAdmin.from("products").select("name, reseller_product_id, supplier_removed").not("reseller_product_id", "is", null).order("name").order("id").range(from, to));
+  return rows.filter((r) => !r.supplier_removed && supplierOf(r.reseller_product_id) === id).map((r) => r.name);
 }
 
 async function matchItems(): Promise<MatchItem[]> {
   const db = supabaseAdmin;
   const [rate, costs, store] = await Promise.all([
     db.from("app_settings").select("value").eq("key", "inr_per_usd").maybeSingle(),
-    db.from("crm_products").select("reseller_product_id, wholesale_price, reseller_currency").not("reseller_product_id", "is", null),
-    db.from("products").select("id, name, duration_label, reseller_product_id, supplier_removed, status, shop_published, hidden_as_duplicate, match_override, availability, stock_mode, stock_quantity").not("reseller_product_id", "is", null),
+    resellerRows((from, to) => db.from("crm_products").select("reseller_product_id, wholesale_price, reseller_currency").not("reseller_product_id", "is", null).order("id").range(from, to)),
+    resellerRows((from, to) => db.from("products").select("id, name, duration_label, reseller_product_id, supplier_removed, status, shop_published, hidden_as_duplicate, match_override, availability, stock_mode, stock_quantity").not("reseller_product_id", "is", null).order("id").range(from, to)),
   ]);
-  if (rate.error || costs.error || store.error) throw new Error("Could not compare reseller products.");
+  if (rate.error) throw new Error("Could not compare reseller products.");
   const configured = Number(rate.data?.value);
   const inrRate = Number.isFinite(configured) && configured > 0 ? configured : 100;
-  const cost = new Map((costs.data ?? []).map((r) => [r.reseller_product_id as string, r]));
+  const cost = new Map(costs.map((r) => [r.reseller_product_id as string, r]));
   const items: MatchItem[] = [];
-  for (const row of store.data ?? []) {
+  for (const row of store) {
     const supplier = supplierOf(row.reseller_product_id);
     // Products the owner unpublished by hand, removed or archived never take part.
     if (!supplier || row.supplier_removed || row.status === "archived" || (!row.shop_published && !row.hidden_as_duplicate)) continue;

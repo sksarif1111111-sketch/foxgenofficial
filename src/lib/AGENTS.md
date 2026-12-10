@@ -17,3 +17,7 @@
 - Scheduled promotions keep their existing broadcast policy; operational announcements and product alerts use `bot_alerts`/`bot_alert_deliveries`, atomic claims, paced sends and the existing minute marketplace job, so alerts are independent of promotional caps and survive page closure.
 - Product stock transitions are queued by `products_bot_stock_events`; coalesce reverted changes and suppress repeated identical stock events to avoid supplier flapping spam.
 - Admin/CRM announcements share `queueAnnouncement`; start bounded request-owned sending immediately, never retain shared promises or replay unknown Telegram outcomes.
+
+- Reseller controls live in `reseller-feeds.server.ts` behind password-guarded RPCs; keys are AES-GCM encrypted and never returned. Shared sync locks and paged projections prevent racing imports and truncated margins.
+- `product-match.ts` selects the cheapest available supplier with owner join/solo overrides; `hidden_as_duplicate` distinguishes automatic hiding from manual unpublishing, so sync restores only its own hidden listings.
+- Reseller arrival/price notices use durable `reseller_notice_events` and the atomic service-only `complete_reseller_notice`; the existing marketplace job drains batches without dropping excess or re-enqueueing a completed event.

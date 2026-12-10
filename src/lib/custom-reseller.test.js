@@ -70,3 +70,7 @@ describe("custom reseller JSON feed", () => {
     expect(() => parseCustomResellerFeed([{ price: 10 }])).toThrow("No product list");
   });
 });
+
+ test("an API key in a URL is rejected so it cannot appear on the dashboard", () => {
+  expect(() => normalizeCustomFeedUrl("https://example.com/products?api_key=test-only-key")).toThrow("separate key field");
+ });

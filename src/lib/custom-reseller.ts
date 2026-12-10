@@ -135,6 +135,7 @@ export function normalizeCustomFeedUrl(input: string) {
   const parsed = new URL(input.trim());
   if (parsed.protocol !== "https:") throw new Error("Use a secure HTTPS product-feed URL.");
   if (parsed.username || parsed.password) throw new Error("Remove usernames and passwords from the feed URL.");
+  if ([...parsed.searchParams.keys()].some(key => /^(api[_-]?key|key|token|secret|password|authorization)$/i.test(key))) throw new Error("Put the API key in its separate key field, not in the URL.");
   if (privateHostname(parsed.hostname)) throw new Error("The feed URL must point to a public HTTPS service.");
   if (parsed.href.length > 2000) throw new Error("The feed URL is too long.");
   // SMF SHOP's base endpoint is not its catalogue; only normalize this documented provider.

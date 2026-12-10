@@ -1,2 +1,4 @@
 - Mobile product management uses compact cards and a Sheet editor with fixed save controls; editing preserves list scroll position.
 - Product saves are pre-checked by `buildProductPayload` (`src/lib/product-form.ts`, same schema the save function parses); problems are listed inside the editor and Admin messages float above open editors, so a rejected save is never silent.
+
+- Reseller addition, margins and match-correction dialogs live in `reseller-controls.tsx`; RPC mutations invalidate catalogue and integration reads, and API key inputs clear after save so saved secrets never render.

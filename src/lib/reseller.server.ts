@@ -4,6 +4,7 @@
  * Credentials are read from server secrets only and never returned to the browser.
  */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { resellerRows } from "./reseller-rows.server";
 import { supplierOf, supplierEnabled, supplierMargin, type SupplierId } from "./supplier-policy";
 import { supplierFailure } from "./supplier-errors";
 import { CUSTOM_RESELLER_URL_KEY, initialCustomPrices, marginPrices } from "./custom-reseller";
@@ -183,6 +184,13 @@ async function recordRun(provider: string, trigger: "manual" | "auto", status: "
  * other store edits are always kept. A failing supplier is skipped and its products are left untouched.
  */
 export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierId) {
+  const { acquireLock, releaseLock } = await import("./hub.server");
+  if (!await acquireLock("reseller-catalogue:sync", 180000)) throw new Error("A supplier sync is already running. Try again after it finishes.");
+  try { return await syncSuppliersLocked(trigger, only); }
+  finally { await releaseLock("reseller-catalogue:sync"); }
+}
+
+async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId) {
   const started = new Date().toISOString();
   const [controlResult, feedResult, directory] = await Promise.all([
     supabaseAdmin.from("app_settings").select("key,value").like("key", "supplier\\_%"),
@@ -199,13 +207,14 @@ export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierI
       : Boolean(supplier.secret && process.env[supplier.secret]);
   const enabled = directory.filter(s => (!only || s.id === only) && supplierEnabled(s.id, settings) && configured(s));
   if (!enabled.length) return { suppliers: [] };
-  const results = await Promise.allSettled(enabled.map((s): Promise<SupplierProduct[]> => s.feed
+  const results: PromiseSettledResult<SupplierProduct[]>[] = [];
+  for (let from = 0; from < enabled.length; from += 4) results.push(...await Promise.allSettled(enabled.slice(from, from + 4).map((s): Promise<SupplierProduct[]> => s.feed
     ? fetchAddedFeed(s.feed).then(result => result.products)
     : s.id === "reseller"
       ? fetchResellerProducts()
       : s.id === "digihup"
         ? fetchDigihupProducts()
-        : fetchCustomResellerProducts(settings[CUSTOM_RESELLER_URL_KEY]!).then(result => result.products)));
+        : fetchCustomResellerProducts(settings[CUSTOM_RESELLER_URL_KEY]!).then(result => result.products))));
   const bySupplier: Record<string, { list: SupplierProduct[]; error: string | null }> = {};
   enabled.forEach(({ id }, i) => {
     const r = results[i];
@@ -233,8 +242,7 @@ export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierI
     return margin !== null && wholesale > 0 ? marginPrices(wholesale, String(p.currency ?? "USD"), margin, inrRate) : null;
   };
 
-  const { data: existing, error } = await db.from("crm_products").select("id, reseller_product_id").not("reseller_product_id", "is", null);
-  if (error) throw new Error(error.message);
+  const existing = await resellerRows((from, to) => db.from("crm_products").select("id, reseller_product_id").not("reseller_product_id", "is", null).order("id").range(from, to));
   const known = new Map((existing ?? []).map((r) => [r.reseller_product_id as string, r.id]));
   const seenIds = new Set<string>();
   for (const p of list) {
@@ -250,7 +258,7 @@ export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierI
       reseller_stock: Number.isFinite(Number(p.stock)) ? Number(p.stock) : null,
       description: plainText(p.description),
       last_synced_at: now,
-      ...(auto ? { default_sale_price: auto.usd } : {}),
+      ...(auto ? { default_sale_price: auto.usd, currency: "USD" } : {}),
     };
     const id = known.get(p.id);
     if (id) {
@@ -262,11 +270,9 @@ export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierI
     }
   }
 
-  const { data: crmRows, error: crmErr } = await db.from("crm_products").select("reseller_product_id, default_sale_price").not("reseller_product_id", "is", null);
-  if (crmErr) throw new Error(crmErr.message);
+  const crmRows = await resellerRows((from, to) => db.from("crm_products").select("reseller_product_id, default_sale_price").not("reseller_product_id", "is", null).order("id").range(from, to));
   const sellPrice = new Map((crmRows ?? []).map((r) => [r.reseller_product_id as string, Number(r.default_sale_price)]));
-  const { data: storeRows, error: storeErr } = await db.from("products").select("id, reseller_product_id, supplier_removed, price_usdt, price_inr").not("reseller_product_id", "is", null);
-  if (storeErr) throw new Error(storeErr.message);
+  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, price_usdt, price_inr").not("reseller_product_id", "is", null).order("id").range(from, to));
   const inStore = new Map((storeRows ?? []).map((r) => [r.reseller_product_id as string, r]));
   const removed = new Set((storeRows ?? []).filter(r => r.supplier_removed).map(r => r.reseller_product_id));
   const seen = new Set<string>();
@@ -284,6 +290,12 @@ export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierI
       stock_quantity: stock,
       availability: stock === 0 ? "out_of_stock" : "in_stock",
       updated_at: now,
+      ...(p.description !== undefined ? { description: plainText(p.description), short_description: plainText(p.description, 160) } : {}),
+      ...(p.delivery_instruction !== undefined ? { installation_instructions: plainText(p.delivery_instruction) } : {}),
+      ...(p.features !== undefined ? { features: p.features } : {}),
+      ...(p.extra_sections !== undefined ? { extra_sections: p.extra_sections } : {}),
+      ...(p.duration_label !== undefined ? { duration_label: p.duration_label } : {}),
+      ...(p.warranty_label !== undefined ? { warranty_label: p.warranty_label } : {}),
     };
     const current = inStore.get(p.id);
     if (current) {

@@ -567,8 +567,8 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"><Package className="size-5" /></span>
           <div>
-            <h2 className="font-semibold">Add your reseller product API</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Paste an HTTPS URL that returns JSON. Product names, IDs, wholesale prices, stock, descriptions, instructions, images and other available details are detected automatically.</p>
+            <h2 className="font-semibold">Existing custom reseller feed</h2>
+            <p className="mt-1 text-sm text-muted-foreground">This updates the feed you previously saved. To connect a different reseller with its own key and margin, use Add another reseller API above.</p>
           </div>
         </div>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
