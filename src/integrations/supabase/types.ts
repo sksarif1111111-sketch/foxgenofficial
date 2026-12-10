@@ -2028,6 +2028,34 @@ export type Database = {
           },
         ]
       }
+      reseller_feeds: {
+        Row: {
+          created_at: string
+          feed_url: string
+          id: string
+          key_cipher: string | null
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          feed_url: string
+          id: string
+          key_cipher?: string | null
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          feed_url?: string
+          id?: string
+          key_cipher?: string | null
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       rewards: {
         Row: {
           created_at: string
@@ -3538,6 +3566,7 @@ export type Database = {
         Returns: Json
       }
       shop_set_crm_cron: { Args: { _active: boolean }; Returns: undefined }
+      shop_supplier_of: { Args: { _rid: string }; Returns: string }
       shop_transition_order: {
         Args: {
           _actor: string

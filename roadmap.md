@@ -1,5 +1,13 @@
 # Roadmap
 
+## Reseller auto pricing (Dec 10 2026)
+- [ ] Add several reseller APIs from Admin (name, URL, key hidden after saving, stored encrypted).
+- [ ] Per-reseller margin % with Apply: reprices every product of that reseller; later syncs keep price = live cost + %.
+- [ ] Small button per reseller that lists only its product names.
+- [ ] Automatic check every 15 minutes (owner's choice).
+- [ ] Same product from two resellers shown once from the cheapest — waits on owner's answer about matching.
+- [ ] Price-change Telegram message — waits on owner's answer.
+
 ## Custom reseller product feed (Dec 8 2026)
 - [x] Add an Admin-only HTTPS feed URL field with save + one-click sync.
 - [x] Auto-detect common JSON product fields; import name, cost, stock and available details without overwriting edited store prices.

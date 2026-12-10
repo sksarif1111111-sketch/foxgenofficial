@@ -1,9 +1,10 @@
 import { normalizeCustomFeedUrl, parseCustomResellerFeed } from "./custom-reseller";
 
 /** Fetches only the Admin-configured JSON catalogue; the optional server key and cookies never reach the browser. */
-export async function fetchCustomResellerProducts(url: string) {
+export async function fetchCustomResellerProducts(url: string, source?: { key: string | null; prefix: string }) {
   const catalogueUrl = normalizeCustomFeedUrl(url);
-  const key = process.env["CUSTOM_RESELLER_API_KEY"];
+  // An added reseller sends only its own key; the first custom feed keeps its server secret.
+  const key = source ? source.key : process.env["CUSTOM_RESELLER_API_KEY"];
   let response: Response;
   try {
     response = await fetch(catalogueUrl, {
@@ -26,5 +27,5 @@ export async function fetchCustomResellerProducts(url: string) {
   } catch {
     throw new Error("The reseller feed did not return valid JSON.");
   }
-  return parseCustomResellerFeed(json);
+  return source ? parseCustomResellerFeed(json, source.prefix) : parseCustomResellerFeed(json);
 }

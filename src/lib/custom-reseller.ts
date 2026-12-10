@@ -163,8 +163,24 @@ export function initialCustomPrices(sourcePrice: number, currency: string, confi
   };
 }
 
+/**
+ * Selling price = reseller cost + the owner's margin percentage.
+ * USD rounds up to the cent and INR up to the rupee so the margin is never lost to rounding.
+ */
+export function marginPrices(cost: number, currency: string, percent: number, configuredInrRate: number) {
+  const rate = Number.isFinite(configuredInrRate) && configuredInrRate > 0 ? configuredInrRate : 100;
+  const sell = Math.max(0, cost) * (1 + Math.max(0, percent) / 100);
+  const up = (value: number) => Math.ceil(value - 1e-6);
+  if (currency.toUpperCase() === "INR") {
+    const inr = up(sell);
+    return { usd: up((inr / rate) * 100) / 100, inr };
+  }
+  const usd = up(sell * 100) / 100;
+  return { usd, inr: up(usd * rate) };
+}
+
 /** Reads common supplier JSON shapes without an AI parser or changing any prices itself. */
-export function parseCustomResellerFeed(input: unknown): FeedParseResult {
+export function parseCustomResellerFeed(input: unknown, prefix: string = CUSTOM_SUPPLIER_PREFIX): FeedParseResult {
   const list = findProducts(input);
   if (!list) throw new Error("No product list found. Return a JSON array, or put it under products, items, results, list, catalog or data.");
   const products: CustomFeedProduct[] = [];
@@ -177,7 +193,7 @@ export function parseCustomResellerFeed(input: unknown): FeedParseResult {
     const name = text(pick(map, NAME_FIELDS), 200);
     const sourceId = text(pick(map, ID_FIELDS), 140);
     if (!name || !sourceId) { skipped++; continue; }
-    const id = CUSTOM_SUPPLIER_PREFIX + sourceId;
+    const id = prefix + sourceId;
     if (seen.has(id)) { skipped++; continue; }
     seen.add(id);
     const product: CustomFeedProduct = {
