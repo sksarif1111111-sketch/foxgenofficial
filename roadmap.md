@@ -5,8 +5,8 @@
 - [ ] Per-reseller margin % with Apply: reprices every product of that reseller; later syncs keep price = live cost + %.
 - [ ] Small button per reseller that lists only its product names.
 - [ ] Automatic check every 15 minutes (owner's choice).
-- [ ] Same product from two resellers shown once from the cheapest — waits on owner's answer about matching.
-- [ ] Price-change Telegram message — waits on owner's answer.
+- [ ] Same product from two resellers shown once from the cheapest: automatic name + duration match, owner can separate/join in Admin.
+- [ ] Price up/down Telegram notice to bot users (bot only, not website).
 
 ## Custom reseller product feed (Dec 8 2026)
 - [x] Add an Admin-only HTTPS feed URL field with save + one-click sync.

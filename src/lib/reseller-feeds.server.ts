@@ -5,6 +5,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { marginPrices } from "./custom-reseller";
+import { resolveDuplicateGroups, type MatchItem } from "./product-match";
 import { supplierOf, type SupplierId } from "./supplier-policy";
 
 export type ResellerFeed = { id: SupplierId; name: string; feed_url: string; key_cipher: string | null };
@@ -97,4 +98,82 @@ export async function supplierProductNames(id: SupplierId) {
   const { data, error } = await supabaseAdmin.from("products").select("name, reseller_product_id, supplier_removed").not("reseller_product_id", "is", null).order("name");
   if (error) throw new Error("Could not load the product names.");
   return (data ?? []).filter((r) => !r.supplier_removed && supplierOf(r.reseller_product_id) === id).map((r) => r.name);
+}
+
+async function matchItems(): Promise<MatchItem[]> {
+  const db = supabaseAdmin;
+  const [rate, costs, store] = await Promise.all([
+    db.from("app_settings").select("value").eq("key", "inr_per_usd").maybeSingle(),
+    db.from("crm_products").select("reseller_product_id, wholesale_price, reseller_currency").not("reseller_product_id", "is", null),
+    db.from("products").select("id, name, duration_label, reseller_product_id, supplier_removed, status, shop_published, hidden_as_duplicate, match_override, availability, stock_mode, stock_quantity").not("reseller_product_id", "is", null),
+  ]);
+  if (rate.error || costs.error || store.error) throw new Error("Could not compare reseller products.");
+  const configured = Number(rate.data?.value);
+  const inrRate = Number.isFinite(configured) && configured > 0 ? configured : 100;
+  const cost = new Map((costs.data ?? []).map((r) => [r.reseller_product_id as string, r]));
+  const items: MatchItem[] = [];
+  for (const row of store.data ?? []) {
+    const supplier = supplierOf(row.reseller_product_id);
+    // Products the owner unpublished by hand, removed or archived never take part.
+    if (!supplier || row.supplier_removed || row.status === "archived" || (!row.shop_published && !row.hidden_as_duplicate)) continue;
+    const source = cost.get(row.reseller_product_id as string);
+    const wholesale = Number(source?.wholesale_price) || 0;
+    items.push({
+      id: row.id, supplier, name: row.name, duration: row.duration_label, override: row.match_override,
+      costUsd: String(source?.reseller_currency ?? "USD").toUpperCase() === "INR" ? wholesale / inrRate : wholesale,
+      inStock: row.availability !== "out_of_stock" && !(row.stock_mode === "tracked" && Number(row.stock_quantity) <= 0),
+      shown: row.shop_published,
+    });
+  }
+  return items;
+}
+
+/** Shows the cheapest reseller's copy of each shared product and hides the rest; reverses when prices change. */
+export async function resolveDuplicates() {
+  const db = supabaseAdmin;
+  const items = await matchItems();
+  const groups = resolveDuplicateGroups(items);
+  const hide = new Set(groups.flatMap((group) => group.losers.map((loser) => loser.id)));
+  const now = new Date().toISOString();
+  let hidden = 0, restored = 0;
+  for (const item of items) {
+    if (hide.has(item.id) && item.shown) {
+      const { error } = await db.from("products").update({ shop_published: false, hidden_as_duplicate: true, updated_at: now }).eq("id", item.id);
+      if (error) throw new Error("Could not hide a duplicate product.");
+      hidden++;
+    } else if (!hide.has(item.id) && !item.shown) {
+      const { error } = await db.from("products").update({ shop_published: true, hidden_as_duplicate: false, updated_at: now }).eq("id", item.id);
+      if (error) throw new Error("Could not restore a product.");
+      restored++;
+    }
+  }
+  return { groups: groups.length, hidden, restored };
+}
+
+/** For the Admin "Same products" view: which listings were matched and which one is shown. */
+export async function duplicateOverview() {
+  const items = await matchItems();
+  const groups = resolveDuplicateGroups(items).map((group) => ({
+    key: group.key,
+    members: [group.winner, ...group.losers].map((member) => ({ id: member.id, name: member.name, supplier: member.supplier, costUsd: member.costUsd, shown: member.id === group.winner.id })),
+  }));
+  return { groups, products: items.map((item) => ({ id: item.id, name: item.name, supplier: item.supplier })).sort((a, b) => a.name.localeCompare(b.name)) };
+}
+
+/** Owner correction: `separate` stops a product from being matched, `join` treats two products as the same. */
+export async function setProductMatch(input: { action: "separate"; id: string } | { action: "join"; id: string; withId: string }) {
+  const db = supabaseAdmin;
+  const now = new Date().toISOString();
+  if (input.action === "separate") {
+    const { error } = await db.from("products").update({ match_override: "solo", updated_at: now }).eq("id", input.id).not("reseller_product_id", "is", null);
+    if (error) throw new Error("Could not separate the product.");
+  } else {
+    if (input.id === input.withId) throw new Error("Choose two different products.");
+    const { data, error: readError } = await db.from("products").select("id, match_override, reseller_product_id").in("id", [input.id, input.withId]);
+    if (readError || data?.length !== 2 || data.some((row) => !row.reseller_product_id)) throw new Error("Both products must come from a reseller.");
+    const existing = data.map((row) => row.match_override).find((value) => value?.startsWith("join:"));
+    const { error } = await db.from("products").update({ match_override: existing ?? `join:${input.id}`, updated_at: now }).in("id", [input.id, input.withId]);
+    if (error) throw new Error("Could not join the products.");
+  }
+  return resolveDuplicates();
 }

@@ -1726,6 +1726,7 @@ export type Database = {
           featured: boolean
           features: NonNullable<Json>
           giveaway_enabled: boolean
+          hidden_as_duplicate: boolean
           icon_url: string | null
           id: string
           image_auto_attempted_at: string | null
@@ -1736,6 +1737,7 @@ export type Database = {
           is_free: boolean
           license_required: boolean
           logo_url: string | null
+          match_override: string | null
           max_per_order: number
           min_per_order: number
           name: string
@@ -1790,6 +1792,7 @@ export type Database = {
           featured?: boolean
           features?: NonNullable<Json>
           giveaway_enabled?: boolean
+          hidden_as_duplicate?: boolean
           icon_url?: string | null
           id?: string
           image_auto_attempted_at?: string | null
@@ -1800,6 +1803,7 @@ export type Database = {
           is_free?: boolean
           license_required?: boolean
           logo_url?: string | null
+          match_override?: string | null
           max_per_order?: number
           min_per_order?: number
           name: string
@@ -1853,6 +1857,7 @@ export type Database = {
           featured?: boolean
           features?: NonNullable<Json>
           giveaway_enabled?: boolean
+          hidden_as_duplicate?: boolean
           icon_url?: string | null
           id?: string
           image_auto_attempted_at?: string | null
@@ -1863,6 +1868,7 @@ export type Database = {
           is_free?: boolean
           license_required?: boolean
           logo_url?: string | null
+          match_override?: string | null
           max_per_order?: number
           min_per_order?: number
           name?: string

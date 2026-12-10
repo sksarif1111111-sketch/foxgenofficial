@@ -1,6 +1,6 @@
 import { isBroadcastQuietHours, kolkataParts } from "./broadcast-policy";
 
-export const ALERT_KINDS = ["announcement", "product_new", "product_hot", "product_out", "product_back"] as const;
+export const ALERT_KINDS = ["announcement", "product_new", "product_hot", "product_out", "product_back", "product_price_up", "product_price_down"] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 export type ProductAlertKind = Exclude<AlertKind, "announcement">;
 
@@ -16,6 +16,8 @@ const HEADERS: Record<ProductAlertKind, string> = {
   product_hot: "🔥 <b>HOT PRODUCT</b>",
   product_out: "❌ <b>OUT OF STOCK</b>",
   product_back: "✅ <b>BACK IN STOCK</b>",
+  product_price_up: "📈 <b>PRICE INCREASED</b>",
+  product_price_down: "📉 <b>PRICE DROPPED</b>",
 };
 export const ALERT_LABELS: Record<AlertKind, string> = {
   announcement: "📢 Announcement",
@@ -23,6 +25,8 @@ export const ALERT_LABELS: Record<AlertKind, string> = {
   product_hot: "🔥 Hot product",
   product_out: "❌ Out of stock",
   product_back: "✅ Back in stock",
+  product_price_up: "📈 Price increased",
+  product_price_down: "📉 Price dropped",
 };
 
 export const alertHeader = (kind: ProductAlertKind) => HEADERS[kind];

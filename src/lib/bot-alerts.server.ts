@@ -38,7 +38,7 @@ export async function queueAnnouncement(text: string): Promise<QueueResult> {
 }
 
 /** Product card under a New / Hot / Out of stock / Back in stock heading, checked against live stock first. */
-export async function queueProductAlert(kind: ProductAlertKind, productId: string, source: "admin" | "auto"): Promise<QueueResult> {
+export async function queueProductAlert(kind: ProductAlertKind, productId: string, source: "admin" | "auto", note?: string): Promise<QueueResult> {
   const [{ data: row, error: productError }, settings] = await Promise.all([db.from("products").select("*").eq("id", productId).maybeSingle(), getSettings()]);
   if (productError) return { ok: false, reason: "Could not read the product. Please retry.", retryable: true };
   if (!row || !row.shop_published || row.status === "archived" || row.supplier_removed) return { ok: false, reason: "Publish this product first; hidden products are not announced." };
@@ -51,7 +51,7 @@ export async function queueProductAlert(kind: ProductAlertKind, productId: strin
   const site = (settings["site_url"] || "https://foxyaihub.com").replace(/\/+$/, "");
   const rawImage = product.image_url || product.logo_url || BRAND.mark;
   const image = rawImage.startsWith("/") ? `${site}${rawImage}` : rawImage;
-  const message = `${alertHeader(kind)}\n\n${botProductCard({ ...product, warranty_label: row.warranty_label, requires_buyer_email: false, delivery_method: "telegram_chat" })}`;
+  const message = `${alertHeader(kind)}${note ? `\n${note}` : ""}\n\n${botProductCard({ ...product, warranty_label: row.warranty_label, requires_buyer_email: false, delivery_method: "telegram_chat" })}`;
   const result = await enqueue(kind, productId, message, /^https:\/\//.test(image) ? image : null, source);
   if (result.ok) await logActivity("broadcast", `Bot ${kind.replace("product_", "")} notice queued`, "success", `${product.name} · ${result.audience} recipients`);
   return result;

@@ -1,0 +1,2 @@
+ALTER TABLE public.bot_alerts DROP CONSTRAINT bot_alerts_kind_check;
+ALTER TABLE public.bot_alerts ADD CONSTRAINT bot_alerts_kind_check CHECK (kind IN ('announcement','product_new','product_hot','product_out','product_back','product_price_up','product_price_down'));
