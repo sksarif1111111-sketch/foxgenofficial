@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Lightning, Pause, Play, ShieldCheck, Sparkle } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, Lightning, ShieldCheck, Sparkle } from "@phosphor-icons/react/dist/ssr";
 import { ProductLogo } from "@/components/site/product-logo";
 import type { CatalogProduct } from "@/components/site/product-card";
 import { useCurrency } from "@/components/site/currency-provider";
@@ -16,17 +16,17 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
   const { currency, priceParts } = useCurrency();
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [hovered, setHovered] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [reduced, setReduced] = useState(false);
   const count = slides.length;
-  const running = playing && !hovered && count > 1;
+  // Owner rule: the banner slides all the time, with no pause control and no pause on hover or touch.
+  const running = mounted && count > 1;
 
   // Decided after mount: the server cannot read the visitor's motion setting.
   useEffect(() => {
     const r = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setReduced(r);
-    setPlaying(!r);
+    setMounted(true);
   }, []);
 
   const go = (i: number) => {
@@ -54,8 +54,8 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
   if (!count) return null;
 
   return (
-    <section aria-roledescription="carousel" aria-label={label} className="relative" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-      <div ref={track} onScroll={onScroll} onTouchStart={() => setPlaying(false)} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-3xl">
+    <section aria-roledescription="carousel" aria-label={label} className="relative">
+      <div ref={track} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-3xl">
         {slides.map((slide, i) => {
           const product = slide.product;
           const name = cleanProductText(product.name);
@@ -132,17 +132,6 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
           );
         })}
       </div>
-      {count > 1 && (
-        // Small, quiet stop control inside the banner (no visible row of dots or arrows).
-        <button
-          type="button"
-          onClick={() => setPlaying((p) => !p)}
-          aria-label={playing ? "Pause banner" : "Play banner"}
-          className="pb-ghost absolute bottom-3 right-3 z-[3] inline-flex size-7 items-center justify-center rounded-full opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100"
-        >
-          {playing ? <Pause size={10} weight="fill" /> : <Play size={10} weight="fill" />}
-        </button>
-      )}
     </section>
   );
 }
