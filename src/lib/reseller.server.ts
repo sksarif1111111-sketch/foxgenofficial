@@ -183,6 +183,10 @@ async function recordRun(provider: string, trigger: "manual" | "auto", status: "
  * without a margin, existing store prices are never overwritten. Stars prices, emoji, images and
  * other store edits are always kept. A failing supplier is skipped and its products are left untouched.
  */
+async function catalogueBatches<T>(items: T[], work: (item: T) => Promise<void>) {
+  for (let from = 0; from < items.length; from += 6) await Promise.all(items.slice(from, from + 6).map(work));
+}
+
 export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierId) {
   const { acquireLock, releaseLock } = await import("./hub.server");
   if (!await acquireLock("reseller-catalogue:sync", 180000)) throw new Error("A supplier sync is already running. Try again after it finishes.");
@@ -245,8 +249,8 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
   const existing = await resellerRows((from, to) => db.from("crm_products").select("id, reseller_product_id").not("reseller_product_id", "is", null).order("id").range(from, to));
   const known = new Map((existing ?? []).map((r) => [r.reseller_product_id as string, r.id]));
   const seenIds = new Set<string>();
-  for (const p of list) {
-    if (seenIds.has(p.id)) continue; // never create duplicates from a repeated API row
+  await catalogueBatches(list, async (p) => {
+    if (seenIds.has(p.id)) return; // never create duplicates from a repeated API row
     seenIds.add(p.id);
     const wholesale = Math.max(0, Number(p.wholesale_price) || 0);
     const auto = priced(p);
@@ -268,7 +272,7 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
       const { error: e } = await db.from("crm_products").insert({ default_sale_price: wholesale, ...common, reseller_product_id: p.id, currency: String(p.currency ?? "USD").toUpperCase().slice(0, 10), active: true });
       if (e) throw new Error(e.message);
     }
-  }
+  });
 
   const crmRows = await resellerRows((from, to) => db.from("crm_products").select("reseller_product_id, default_sale_price").not("reseller_product_id", "is", null).order("id").range(from, to));
   const sellPrice = new Map((crmRows ?? []).map((r) => [r.reseller_product_id as string, Number(r.default_sale_price)]));
@@ -277,11 +281,11 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
   const removed = new Set((storeRows ?? []).filter(r => r.supplier_removed).map(r => r.reseller_product_id));
   const seen = new Set<string>();
   let order = 0;
-  for (const p of list) {
-    if (seen.has(p.id) || removed.has(p.id)) continue;
+  await catalogueBatches(list, async (p) => {
+    if (seen.has(p.id) || removed.has(p.id)) return;
     seen.add(p.id);
     const supplier = supplierOf(p.id);
-    if (!supplier || !counts[supplier]) continue;
+    if (!supplier || !counts[supplier]) return;
     const stock = Number.isFinite(Number(p.stock)) ? Math.max(0, Math.floor(Number(p.stock))) : null;
     const auto = priced(p);
     const refresh = {
@@ -339,21 +343,21 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
       
       counts[supplier].added++;
     }
-  }
+  });
   // Products a working supplier no longer lists go out of stock (kept for order history).
-  for (const [rid, row] of inStore) {
+  await catalogueBatches([...inStore], async ([rid, row]) => {
     const supplier = supplierOf(rid);
-    if (!supplier) continue;
-    if (seen.has(rid) || !okSuppliers.includes(supplier)) continue;
+    if (!supplier) return;
+    if (seen.has(rid) || !okSuppliers.includes(supplier)) return;
     await db.from("products").update({ availability: "out_of_stock", updated_at: now }).eq("id", row.id);
-  }
+  });
 
   // One listing per product: the cheapest reseller's copy stays visible, the others are hidden.
   await resolveDuplicates();
   const { processResellerNotices } = await import("./bot-alerts.server");
   await processResellerNotices().catch(() => undefined);
 
-  try { const { autoFillProductImages } = await import("./product-image.server"); await autoFillProductImages(4); } catch { /* pictures are best effort */ }
+  try { const { autoFillProductImages } = await import("./product-image.server"); await autoFillProductImages(1); } catch { /* pictures are best effort */ }
   for (const { id } of enabled) {
     const err = bySupplier[id]!.error;
     await recordRun(id, trigger, err ? "failed" : "success", counts[id]!, err, started);

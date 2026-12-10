@@ -1,14 +1,14 @@
 # Roadmap
 
 ## Reseller auto pricing (Dec 10 2026)
-- [x] Add several reseller APIs from Admin (name, URL, key hidden after saving, stored encrypted).
+- [x] Add several reseller APIs from Admin (name, URL, key hidden after saving, stored encrypted); UI and key isolation/encryption tests pass.
 - [x] Per-reseller margin % with Apply: reprices every product of that reseller; later syncs keep price = live cost + %.
-- [x] Small button per reseller that lists only its product names.
+- [x] Small button per reseller that lists only its product names; desktop/mobile dialogs verified.
 - [x] Managed schedule created for every 15 minutes (96/day); published activation waits for Publish.
 - [x] Same product from two resellers shown once from the cheapest: automatic name + duration match, owner can separate/join in Admin.
-- [x] Price up/down Telegram notice to bot users (bot only, not website).
+- [x] Price up/down Telegram notice to bot users (bot only, not website); durable queue and increase/decrease tests pass.
 
-- [ ] Set actual SMFollows percentage — waiting for the owner's answer; current prices unchanged.
+- [x] Owner will set actual SMFollows percentage from Admin; no example percentage applied, current prices unchanged. Live browser Sync passed: original 17 + custom 54 products, no new products.
 - [ ] Publish new supplier-sync handler and verify a scheduled run / real Telegram receipt — waiting for Publish.
 
 ## Custom reseller product feed (Dec 8 2026)
