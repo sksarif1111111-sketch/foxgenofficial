@@ -197,6 +197,7 @@ export type IntegrationCard = {
   removed?: boolean;
   endpoint?: string;
   feedUrl?: string;
+  margin?: number | null;
 };
 
 async function lastRuns(db: Db, provider: string) {
@@ -209,7 +210,7 @@ async function lastRuns(db: Db, provider: string) {
 
 export const integrationsStatus = createServerFn({ method: "POST" }).middleware([requireAdminPassword]).handler(async (): Promise<IntegrationCard[]> => {
   const { db, tg, getSettings } = await import("@/lib/hub.server");
-  const { SUPPLIERS, checkSupplier, supplierOf } = await import("@/lib/reseller.server");
+  const { supplierDirectory, checkSupplier, supplierOf } = await import("@/lib/reseller.server");
   const { CUSTOM_RESELLER_URL_KEY, customFeedDisplayUrl } = await import("@/lib/custom-reseller");
   const cards: IntegrationCard[] = [];
 
@@ -244,22 +245,23 @@ export const integrationsStatus = createServerFn({ method: "POST" }).middleware(
   // Suppliers
   const supplierSettings = await getSettings();
   const { data: storeRows } = await db.from("products").select("reseller_product_id, supplier_removed").not("reseller_product_id", "is", null);
-  for (const s of SUPPLIERS) {
-    const customUrl = s.id === "custom" ? supplierSettings[CUSTOM_RESELLER_URL_KEY] : undefined;
-    const configured = s.id === "custom" ? Boolean(customUrl) : Boolean(s.secret && process.env[s.secret]);
+  for (const s of await supplierDirectory()) {
+    const customUrl = s.feed?.feed_url ?? (s.id === "custom" ? supplierSettings[CUSTOM_RESELLER_URL_KEY] : undefined);
+    const configured = s.id === "custom" ? Boolean(customUrl) : Boolean(s.feed || (s.secret && process.env[s.secret]));
     const removed = supplierSettings[`supplier_disabled_${s.id}`] === "true";
     const runs = await lastRuns(db, s.id);
     const products = (storeRows ?? []).filter((r) => !r.supplier_removed && supplierOf(r.reseller_product_id) === s.id).length;
     const check = removed
       ? { ok: false, detail: "Removed from this store. Imports stopped; previous orders retained." }
       : configured
-        ? await checkSupplier(s.id, customUrl)
+        ? await checkSupplier(s, customUrl)
         : { ok: false, detail: s.id === "custom" ? "Add your HTTPS JSON feed URL above, then select Save & sync products." : `${s.secret} secret is missing.` };
     cards.push({
       id: s.id, name: s.name, kind: "supplier", configured, status: removed || !configured ? "not_configured" : check.ok ? "connected" : "error",
       detail: check.detail, capabilities: s.capabilities, ...runs, products, syncable: configured && !removed, removed,
-      endpoint: s.id === "custom" && customUrl ? customFeedDisplayUrl(customUrl) : s.id === "digihup" ? "shorky-new-production.up.railway.app · DIGIHUP" : s.id === "reseller" ? "Original reseller · products / balance API" : "No feed URL saved",
+      endpoint: customUrl ? customFeedDisplayUrl(customUrl) : s.id === "digihup" ? "shorky-new-production.up.railway.app · DIGIHUP" : s.id === "reseller" ? "Original reseller · products / balance API" : "No feed URL saved",
       ...(customUrl ? { feedUrl: customUrl } : {}),
+      margin: supplierSettings[`supplier_margin_${s.id}`] !== undefined ? Number(supplierSettings[`supplier_margin_${s.id}`]) : null,
     });
   }
 
@@ -325,11 +327,44 @@ export const integrationsHistory = createServerFn({ method: "POST" }).middleware
 
 /** Atomic removal prevents concurrent cron imports from republishing the catalogue. */
 export const integrationsRemoveSupplier = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
-  .inputValidator((input: unknown) => z.object({ id: z.enum(["reseller", "digihup"]) }).parse(input))
+  .inputValidator((input: unknown) => z.object({ id: z.string().regex(/^(reseller|digihup|custom|api[0-9]+)$/) }).parse(input))
   .handler(async ({ data }) => {
     const { db, logActivity } = await import("@/lib/hub.server");
     const result = await db.rpc("shop_remove_supplier", { _provider: data.id });
     if (result.error) throw new Error("Could not remove supplier products.");
+    if (data.id.startsWith("api")) { const { forgetResellerFeedKey } = await import("./reseller-feeds.server"); await forgetResellerFeedKey(data.id); }
     await logActivity("integrations", "Supplier removed", "warning", `${data.id}: ${result.data} products hidden; history retained`);
     return { removed: Number(result.data) };
   });
+
+const supplierIdSchema = z.string().regex(/^(reseller|digihup|custom|api[0-9]+)$/);
+export const addResellerFeed = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
+  .inputValidator((input: unknown) => z.object({ name: z.string().trim().min(1).max(100), url: z.string().trim().min(1).max(2000), key: z.string().trim().max(4096), percent: z.number().min(0).max(1000) }).parse(input))
+  .handler(async ({ data }) => {
+    const { normalizeCustomFeedUrl } = await import("./custom-reseller");
+    const { createResellerFeed } = await import("./reseller-feeds.server");
+    const { db, clearSettingsCache } = await import("./hub.server");
+    const feed = await createResellerFeed({ name: data.name, url: normalizeCustomFeedUrl(data.url), key: data.key || null });
+    const { error } = await db.from("app_settings").upsert({ key: `supplier_margin_${feed.id}`, value: String(data.percent) });
+    if (error) throw new Error("API saved but percentage failed. Apply it on its card.");
+    clearSettingsCache();
+    const { syncSuppliers } = await import("./reseller.server");
+    try { const result = await syncSuppliers("manual", feed.id); return { id: feed.id, error: null, total: result.suppliers[0]?.total ?? 0 }; }
+    catch { return { id: feed.id, error: "API saved securely, but import failed. Check its address and credentials, then sync again.", total: 0 }; }
+  });
+export const applyResellerMargin = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
+  .inputValidator((input: unknown) => z.object({ id: supplierIdSchema, percent: z.number().min(0).max(1000) }).parse(input))
+  .handler(async ({ data }) => {
+    const { applySupplierMargin, resolveDuplicates } = await import("./reseller-feeds.server");
+    const { clearSettingsCache } = await import("./hub.server");
+    const result = await applySupplierMargin(data.id as import("./supplier-policy").SupplierId, data.percent);
+    clearSettingsCache(); await resolveDuplicates(); return result;
+  });
+export const resellerProductNames = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
+  .inputValidator((input: unknown) => z.object({ id: supplierIdSchema }).parse(input))
+  .handler(async ({ data }) => { const { supplierProductNames } = await import("./reseller-feeds.server"); return supplierProductNames(data.id as import("./supplier-policy").SupplierId); });
+export const resellerDuplicates = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
+  .handler(async () => { const { duplicateOverview } = await import("./reseller-feeds.server"); return duplicateOverview(); });
+export const correctResellerMatch = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
+  .inputValidator((input: unknown) => z.discriminatedUnion("action", [z.object({ action: z.literal("separate"), id: z.string().uuid() }), z.object({ action: z.literal("join"), id: z.string().uuid(), withId: z.string().uuid() })]).parse(input))
+  .handler(async ({ data }) => { const { setProductMatch } = await import("./reseller-feeds.server"); return setProductMatch(data); });

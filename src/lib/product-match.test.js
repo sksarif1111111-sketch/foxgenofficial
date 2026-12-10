@@ -38,7 +38,7 @@ test("30% margin on a $0.30 cost sells at $0.39", () => {
   expect(marginPrices(0.3, "USD", 30, 100)).toEqual({ usd: 0.39, inr: 39 });
   expect(marginPrices(10, "USD", 10, 100)).toEqual({ usd: 11, inr: 1100 });
   expect(marginPrices(100, "INR", 20, 100)).toEqual({ usd: 1.2, inr: 120 });
-  expect(marginPrices(0.333, "USD", 0, 100).usd).toBe(0.34);
+  expect(marginPrices(0.333, "USD", 0, 100).usd).toBe(0.333);
 });
 
 test("added reseller ids and margins are recognised", () => {

@@ -159,7 +159,7 @@ async function processStockEventsLocked(now: Date): Promise<number> {
 }
 
 export async function runBotAlertJobs(): Promise<{ queued: number; sent: number; failed: number; remaining: number }> {
-  const queued = await processStockEvents().catch(() => 0);
+  const queued = await processStockEvents().catch(() => 0) + await processResellerNotices().catch(() => 0);
   const pumped = await pumpBotAlerts(4);
   return { queued, sent: pumped.sent, failed: pumped.failed, remaining: pumped.remaining };
 }
@@ -189,4 +189,32 @@ export async function botAlertOverview() {
 export async function startBotAlertSending(): Promise<void> {
   const { scheduleRequestWork } = await import("./request-work.server");
   await scheduleRequestWork("bot-alerts", () => pumpBotAlerts(4));
+}
+
+/** Durable reseller arrivals and price changes, processed in batches without dropping excess events. */
+export async function processResellerNotices(): Promise<number> {
+  if (!await acquireLock("bot-alerts:reseller-notices", 60000)) return 0;
+  try {
+    const { data: events, error } = await db.from("reseller_notice_events").select("id,product_id,kind,old_usd,new_usd,old_inr,new_inr").is("processed_at", null).order("created_at").order("id").limit(50);
+    if (error) throw new Error("Could not read reseller notices.");
+    let queued = 0;
+    for (const event of events ?? []) {
+      const { data: row, error: readError } = await db.from("products").select("*").eq("id", event.product_id).maybeSingle();
+      if (readError) continue;
+      if (!row || !row.shop_published || row.supplier_removed || row.status === "archived") {
+        await db.from("reseller_notice_events").update({ processed_at: new Date().toISOString() }).eq("id", event.id);
+        continue;
+      }
+      const settings = await getSettings();
+      const product = shapeProduct(row as Record<string, unknown>, "website", Number(settings["inr_per_usd"]) || 100);
+      const site = (settings["site_url"] || "https://foxyaihub.com").replace(/\/+$/, "");
+      const rawImage = product.image_url || product.logo_url || BRAND.mark;
+      const image = rawImage.startsWith("/") ? `${site}${rawImage}` : rawImage;
+      const priceNote = event.kind === "product_new" ? "" : `\nWas $${Number(event.old_usd).toFixed(2)} · ₹${Number(event.old_inr).toFixed(2)} → now <b>$${Number(event.new_usd).toFixed(2)} · ₹${Number(event.new_inr).toFixed(2)}</b>`;
+      const message = `${alertHeader(event.kind as ProductAlertKind)}${priceNote}\n\n${botProductCard({ ...product, warranty_label: row.warranty_label, requires_buyer_email: false, delivery_method: "telegram_chat" })}`;
+      const { data: completed, error: completeError } = await db.rpc("complete_reseller_notice", { _event_id: event.id, _message: message, _image: /^https:\/\//.test(image) ? image : "" });
+      if (!completeError && completed) queued++;
+    }
+    return queued;
+  } finally { await releaseLock("bot-alerts:reseller-notices"); }
 }

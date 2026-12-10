@@ -2062,6 +2062,51 @@ export type Database = {
         }
         Relationships: []
       }
+      reseller_notice_events: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          new_inr: number | null
+          new_usd: number | null
+          old_inr: number | null
+          old_usd: number | null
+          processed_at: string | null
+          product_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          new_inr?: number | null
+          new_usd?: number | null
+          old_inr?: number | null
+          old_usd?: number | null
+          processed_at?: string | null
+          product_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          new_inr?: number | null
+          new_usd?: number | null
+          old_inr?: number | null
+          old_usd?: number | null
+          processed_at?: string | null
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reseller_notice_events_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rewards: {
         Row: {
           created_at: string
@@ -3407,6 +3452,10 @@ export type Database = {
         }[]
       }
       bot_buyer_stats: { Args: { _profile_id: string }; Returns: Json }
+      complete_reseller_notice: {
+        Args: { _event_id: string; _image: string; _message: string }
+        Returns: boolean
+      }
       crm_record_sale: {
         Args: {
           _currency: string

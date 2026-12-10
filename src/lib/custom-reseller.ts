@@ -163,20 +163,9 @@ export function initialCustomPrices(sourcePrice: number, currency: string, confi
   };
 }
 
-/**
- * Selling price = reseller cost + the owner's margin percentage.
- * USD rounds up to the cent and INR up to the rupee so the margin is never lost to rounding.
- */
+/** Selling price is exactly reseller cost + the owner's margin, using the existing currency precision. */
 export function marginPrices(cost: number, currency: string, percent: number, configuredInrRate: number) {
-  const rate = Number.isFinite(configuredInrRate) && configuredInrRate > 0 ? configuredInrRate : 100;
-  const sell = Math.max(0, cost) * (1 + Math.max(0, percent) / 100);
-  const up = (value: number) => Math.ceil(value - 1e-6);
-  if (currency.toUpperCase() === "INR") {
-    const inr = up(sell);
-    return { usd: up((inr / rate) * 100) / 100, inr };
-  }
-  const usd = up(sell * 100) / 100;
-  return { usd, inr: up(usd * rate) };
+  return initialCustomPrices(Math.max(0, cost) * (1 + Math.max(0, percent) / 100), currency, configuredInrRate);
 }
 
 /** Reads common supplier JSON shapes without an AI parser or changing any prices itself. */

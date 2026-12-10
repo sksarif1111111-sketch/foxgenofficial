@@ -1,19 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
-function matches(input: string, expected: string) {
-  return timingSafeEqual(createHash("sha256").update(input).digest(), createHash("sha256").update(expected).digest());
-}
-
-/** Scheduled supplier sync. Callers must send the CRON_SECRET in the `x-cron-secret` header. */
+/** Managed 15-minute reseller catalogue reconciliation. */
 export const Route = createFileRoute("/api/public/cron/supplier-sync")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const expected = process.env["CRON_SECRET"];
-        if (!expected) return Response.json({ ok: false, error: "Scheduled sync is not configured." }, { status: 503 });
-        const given = request.headers.get("x-cron-secret") ?? "";
-        if (!given || !matches(given, expected)) return Response.json({ ok: false }, { status: 401 });
+        const authFailure = await authenticateCronRequest(request);
+        if (authFailure) return authFailure;
         const { syncSuppliers } = await import("@/lib/reseller.server");
         try {
           const result = await syncSuppliers("auto");

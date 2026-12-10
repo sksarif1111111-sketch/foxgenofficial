@@ -2,7 +2,7 @@
  * Decides when two resellers sell the same product and which listing the store shows.
  * Matching is deliberately strict (same words + same duration); the owner fixes misses in Admin.
  */
-const FILLER = new Set(["account", "accounts", "subscription", "sub", "plan", "the", "for", "of", "and", "with", "google", "openai", "microsoft", "adobe"]);
+const FILLER = new Set(["the", "for", "of", "and", "with", "google", "openai"]);
 
 function durationToken(amount: number, unit: string) {
   if (unit.startsWith("d")) return `${amount}d`;

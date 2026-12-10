@@ -40,6 +40,7 @@ import {
 import { MetricCard, Panel, StatusDot, type AdminNavId } from "@/components/admin/admin-shell";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { botDashboard, integrationsHistory, integrationsStatus, integrationsSync, integrationsRemoveSupplier, memberCreditHistory, referralLeaderboard, saveCustomResellerFeed, type LeaderRow } from "@/lib/control.functions";
+import { AddReseller, ResellerControls, SameProducts } from "./reseller-controls";
 import { normalizeCustomFeedUrl } from "@/lib/custom-reseller";
 import { adminDeleteOffer, adminOffers, adminSaveOffer, type OfferInput } from "@/lib/offers.functions";
 import { shopAdminProducts } from "@/lib/shopadmin.functions";
@@ -550,6 +551,7 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
 
   return (
     <div className="space-y-4">
+      <AddReseller notify={notify} />
       <form
         className="rounded-xl border border-primary/25 bg-card p-4 shadow-soft sm:p-5"
         onSubmit={(event) => {
@@ -589,15 +591,16 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
             {saveFeed.isPending ? "Importing…" : "Save & sync products"}
           </Button>
         </div>
-        <p id="custom-feed-help" className="mt-2 text-xs leading-5 text-muted-foreground">Use a JSON array or a products / items / results / list / catalog / data list. Your saved server key is sent only to this feed and is never shown in the browser. After import, open Products to set your own USDT and INR selling prices. Later syncs never overwrite those prices or your store edits.</p>
+        <p id="custom-feed-help" className="mt-2 text-xs leading-5 text-muted-foreground">Use a JSON array or a products / items / results / list / catalog / data list. Your saved server key is sent only to this feed and is never shown in the browser. Use the margin field on its card to price every product automatically. Without a margin, your manual prices stay unchanged.</p>
         {feedError && <p role="alert" className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{feedError}</p>}
       </form>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-soft">
         <div>
           <p className="font-semibold">Supplier catalogue sync</p>
-          <p className="text-sm text-muted-foreground">Refreshes wholesale cost, stock and new products. Your selling prices, Stars prices and store edits are never overwritten.</p>
+          <p className="text-sm text-muted-foreground">Refreshes wholesale cost, stock and new products. Saved margins automatically update selling prices. Without a margin, manual prices are kept. Stars prices and store edits stay unchanged.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <SameProducts notify={notify} />
           <Button variant="outline" onClick={() => onOpen("SyncHistory")}>View history</Button>
           <Button onClick={() => sync.mutate()} disabled={sync.isPending} className="gap-2">
             {sync.isPending ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
@@ -632,12 +635,13 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
                 {c.kind === "supplier" && <div><dt className="text-muted-foreground">Last successful sync</dt><dd className="mt-0.5 font-medium">{c.lastSuccess ? timeAgo(c.lastSuccess) : "No sync recorded"}</dd></div>}
                 {c.lastError && <div className="col-span-2"><dt className="text-muted-foreground">Last error {c.lastErrorAt ? `· ${timeAgo(c.lastErrorAt)}` : ""}</dt><dd className="mt-0.5 break-words text-destructive">{c.lastError}</dd></div>}
               </dl>
+              {c.kind === "supplier" && !c.removed && <ResellerControls id={c.id} margin={c.margin} notify={notify} />}
               {c.kind === "supplier" && (
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-wrap gap-2">
                   <Button variant="ghost" size="sm" onClick={() => onOpen("SyncHistory")}>View logs</Button>
                   {c.id === "custom" && <Button variant="outline" size="sm" onClick={() => onOpen("Shop")}>Products & pricing</Button>}
                   {c.id !== "custom" && !c.removed && <Button variant="destructive" size="sm" disabled={removing || sync.isPending} onClick={async () => {
-                    if (c.id !== "reseller" && c.id !== "digihup") return;
+                    if (!/^(reseller|digihup|custom|api[0-9]+)$/.test(c.id)) return;
                     if (!window.confirm(`Remove ${c.name} from this store? All its products disappear from the website and Telegram. Imports stop; previous orders and accounts stay intact. Stored credentials are retained but no longer used.`)) return;
                     setRemoving(true);
                     try { const result = await fRemove({data:{id:c.id}}); notify(`${result.removed} products removed from website and Telegram. Order history retained.`); await cache.invalidateQueries(); }
@@ -646,7 +650,7 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
                 </div>
               )}
               {c.id === "telegram" && (
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-wrap gap-2">
                   <Button variant="ghost" size="sm" onClick={() => onOpen("Bot")}>Bot settings</Button>
                   <Button variant="ghost" size="sm" onClick={() => onOpen("Logs")}>Error reports</Button>
                 </div>

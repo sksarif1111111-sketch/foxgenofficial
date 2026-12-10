@@ -175,12 +175,6 @@ async function recordRun(provider: string, trigger: "manual" | "auto", status: "
   });
 }
 
-const money = (usd: number, inr: number) => `$${usd.toFixed(2)} · ₹${Math.round(inr)}`;
-/** Per run, so one large supplier change never floods bot users. */
-const MAX_NEW_NOTICES = 10;
-const MAX_PRICE_NOTICES = 15;
-const PRICE_NOTICE_COOLDOWN_MS = 2 * 3600_000;
-
 /**
  * Pulls every supplier, refreshes wholesale data on CRM products and publishes/updates
  * live store products by `reseller_product_id`.
@@ -275,10 +269,6 @@ export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierI
   if (storeErr) throw new Error(storeErr.message);
   const inStore = new Map((storeRows ?? []).map((r) => [r.reseller_product_id as string, r]));
   const removed = new Set((storeRows ?? []).filter(r => r.supplier_removed).map(r => r.reseller_product_id));
-  /** Suppliers that already had products: only these announce new arrivals, so a first import stays quiet. */
-  const established = new Set((storeRows ?? []).map(r => supplierOf(r.reseller_product_id)));
-  const added: string[] = [];
-  const priceChanges: Array<{ id: string; up: boolean; note: string }> = [];
   const seen = new Set<string>();
   let order = 0;
   for (const p of list) {
@@ -301,9 +291,6 @@ export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierI
       const changed = auto && (oldUsd !== auto.usd || oldInr !== auto.inr);
       const { error: e } = await db.from("products").update(changed ? { ...refresh, price_usdt: auto.usd, price_inr: auto.inr, price: auto.usd } : refresh).eq("id", current.id);
       if (e) throw new Error(e.message);
-      if (changed && oldUsd > 0 && oldUsd !== auto.usd) {
-        priceChanges.push({ id: current.id, up: auto.usd > oldUsd, note: `Was ${money(oldUsd, oldInr)} → now <b>${money(auto.usd, auto.inr)}</b>` });
-      }
       counts[supplier].updated++;
     } else {
       // Without a margin a new product starts at the CRM selling price until the owner prices it.
@@ -312,7 +299,7 @@ export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierI
       const plain = supplier === "reseller" || supplier === "digihup";
       const usdPrice = auto ? auto.usd : plain ? base : start.usd;
       const inrPrice = auto ? auto.inr : plain ? Math.round(base * 10000) / 100 : start.inr;
-      const { data: created, error: e } = await db.from("products").insert({
+      const { error: e } = await db.from("products").insert({
         ...refresh,
         price_usdt: usdPrice,
         price_inr: inrPrice,
@@ -337,7 +324,7 @@ export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierI
         shop_order: 100 + order++,
       }).select("id").single();
       if (e) throw new Error(e.message);
-      if (created && established.has(supplier)) added.push(created.id);
+      
       counts[supplier].added++;
     }
   }
@@ -350,8 +337,9 @@ export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierI
   }
 
   // One listing per product: the cheapest reseller's copy stays visible, the others are hidden.
-  await resolveDuplicates().catch((cause) => console.error("duplicate resolution failed", cause instanceof Error ? cause.message : cause));
-  await announceCatalogueChanges(added, priceChanges).catch(() => undefined);
+  await resolveDuplicates();
+  const { processResellerNotices } = await import("./bot-alerts.server");
+  await processResellerNotices().catch(() => undefined);
 
   try { const { autoFillProductImages } = await import("./product-image.server"); await autoFillProductImages(4); } catch { /* pictures are best effort */ }
   for (const { id } of enabled) {
@@ -363,15 +351,3 @@ export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierI
   };
 }
 
-/** Bot-only notices (never the website): new arrivals and reseller-driven price moves, hidden products skipped. */
-async function announceCatalogueChanges(added: string[], priceChanges: Array<{ id: string; up: boolean; note: string }>) {
-  if (!added.length && !priceChanges.length) return;
-  const { queueProductAlert } = await import("./bot-alerts.server");
-  for (const id of added.slice(0, MAX_NEW_NOTICES)) await queueProductAlert("product_new", id, "auto");
-  const since = new Date(Date.now() - PRICE_NOTICE_COOLDOWN_MS).toISOString();
-  for (const change of priceChanges.slice(0, MAX_PRICE_NOTICES)) {
-    const { count } = await supabaseAdmin.from("bot_alerts").select("id", { count: "exact", head: true }).eq("product_id", change.id).in("kind", ["product_price_up", "product_price_down"]).gte("created_at", since);
-    if (count) continue;
-    await queueProductAlert(change.up ? "product_price_up" : "product_price_down", change.id, "auto", change.note);
-  }
-}
