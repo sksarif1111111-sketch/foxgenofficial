@@ -148,7 +148,7 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     const {p}=found;
     const web:Button={text:'🌐 View on website',url:`${site}/product/${p.id}`};
     const image=p.image_url||p.logo_url||BRAND.mark;
-    const card=botProductCard({...p,warranty_label:found.row.warranty_label}, botCurrency, stats);
+    const card=botProductCard({...p,warranty_label:found.row.warranty_label,requires_buyer_email:false,delivery_method:'telegram_chat'}, botCurrency, stats);
     if(!p.purchasable){
       const sub=await db.from('product_stock_alerts').select('id').eq('profile_id',profile.id).eq('product_id',p.id).is('notified_at',null).maybeSingle();
       await sendCard(`${card}\n\n${sub.data?'🔔 You will be notified when it is back.':'Tap Notify me and we will message you when it is back in stock.'}`,[[sub.data?{text:'🔕 Cancel notification',callback_data:`unnotify:${p.id}`}:{text:'🔔 Notify me',callback_data:`notify:${p.id}`,style:'success'}],[web],[support,{text:'⬅ Shop',callback_data:'shop'}]],image);
@@ -183,6 +183,16 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     if(on){const r=await db.from('product_stock_alerts').upsert({profile_id:profile.id,product_id:id,notify_pending_at:null,notified_at:null},{onConflict:'profile_id,product_id'});if(r.error)throw new Error('Could not save alert');}
     else await db.from('product_stock_alerts').delete().eq('profile_id',profile.id).eq('product_id',id);
     await send(on?`🔔 <b>You'll be notified</b>\nWe will message you as soon as ${esc(found.p.name)} is back in stock.`:'🔕 Notification cancelled.',[[on?{text:'🔕 Cancel notification',callback_data:`unnotify:${id}`}:{text:'🔔 Notify me',callback_data:`notify:${id}`}],[{text:'⬅ Shop',callback_data:'shop'}],...home]);return true;
+  }
+  // Browsing and notifications are open to everyone; ordering needs the community tasks verified first.
+  const buying=/^(qty|customqty|buy|pay|buystars|coupon|couponrm):/.test(action)||(!!text&&!text.startsWith('/')&&(state?.state==='quantity'||state?.state==='coupon'));
+  if(buying&&profile.status!=='active'){
+    const [fresh,tasks]=await Promise.all([db.from('profiles').select('status').eq('id',profile.id).maybeSingle(),db.from('social_tasks').select('id',{count:'exact',head:true}).eq('enabled',true)]);
+    if(!fresh.error&&!tasks.error&&fresh.data?.status!=='active'&&(tasks.count??0)>0){
+      const productId=action.includes(':')?action.split(':')[1]??'':String((state?.data as Record<string,unknown>|undefined)?.['productId']??'');
+      await send('🔒 <b>ONE STEP BEFORE YOU BUY</b>\n<blockquote>Complete the quick community tasks to unlock ordering. It only takes a moment, then you can order straight away.</blockquote>',[[{text:'📋 Complete tasks',callback_data:'tasks',style:'success'}],...(/^[0-9a-f-]{36}$/i.test(productId)?[[{text:'⬅ Back to product',callback_data:`prod:${productId}`}]]:[]),...home]);
+      return true;
+    }
   }
   const confirm=async(id:string,qty:number)=>{
     const [found,methods,balance]=await Promise.all([productOnce(id, inrRate),db.from('payment_methods').select('*').eq('channel','telegram').eq('enabled',true).order('display_order'),walletBalance(profile.id)]);

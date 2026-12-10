@@ -81,7 +81,7 @@ async function applySupplierMarginLocked(id: SupplierId, percent: number) {
   const [rate, costs, store] = await Promise.all([
     db.from("app_settings").select("value").eq("key", "inr_per_usd").maybeSingle(),
     resellerRows((from, to) => db.from("crm_products").select("id, reseller_product_id, wholesale_price, reseller_currency").not("reseller_product_id", "is", null).order("id").range(from, to)),
-    resellerRows((from, to) => db.from("products").select("id, reseller_product_id, price_usdt, price_inr, supplier_removed").not("reseller_product_id", "is", null).order("id").range(from, to)),
+    resellerRows((from, to) => db.from("products").select("id, reseller_product_id, price_usdt, price_inr, supplier_removed, margin_override").not("reseller_product_id", "is", null).order("id").range(from, to)),
   ]);
   if (rate.error) throw new Error("Percentage saved, but prices could not be read. Run Sync suppliers now.");
   const inrRate = Number(rate.data?.value);
@@ -95,8 +95,9 @@ async function applySupplierMarginLocked(id: SupplierId, percent: number) {
     const wholesale = Number(source?.wholesale_price);
     if (!source || !(wholesale > 0)) { skipped++; continue; }
     const price = marginPrices(wholesale, String(source.reseller_currency ?? "USD"), percent, inrRate);
-    if (Number(product.price_usdt) === price.usd && Number(product.price_inr) === price.inr) continue;
-    jobs.push(() => db.from("products").update({ price_usdt: price.usd, price_inr: price.inr, price: price.usd, updated_at: now }).eq("id", product.id));
+    // "All products" also clears any percentage set on a single product.
+    if (Number(product.price_usdt) === price.usd && Number(product.price_inr) === price.inr && product.margin_override === null) continue;
+    jobs.push(() => db.from("products").update({ price_usdt: price.usd, price_inr: price.inr, price: price.usd, margin_override: null, updated_at: now }).eq("id", product.id));
     jobs.push(() => db.from("crm_products").update({ default_sale_price: price.usd, currency: "USD", updated_at: now }).eq("id", source.id));
   }
   for (let i = 0; i < jobs.length; i += 6) {
@@ -106,10 +107,56 @@ async function applySupplierMarginLocked(id: SupplierId, percent: number) {
   return { repriced: jobs.length / 2, skipped };
 }
 
-/** Only the names, so the owner can see which products came from which reseller. */
-export async function supplierProductNames(id: SupplierId) {
-  const rows = await resellerRows((from, to) => supabaseAdmin.from("products").select("name, reseller_product_id, supplier_removed").not("reseller_product_id", "is", null).order("name").order("id").range(from, to));
-  return rows.filter((r) => !r.supplier_removed && supplierOf(r.reseller_product_id) === id).map((r) => r.name);
+/** One reseller's products with live cost, selling price and any percentage set on that product alone. */
+export async function supplierProducts(id: SupplierId) {
+  const db = supabaseAdmin;
+  const [costs, store] = await Promise.all([
+    resellerRows((from, to) => db.from("crm_products").select("reseller_product_id, wholesale_price, reseller_currency").not("reseller_product_id", "is", null).order("id").range(from, to)),
+    resellerRows((from, to) => db.from("products").select("id, name, reseller_product_id, supplier_removed, price_usdt, price_inr, margin_override, shop_published").not("reseller_product_id", "is", null).order("name").order("id").range(from, to)),
+  ]);
+  const cost = new Map(costs.map((r) => [r.reseller_product_id as string, r]));
+  return store.filter((r) => !r.supplier_removed && supplierOf(r.reseller_product_id) === id).map((r) => {
+    const source = cost.get(r.reseller_product_id as string);
+    const wholesale = Number(source?.wholesale_price);
+    return {
+      id: r.id, name: r.name, shown: r.shop_published,
+      cost: wholesale > 0 ? wholesale : null, costCurrency: String(source?.reseller_currency ?? "USD").toUpperCase(),
+      priceUsd: r.price_usdt === null ? null : Number(r.price_usdt), priceInr: r.price_inr === null ? null : Number(r.price_inr),
+      margin: r.margin_override === null ? null : Number(r.margin_override),
+    };
+  });
+}
+
+/**
+ * Sets (or with null clears) the percentage of one product and reprices it from its last synced cost.
+ * Clearing returns the product to its reseller's general percentage; without one the price is kept.
+ */
+export async function setProductMargin(productId: string, percent: number | null) {
+  const { acquireLock, releaseLock } = await import("./hub.server");
+  if (!await acquireLock("reseller-catalogue:sync", 180000)) throw new Error("A supplier sync is running. Save the percentage after it finishes.");
+  try {
+    const db = supabaseAdmin;
+    const now = new Date().toISOString();
+    const { data: product, error } = await db.from("products").select("id, reseller_product_id, supplier_removed").eq("id", productId).maybeSingle();
+    const rid = product?.reseller_product_id;
+    const supplier = supplierOf(rid);
+    if (error || !product || !rid || !supplier || product.supplier_removed) throw new Error("This product does not come from a reseller.");
+    const [source, settings] = await Promise.all([
+      db.from("crm_products").select("id, wholesale_price, reseller_currency").eq("reseller_product_id", rid).maybeSingle(),
+      db.from("app_settings").select("key, value").in("key", ["inr_per_usd", `supplier_margin_${supplier}`]),
+    ]);
+    if (source.error || settings.error) throw new Error("Could not read the product cost. Please try again.");
+    const values = Object.fromEntries((settings.data ?? []).map((r) => [r.key, r.value ?? ""]));
+    const general = values[`supplier_margin_${supplier}`];
+    const effective = percent ?? (general !== undefined && general.trim() !== "" && Number.isFinite(Number(general)) ? Number(general) : null);
+    const wholesale = Number(source.data?.wholesale_price);
+    if (percent !== null && !(wholesale > 0)) throw new Error("This product has no known cost yet. Run Sync suppliers now first.");
+    const price = effective !== null && wholesale > 0 ? marginPrices(wholesale, String(source.data?.reseller_currency ?? "USD"), effective, Number(values["inr_per_usd"])) : null;
+    const saved = await db.from("products").update({ margin_override: percent, updated_at: now, ...(price ? { price_usdt: price.usd, price_inr: price.inr, price: price.usd } : {}) }).eq("id", productId);
+    if (saved.error) throw new Error("Could not save the percentage.");
+    if (price && source.data) await db.from("crm_products").update({ default_sale_price: price.usd, currency: "USD", updated_at: now }).eq("id", source.data.id);
+    return { repriced: Boolean(price) };
+  } finally { await releaseLock("reseller-catalogue:sync"); }
 }
 
 async function matchItems(): Promise<MatchItem[]> {

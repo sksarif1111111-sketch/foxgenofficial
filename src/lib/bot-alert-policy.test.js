@@ -52,3 +52,9 @@ test("alerts have no daily cap: only product opt-out and blocked chats are exclu
   expect(canReceiveBotAlert("product_new", { bot_blocked_at: "2026-12-04T00:00:00Z" })).toBe(false);
   for (let i = 0; i < 10; i++) expect(canReceiveBotAlert("product_back", {})).toBe(true);
 });
+
+test("stock down to the last units is announced as almost gone unless it then sold out", () => {
+  expect(netStockEvent(["product_low"])).toBe("product_low");
+  expect(netStockEvent(["product_low", "product_out"])).toBe("product_out");
+  expect(netStockEvent(["product_out", "product_back", "product_low"])).toBe("product_low");
+});

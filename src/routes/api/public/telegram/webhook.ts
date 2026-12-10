@@ -292,6 +292,32 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
           return `🔴 <b>${esc(storeName.toUpperCase())}</b>${memberCount===null?'':`\n👥 <b>${memberCount.toLocaleString('en-US')}</b> members`}\n<blockquote>👋 Welcome back, <b>${esc(from.first_name || "Customer")}</b>!\n${esc(storeTagline)}</blockquote>\n<blockquote>🆔 Customer ID: ${memberLabel(full.member_number)}\n👤 Username: ${esc(from.username ? "@" + from.username : "Not set")}\n🔢 User ID: <code>${from.id}</code></blockquote>\n<blockquote>👛 Wallet: <b>$${stats.balance.toFixed(2)}</b> USD / USDT\n📦 Orders placed: ${stats.placed}\n💵 Total spent: ${esc(stats.spent)}\n🎁 Referral credits: ${p.credits_available}</blockquote>\nChoose an option below.`;
         };
 
+        /** Task Center screen for one member; shown on Start until the tasks are verified. */
+        const taskCenter = async (member: Profile) => {
+          const tasks = await activeTasks();
+          const done = await completionsFor(member.id);
+          const doneIds = new Set(done.filter((d) => d.completed).map((d) => d.task_id));
+          const completed = tasks.filter((t) => doneIds.has(t.id)).length;
+          let body =
+            `${E("tasks", "📋")} <b>TASK CENTER</b>\n${LINE}\n` +
+            `Progress: ${bar(completed, tasks.length)}\n<b>${completed} / ${tasks.length} Completed</b>\n${LINE}\n`;
+          const rows: Keyboard = [];
+          for (const t of tasks) {
+            const label = shortLabel(t.platform, t.name);
+            const isTg = t.verification_type === "telegram_auto_verification";
+            const ok = doneIds.has(t.id);
+            body += `${esc(label)} — <b>${ok ? "Completed ✅" : "Pending ❌"}</b>\n`;
+            const platform = t.platform.toLowerCase();
+            const actionWord = platform.includes("youtube") ? "SUBSCRIBE" : "FOLLOW";
+            if (t.url) rows.push([{ text: `${actionWord} · ${label}`.slice(0, 40), url: t.url }]);
+            if (!isTg && !ok) rows.push([{ text: `✅ Done · ${label}`.slice(0, 40), callback_data: `done:${t.id}` }]);
+          }
+          body += `${LINE}\nFinish the tasks above, then complete verification.`;
+          rows.push([{ text: "✅ Complete Verification", callback_data: "verify" }]);
+          rows.push(backRow());
+          return { body, rows, total: tasks.length };
+        };
+
         // ---------- /start ----------
         if (text.startsWith("/start")) {
           const payload = text.split(/\s+/)[1] ?? "";
@@ -299,7 +325,12 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
           const { profile: startedProfile } = await ensureProfile(from, productStart ? "" : payload);
           // Website "Buy on Telegram" links open that exact product.
           const opened = productStart ? await (await import("@/lib/telegram-marketplace.server")).marketplaceBot({ profile: startedProfile, chatId, action: `prod:${productStart.toLowerCase()}`, text: "", settings, render }) : false;
-          if (!opened) await send(await homeBody(startedProfile), buildHomeKeyboard(startedProfile.status === "active"));
+          if (!opened) {
+            // New and unverified members see their tasks first; notifications reach them either way.
+            const center = startedProfile.status === "active" ? null : await taskCenter(startedProfile);
+            if (center?.total) await send(center.body, center.rows);
+            else await send(await homeBody(startedProfile), buildHomeKeyboard(startedProfile.status === "active"));
+          }
           later(tg("sendMessage", { chat_id: chatId, text: "⌨️ Quick menu is ready below.", reply_markup: replyMenuMarkup() }));
           later(tg("setMyCommands", {
             commands: [
@@ -436,6 +467,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
             `A friend's first Start = 1 credit.`;
 
           const buildActivatedKeyboard = (): Keyboard => [
+            [{ text: "🛍️ Continue shopping", callback_data: "shop" }],
             [{ text: `${E("invite", "👥")} Invite Friends`, callback_data: "invite" }],
             [{ text: `${E("rewards", "🎁")} Free Rewards`, callback_data: "rewards" }],
             [{ text: `${E("extension", "📦")} Extension`, callback_data: "extension" }],
@@ -443,31 +475,8 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
           ];
 
           const renderTasks = async () => {
-            const tasks = await activeTasks();
-            const done = await completionsFor(profile.id);
-            const doneIds = new Set(done.filter((d) => d.completed).map((d) => d.task_id));
-            const completed = tasks.filter((t) => doneIds.has(t.id)).length;
-
-            let body =
-              `${E("tasks", "📋")} <b>TASK CENTER</b>\n${LINE}\n` +
-              `Progress: ${bar(completed, tasks.length)}\n<b>${completed} / ${tasks.length} Completed</b>\n${LINE}\n`;
-            const rows: Keyboard = [];
-            for (const t of tasks) {
-              const label = shortLabel(t.platform, t.name);
-              const isTg = t.verification_type === "telegram_auto_verification";
-              const ok = doneIds.has(t.id);
-              body += `${esc(label)} — <b>${ok ? "Completed ✅" : "Pending ❌"}</b>\n`;
-              const platform = t.platform.toLowerCase();
-              const actionWord = platform.includes("youtube") ? "SUBSCRIBE" : "FOLLOW";
-              if (t.url) rows.push([{ text: `${actionWord} · ${label}`.slice(0, 40), url: t.url }]);
-              if (!isTg && !ok) rows.push([{ text: `✅ Done · ${label}`.slice(0, 40), callback_data: `done:${t.id}` }]);
-            }
-
-            body += `${LINE}\nFinish the tasks above, then complete verification.`;
-            rows.push([{ text: "✅ Complete Verification", callback_data: "verify" }]);
-            rows.push(backRow());
-
-            await render(body, rows);
+            const center = await taskCenter(profile);
+            await render(center.body, center.rows);
           };
 
           if (action === "tasks") {

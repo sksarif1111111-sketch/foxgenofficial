@@ -239,9 +239,12 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
   const now = new Date().toISOString();
   const counts: Record<string, { total: number; added: number; updated: number }> = {};
   for (const { id } of enabled) counts[id] = { total: bySupplier[id]!.list.length, added: 0, updated: 0 };
+  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, price_usdt, price_inr, margin_override").not("reseller_product_id", "is", null).order("id").range(from, to));
+  // A product's own percentage, set by the owner, wins over its reseller's general percentage.
+  const ownMargin = new Map((storeRows ?? []).filter(r => r.margin_override != null).map((r) => [r.reseller_product_id as string, Number(r.margin_override)]));
   const priced = (p: SupplierProduct) => {
     const supplier = supplierOf(p.id);
-    const margin = supplier ? supplierMargin(supplier, settings) : null;
+    const margin = ownMargin.get(p.id) ?? (supplier ? supplierMargin(supplier, settings) : null);
     const wholesale = Math.max(0, Number(p.wholesale_price) || 0);
     return margin !== null && wholesale > 0 ? marginPrices(wholesale, String(p.currency ?? "USD"), margin, inrRate) : null;
   };
@@ -276,7 +279,6 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
 
   const crmRows = await resellerRows((from, to) => db.from("crm_products").select("reseller_product_id, default_sale_price").not("reseller_product_id", "is", null).order("id").range(from, to));
   const sellPrice = new Map((crmRows ?? []).map((r) => [r.reseller_product_id as string, Number(r.default_sale_price)]));
-  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, price_usdt, price_inr").not("reseller_product_id", "is", null).order("id").range(from, to));
   const inStore = new Map((storeRows ?? []).map((r) => [r.reseller_product_id as string, r]));
   const removed = new Set((storeRows ?? []).filter(r => r.supplier_removed).map(r => r.reseller_product_id));
   const seen = new Set<string>();

@@ -21,3 +21,7 @@
 - Reseller controls live in `reseller-feeds.server.ts` behind password-guarded RPCs; keys are AES-GCM encrypted and never returned. Shared sync locks and paged projections prevent racing imports and truncated margins.
 - `product-match.ts` selects the cheapest available supplier with owner join/solo overrides; `hidden_as_duplicate` distinguishes automatic hiding from manual unpublishing, so sync restores only its own hidden listings.
 - Reseller arrival/price notices use durable `reseller_notice_events` and the atomic service-only `complete_reseller_notice`; the existing marketplace job drains batches without dropping excess or re-enqueueing a completed event.
+- Bot product notices are built only by `productNotice` (short heading/table form; price changes read "NEW UPDATE"); the full card with the supplier's own description lives in `botProductCard`, so alert wording has one home.
+- `products.margin_override` beats `supplier_margin_<id>` in sync and repricing; "apply to all" clears overrides, keeping one pricing rule per product.
+- The buy gate in `marketplaceBot` blocks ordering actions for unverified profiles while tasks exist; browsing and alerts stay open, so reach is never tied to verification.
+- Foxy sounds are synthesised in `foxy-sound.ts` and unlocked by the first page gesture; no audio assets, nothing plays while minimised.

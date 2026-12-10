@@ -1,5 +1,6 @@
 import { lazy, Suspense, type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ASSISTANT_OPEN_EVENT, ASSISTANT_SIGNAL_EVENT, type AssistantSignal } from "@/lib/assistant-events";
+import { foxyChirp, unlockFoxySound, type FoxyChirp } from "@/lib/foxy-sound";
 import { avoidSpans, canChat, canFall, canPoint, clampX, gaitPose, pickTarget, pointDirection, reachableTarget, ROBOT_MOTION, robotWidth, wanderTarget } from "@/lib/robot-motion";
 
 import foxyFull from "@/assets/foxy-full.webp.asset.json";
@@ -37,6 +38,8 @@ const SPLASH_DROP = 200;
 /** Dropped by hand from higher than this (px) it lands dizzy. */
 const DIZZY_DROP = 90;
 type Token = { cancelled: boolean };
+/** Cute chirps for the moments Foxy reacts; silent while he is tucked away. */
+const ACT_SOUND: Partial<Record<Act, FoxyChirp>> = { held: "pickup", land: "land", splash: "land", dizzy: "dizzy" };
 
 const AVOID_SELECTOR = "[data-robot-avoid], button[type=submit]";
 
@@ -95,6 +98,24 @@ export function AssistantRobot() {
   const [hover, setHover] = useState(false);
   const [sleeping, setSleeping] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+
+  // Sound is allowed only after the visitor's first tap or key press anywhere on the page.
+  useEffect(() => {
+    const unlock = () => unlockFoxySound();
+    window.addEventListener("pointerdown", unlock, { passive: true });
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+  useEffect(() => {
+    const sound = ACT_SOUND[act];
+    if (sound && !mini) foxyChirp(sound);
+  }, [act, mini]);
+  useEffect(() => {
+    if (bubble && !mini) foxyChirp("talk");
+  }, [bubble, mini]);
   const [chatSide, setChatSide] = useState<"left" | "right">("right");
   const [nonce, setNonce] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -669,6 +690,8 @@ export function AssistantRobot() {
     const vw = window.innerWidth;
     setChatSide(xRef.current + robotWidth(vw) / 2 < vw / 2 ? "left" : "right");
     setPress(true);
+    unlockFoxySound();
+    foxyChirp("hello");
     pop("sparkles");
     window.clearTimeout(clickTimerRef.current);
     clickTimerRef.current = window.setTimeout(() => {
