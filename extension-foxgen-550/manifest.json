@@ -3,7 +3,7 @@
   "name": "FoxGEN Pro",
   "short_name": "FoxGEN Pro",
   "version": "5.50",
-  "description": "FoxGEN Pro 5.50 \u2014 smart AI workflow for Lovable projects. Activate with your FoxGEN licence key.",
+  "description": "FoxGEN Pro 5.50 — smart AI workflow for Lovable projects. Activate with your FoxGEN licence key.",
   "default_locale": "en",
   "permissions": [
     "storage",
@@ -97,6 +97,8 @@
     }
   ],
   "host_permissions": [
+    "https://foxyaihub.com/*",
+    "https://www.foxyaihub.com/*",
     "https://foxgenofficial.lovable.app/*"
   ]
 }

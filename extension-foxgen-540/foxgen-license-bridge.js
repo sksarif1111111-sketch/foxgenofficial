@@ -1,7 +1,7 @@
 /* FoxGEN Pro 5.40 licence adapter. Original feature bundles stay unchanged. */
 (() => {
   'use strict';
-  const storeOrigin = 'https://foxgenofficial.lovable.app';
+  const storeOrigin = 'https://foxyaihub.com';
   const verifyUrl = storeOrigin + '/api/public/license/verify';
   // Credit balance and spending are kept by the FoxGEN licence panel, never by the old provider.
   const creditRoutes = {

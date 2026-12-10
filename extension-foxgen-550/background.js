@@ -14,10 +14,10 @@ chrome.runtime.onConnect.addListener(port => {
             const session = saved[LOV3DEV_LICENSE_SESSION];
             const route = String(message.route || '');
             const method = String(message.method || 'GET');
-            const base = 'https://foxgenofficial.lovable.app/functions/v1/lov3dev-api';
+            const base = 'https://foxyaihub.com/functions/v1/lov3dev-api';
             if (!route.startsWith('/') || route.startsWith('//')) throw new Error('rota_indisponivel');
             const url = new URL(base + route);
-            if (url.origin !== 'https://foxgenofficial.lovable.app' || !url.pathname.startsWith('/functions/v1/lov3dev-api/') || !/^(GET|POST|PUT)$/.test(method) ||
+            if (url.origin !== 'https://foxyaihub.com' || !url.pathname.startsWith('/functions/v1/lov3dev-api/') || !/^(GET|POST|PUT)$/.test(method) ||
                 !/^\/(?:health|trabajar|clasificar|prompt|build-prompt|estado|historial|historial-agregar|cancelar|aplicado|migracion-aplicada|descartar-patch|licencia-libre|rea-permiso|estado-supabase-proyecto|conectar-supabase-proyecto|desconectar-supabase-proyecto|sb-propio\/(?:info|sql|funcion)|repos-candidatos|gh-estado|limite|audio\/transcrever|api\/(?:adjuntos-firma|adjuntos-leer|notas|auditoria)|asset\/[a-f0-9-]{36})(?:\?.*)?$/i.test(route)) {
                 throw new Error('rota_indisponivel');
             }

@@ -135,11 +135,20 @@
         chrome.runtime.sendMessage({ type: "TRIVIS_VALIDATE", key: key }, function (r) {
           setLoading(false);
           if (chrome.runtime.lastError) {
-            msg.className = "msg err";
-            msg.textContent = chrome.runtime.lastError.message || "NETWORK ERROR";
-            wrap.classList.remove("shake");
-            void wrap.offsetWidth;
-            wrap.classList.add("shake");
+            /* The reply can be lost while the licence was still saved: trust storage, never show a raw browser error. */
+            status(function (saved) {
+              if (saved) {
+                msg.className = "msg ok";
+                msg.textContent = "ACTIVATED";
+                setTimeout(removeGate, 420);
+                return;
+              }
+              msg.className = "msg err";
+              msg.textContent = "CONNECTION LOST · TAP ACTIVATE AGAIN";
+              wrap.classList.remove("shake");
+              void wrap.offsetWidth;
+              wrap.classList.add("shake");
+            });
             return;
           }
           if (r && r.ok) {

@@ -5,7 +5,7 @@ const LOV3DEV_LOCAL_ASSET = /^http:\/\/127\.0\.0\.1:48731\/asset\/[a-f0-9-]{36}$
 
 function lov3devLocalRoute(url) {
     if (url.origin === LOV3DEV_LOCAL) return url.pathname + url.search;
-    if (url.origin === 'https://foxgenofficial.lovable.app' && /^\/api\/(?:adjuntos-(?:firma|leer)|notas|auditoria|gh-estado)$/.test(url.pathname)) {
+    if (url.origin === 'https://foxyaihub.com' && /^\/api\/(?:adjuntos-(?:firma|leer)|notas|auditoria|gh-estado)$/.test(url.pathname)) {
         return url.pathname.replace('/api/gh-estado','/gh-estado') + url.search;
     }
     if (url.hostname === 'api.lov3dev.net' && url.pathname === '/functions/v1/editor-directo') {

@@ -7,7 +7,7 @@ const LOV3DEV_LICENSE_DEVICE = 'lov3dev_license_device';
 const LOV3DEV_LICENSE_TRIAL_DEVICE = 'lov3dev_license_trial_device';
 const LOV3DEV_LICENSE_STATE = 'lov3dev_license_state';
 // FoxGEN Pro 5.50: licences are verified by the FoxGEN Store.
-const FOXGEN_STORE_URL='https://foxgenofficial.lovable.app';
+const FOXGEN_STORE_URL='https://foxyaihub.com';
 const FOXGEN_VERIFY_URL=FOXGEN_STORE_URL+'/api/public/license/verify';
 let lov3devLicenseQueue = Promise.resolve();
 

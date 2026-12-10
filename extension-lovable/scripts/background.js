@@ -134,7 +134,7 @@ chrome.runtime.onMessage.addListener((param9, param10, param11) => {
             "lovable.dev",
             "api.lovable.dev",
             "io.eklas.dev",
-            "foxgenofficial.lovable.app",
+            "foxyaihub.com",
         ];
         let text1 = "";
         try {

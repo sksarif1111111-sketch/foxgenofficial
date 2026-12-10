@@ -289,7 +289,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         };
         if (data.expires_at) patch[EXP_KEY] = data.expires_at;
         await chrome.storage.local.set(patch);
-        await injectFreezeAllLovableTabs();
+        /* Reply first: tab injection can outlive the message channel and must never block activation. */
+        setTimeout(() => { injectFreezeAllLovableTabs().catch(() => {}); }, 0);
         scheduleHeartbeat();
         sendResponse({
           ok: true,

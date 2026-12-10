@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "FoxGEN Pro",
   "version": "5.40.0",
-  "description": "FoxGEN Pro 5.40 \u2014 workspace tools with FoxGEN licence activation.",
+  "description": "FoxGEN Pro 5.40 — workspace tools with FoxGEN licence activation.",
   "permissions": [
     "storage",
     "activeTab",
@@ -14,6 +14,8 @@
     "declarativeNetRequest"
   ],
   "host_permissions": [
+    "https://foxyaihub.com/*",
+    "https://www.foxyaihub.com/*",
     "https://*.lovable.dev/*",
     "https://lovable.dev/*",
     "https://api.lovable.dev/*",

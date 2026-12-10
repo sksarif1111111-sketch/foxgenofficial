@@ -21,7 +21,7 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "url": "https://foxgenofficial.lovable.app/api/public/license/verify"
+        "url": "https://foxyaihub.com/api/public/license/verify"
       }
     },
     "condition": {
@@ -37,7 +37,7 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "url": "https://foxgenofficial.lovable.app/api/public/license/credits-balance"
+        "url": "https://foxyaihub.com/api/public/license/credits-balance"
       }
     },
     "condition": {
@@ -53,7 +53,7 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "url": "https://foxgenofficial.lovable.app/api/public/license/credits-deduct"
+        "url": "https://foxyaihub.com/api/public/license/credits-deduct"
       }
     },
     "condition": {
@@ -69,7 +69,7 @@
     "action": {
       "type": "redirect",
       "redirect": {
-        "url": "https://foxgenofficial.lovable.app/api/public/license/verify"
+        "url": "https://foxyaihub.com/api/public/license/verify"
       }
     },
     "condition": {
