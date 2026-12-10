@@ -20,7 +20,3 @@ export function signupEmailTaken(result: { error: { message: string } | null; da
   const ids = result.data.user?.identities;
   return Array.isArray(ids) && ids.length === 0;
 }
-
-export function validSignupCode(code: string) {
-  return /^[0-9]{6,8}$/.test(code);
-}

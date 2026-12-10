@@ -1,6 +1,6 @@
 import { lazy, Suspense, type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ASSISTANT_OPEN_EVENT, ASSISTANT_SIGNAL_EVENT, type AssistantSignal } from "@/lib/assistant-events";
-import { foxyChirp, unlockFoxySound, type FoxyChirp } from "@/lib/foxy-sound";
+import { foxyChirp, registerTap, unlockFoxySound } from "@/lib/foxy-sound";
 import { avoidSpans, canChat, canFall, canPoint, clampX, gaitPose, pickTarget, pointDirection, reachableTarget, ROBOT_MOTION, robotWidth, wanderTarget } from "@/lib/robot-motion";
 
 import foxyFull from "@/assets/foxy-full.webp.asset.json";
@@ -25,21 +25,20 @@ const PRODUCT_LINE = "Want to know more about this? Ask me!";
 const CHECKOUT_LINE = "After payment, upload your screenshot + transaction ID. I'll keep it safe! 📸";
 const SPLASH_LINE = "Oops! I'm okay 😄 How can I help you?";
 const DIZZY_LINE = "Whoa… so dizzy!";
+const ANGRY_LINE = "Hey! Stop hitting me! 😠";
 const MINI_KEY = "foxy-minimized";
 const FALL_KEY = "foxy-last-drop";
 const START_KEY = "foxy-started";
 
 type Act =
   | "idle" | "walk" | "sniff" | "turn" | "wave" | "point" | "sit" | "held" | "land" | "drop" | "splash" | "puddle" | "reform" | "dizzy" | "tail" | "juggle" | "peek";
-type Face = "normal" | "happy" | "curious" | "surprised" | "dizzy" | "sleepy";
+type Face = "normal" | "happy" | "curious" | "surprised" | "dizzy" | "sleepy" | "angry";
 const BUSY_ACTS: Act[] = ["turn", "held", "land", "drop", "splash", "puddle", "reform", "dizzy", "tail", "juggle", "peek"];
 /** Dropped by hand from higher than this (px) it splashes into water and reforms. */
 const SPLASH_DROP = 200;
 /** Dropped by hand from higher than this (px) it lands dizzy. */
 const DIZZY_DROP = 90;
 type Token = { cancelled: boolean };
-/** Cute chirps for the moments Foxy reacts; silent while he is tucked away. */
-const ACT_SOUND: Partial<Record<Act, FoxyChirp>> = { held: "pickup", land: "land", splash: "land", dizzy: "dizzy" };
 
 const AVOID_SELECTOR = "[data-robot-avoid], button[type=submit]";
 
@@ -109,13 +108,9 @@ export function AssistantRobot() {
       window.removeEventListener("keydown", unlock);
     };
   }, []);
-  useEffect(() => {
-    const sound = ACT_SOUND[act];
-    if (sound && !mini) foxyChirp(sound);
-  }, [act, mini]);
-  useEffect(() => {
-    if (bubble && !mini) foxyChirp("talk");
-  }, [bubble, mini]);
+  // Foxy only makes a sound when the visitor touches him; walking and talking on his own stay silent.
+  const tapsRef = useRef<number[]>([]);
+  const angryTimerRef = useRef<number | undefined>(undefined);
   const [chatSide, setChatSide] = useState<"left" | "right">("right");
   const [nonce, setNonce] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -611,24 +606,29 @@ export function AssistantRobot() {
       if (!alive()) return;
       if (height > SPLASH_DROP && !reduced) {
         setAct("splash");
+        foxyChirp("land");
         await later(560);
         setAct("puddle");
         await later(420);
         setAct("reform");
         await later(640);
         setAct("dizzy");
+        foxyChirp("dizzy");
         await later(1000);
         setAct("wave");
         setBubble(SPLASH_LINE);
         await later(3000);
       } else if (height > DIZZY_DROP && !reduced) {
         setAct("land");
+        foxyChirp("land");
         await later(320);
         setAct("dizzy");
+        foxyChirp("dizzy");
         setBubble(DIZZY_LINE);
         await later(1800);
       } else {
         setAct("land");
+        foxyChirp("land");
         await later(360);
       }
       setBubble(null);
@@ -656,6 +656,7 @@ export function AssistantRobot() {
       setDragging(true);
       setHover(false);
       window.setTimeout(() => { if (dragRef.current?.moved) setAct("held"); }, 0);
+      foxyChirp("pickup");
       setBubble(null);
     }
     const vw = window.innerWidth;
@@ -683,6 +684,25 @@ export function AssistantRobot() {
     moveTo(xRef.current, 0);
     setDragging(false);
     setSleeping(false);
+    unlockFoxySound();
+    const tapped = registerTap(tapsRef.current, Date.now());
+    tapsRef.current = tapped.taps;
+    if (tapped.hit) {
+      // Hit again and again: he gets cross instead of opening the chat.
+      window.clearTimeout(clickTimerRef.current);
+      window.clearTimeout(angryTimerRef.current);
+      setPress(false);
+      setChatOpen(false);
+      foxyChirp("angry");
+      setFaceOverride("angry");
+      setBubble(ANGRY_LINE);
+      angryTimerRef.current = window.setTimeout(() => {
+        setFaceOverride(null);
+        setBubble((b) => (b === ANGRY_LINE ? null : b));
+      }, 2600);
+      return;
+    }
+    foxyChirp("pet");
     if (chatOpen) {
       setChatOpen(false);
       return;
@@ -690,8 +710,6 @@ export function AssistantRobot() {
     const vw = window.innerWidth;
     setChatSide(xRef.current + robotWidth(vw) / 2 < vw / 2 ? "left" : "right");
     setPress(true);
-    unlockFoxySound();
-    foxyChirp("hello");
     pop("sparkles");
     window.clearTimeout(clickTimerRef.current);
     clickTimerRef.current = window.setTimeout(() => {
@@ -890,6 +908,10 @@ function FoxySvg({ burst }: { burst: { kind: "hearts" | "sparkles"; id: number }
                 <g className="fx-eyes-dizzy fx-stroke">
                   <path d="M40 61 m-5 0 a5 5 0 1 1 5 5 a3.4 3.4 0 1 1 -3.4 -3.4 a1.8 1.8 0 1 1 1.8 1.8" />
                   <path d="M72 61 m-5 0 a5 5 0 1 1 5 5 a3.4 3.4 0 1 1 -3.4 -3.4 a1.8 1.8 0 1 1 1.8 1.8" />
+                </g>
+                <g className="fx-eyes-angry">
+                  <path className="fx-brow" d="M30 49 L47 56 M82 49 L65 56" />
+                  <path className="fx-vein" d="M87 22 q5 1 5 6 M99 22 q-5 1 -5 6 M87 38 q5 -1 5 -6 M99 38 q-5 -1 -5 -6" />
                 </g>
                 <g className="fx-eyes-sleepy fx-stroke"><path d="M32 61 Q40 66 48 61" /><path d="M64 61 Q72 66 80 61" /></g>
               </g>

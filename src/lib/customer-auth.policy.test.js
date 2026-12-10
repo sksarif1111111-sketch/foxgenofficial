@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { ownsWebsiteOrder, safeCustomerRedirect, customerSignupMetadata, validSignupCode } from "./customer-auth.policy";
+import { ownsWebsiteOrder, safeCustomerRedirect, customerSignupMetadata } from "./customer-auth.policy";
 test("website customer can read only own website order", () => {
  expect(ownsWebsiteOrder({ channel: "website", customer_user_id: "a" }, "a")).toBe(true);
  expect(ownsWebsiteOrder({ channel: "website", customer_user_id: "b" }, "a")).toBe(false);
@@ -9,10 +9,6 @@ test("login returns to selected product, never external origins", () => { expect
 test("signup saves first name and optional middle name as display metadata only", () => {
  expect(customerSignupMetadata(" Mirza ", " Muzaffar ")).toEqual({ first_name: "Mirza", middle_name: "Muzaffar", last_name: "", country_code: "", display_name: "Mirza Muzaffar" });
  expect(customerSignupMetadata("Mirza", "").display_name).toBe("Mirza");
-});
-test("verification supports the hosted 6 to 8 digit code, not incomplete or nonnumeric codes", () => {
- expect(validSignupCode("123456")).toBe(true); expect(validSignupCode("12345678")).toBe(true);
- expect(validSignupCode("12345")).toBe(false); expect(validSignupCode("123456789")).toBe(false); expect(validSignupCode("12345a")).toBe(false);
 });
 import { signupEmailTaken } from './customer-auth.policy';
 test('an already-registered email is detected from the error or empty identities', () => {
