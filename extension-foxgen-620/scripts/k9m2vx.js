@@ -750,18 +750,25 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           sendResponse({ ok: false, error: "Format: FOXGEN-XXX-XXX" });
           return;
         }
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 15000);
+        /* A dropped connection or a waking service worker fails the first request: try twice before reporting it. */
         let resp;
-        try {
-          resp = await fetch(TRIVIS_API, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ licenseKey: key, key, deviceId: dev, device_id: dev, name }),
-            signal: ctrl.signal
-          });
-        } finally {
-          clearTimeout(t);
+        for (let attempt = 0; ; attempt++) {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 15000);
+          try {
+            resp = await fetch(TRIVIS_API, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ licenseKey: key, key, deviceId: dev, device_id: dev, name }),
+              signal: ctrl.signal
+            });
+            break;
+          } catch (err) {
+            if (attempt >= 1) throw err;
+            await new Promise((r) => setTimeout(r, 800));
+          } finally {
+            clearTimeout(t);
+          }
         }
         let data = await resp.json().catch(() => null);
         if ((!data || !data.ok) && typeof TRIVIS_API_FALLBACK !== "undefined") {
@@ -810,7 +817,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       } catch (e) {
         sendResponse({
           ok: false,
-          error: e && e.name === "AbortError" ? "Timeout" : "Network error"
+          error: e && e.name === "AbortError" ? "License server is slow. Tap Activate again." : "Could not reach the license server. Check your internet and tap Activate again."
         });
       }
     })();

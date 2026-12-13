@@ -23,3 +23,10 @@ export const FOXGEN_570 = {
   file: 'FoxGEN-Pro-5.70.zip',
   notes: 'PC edition: Store licence, live credits and local prompt files. Third-party account and chat services are not connected.',
 } as const;
+export const FOXGEN_620 = {
+  name: 'FoxGEN Pro',
+  version: '6.20',
+  href: '/foxgen-pro-6.20.zip',
+  file: 'FoxGEN-Pro-6.20.zip',
+  notes: 'Premium design with FoxGEN licence activation. Replace any older 6.20 copy with this one.',
+} as const;

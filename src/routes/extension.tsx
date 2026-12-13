@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Download, FolderOpen, KeyRound, MonitorCog, ToggleRight } from "lucide-react";
 import { BRAND } from "@/lib/brand";
-import { FOXGEN_540, FOXGEN_550, FOXGEN_570 } from "@/lib/extension-releases";
+import { FOXGEN_540, FOXGEN_550, FOXGEN_570, FOXGEN_620 } from "@/lib/extension-releases";
 import { ExtensionDownloadButton } from "@/components/site/extension-download-button";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -48,6 +48,11 @@ const RELEASES: Release[] = [
     notes: "Full FoxGEN branding and English interface. Available soon.",
     logo: BRAND.mark,
     comingSoon: true,
+  },
+  {
+    ...FOXGEN_620,
+    tag: "Premium edition",
+    logo: BRAND.mark,
   },
   {
     ...FOXGEN_570,
