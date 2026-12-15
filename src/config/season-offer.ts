@@ -1,11 +1,26 @@
 /**
- * The seasonal poster shown when a visitor enters the store.
+ * The seasonal campaign shown across the storefront.
  *
- * The poster only appears while the coupon named here is switched on and inside its dates
- * in Admin → Coupons; the percentage and end date shown always come from that coupon.
- * To change season, edit the name and coupon code here. No other code change is needed.
+ * Everything seasonal (entry poster, top bar, hero, sale sections, banner badges, snowfall,
+ * mascot greetings) only appears while the coupon named here is switched on and inside its
+ * dates in Admin → Coupons; the percentage and end date shown always come from that coupon.
+ * To change season, edit the wording and coupon code here. No other code change is needed.
  */
 export const SEASON_OFFER = {
   name: "Winter Offer",
   couponCode: "FOXYWINTER10",
+  /** Names the look in src/styles.css (html[data-season="winter"]). */
+  theme: "winter",
+  edition: "Winter Edition",
+  headline: "Hot Winter Offer",
+  tagline: "Cold Season. Hot Deals.",
+  heroText: "Discover exclusive winter offers on Lovable, ChatGPT, Gemini, premium AI tools and professional software.",
+  dealsCta: "Explore winter deals",
+  saleTitle: "The Big Winter Sale",
+  saleText: "Your favorite premium AI tools. Special seasonal savings.",
+  saleCta: "Shop winter deals",
+  barLines: ["Cold Season. Hot Deals.", "Winter special sale", "Unlock exclusive winter savings", "Your favorite AI tools at special winter prices"],
+  bannerBadges: ["Hot winter offer", "Winter special deal", "Winter mega sale", "Exclusive winter offer", "Festive savings", "Winter software sale", "Limited time winter deals", "Premium AI winter offers", "Cold season. Hot deals."],
+  footerGreeting: "Warm wishes and hot deals from Foxy AI Hub.",
+  greetings: ["Happy winter! How can I help you? ❄️", "Looking for a hot winter deal?", "Let me help you find the best winter offers!", "Stay warm and enjoy exclusive savings!"],
 } as const;

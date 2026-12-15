@@ -30,6 +30,7 @@ import {
   type ShopCatalog,
 } from "@/lib/shop.functions";
 import { ProductBanner } from "@/components/site/product-banner";
+import { SeasonStrip } from "@/components/site/season";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ProductLogo } from "@/components/site/product-logo";
@@ -357,6 +358,12 @@ function ShopPage() {
   const walletShort = method?.provider === "wallet" && total !== null && (wallet?.balance ?? 0) < total;
   const fmtMoney = (value: number) => (totalCurrency === "INR" ? `₹${value.toFixed(2)}` : `${value.toFixed(2)} USDT`);
   const inCheckout = ["quantity", "review", "pay", "email", "done"].includes(step);
+  // Checkout stays calm: seasonal snow is switched off while payment details are on screen.
+  useEffect(() => {
+    if (!inCheckout) return;
+    document.documentElement.dataset["checkout"] = "1";
+    return () => { delete document.documentElement.dataset["checkout"]; };
+  }, [inCheckout]);
 
   const summary = product && (
     <aside className="space-y-4 lg:sticky lg:top-24">
@@ -469,6 +476,7 @@ function ShopPage() {
         {/* LIST */}
         {step === "list" && (
           <div className="space-y-6">
+            {!query && category === "all" && <SeasonStrip cta={false} />}
             {catalog && !query && category === "all" && <ProductBanner products={catalog.products} label="Products available now" />}
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
               <label className="relative flex-1">

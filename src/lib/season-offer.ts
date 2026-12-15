@@ -26,3 +26,19 @@ export function liveSeasonOffer(rows: SeasonCouponRow[], name: string, couponCod
 export function seasonPosterPath(pathname: string): boolean {
   return !/^\/(admin|admin-access|hub|hub-admin|login|auth|reset-password|api|lovable)(\/|$)/.test(pathname);
 }
+
+/**
+ * Seasonal wording on a product banner. Only an offer that covers every product may label a
+ * product slide, so a product outside the coupon is never presented as discounted.
+ */
+export function seasonBannerBadge(offer: Pick<SeasonOffer, "allProducts"> | null, index: number, badges: readonly string[]): string | null {
+  if (!offer || !offer.allProducts || badges.length === 0) return null;
+  return badges[index % badges.length] ?? null;
+}
+
+/** Milliseconds left on the offer, or null when it has no end date or has already ended. */
+export function seasonTimeLeft(endsAt: string | null, now: number): number | null {
+  if (!endsAt) return null;
+  const left = Date.parse(endsAt) - now;
+  return Number.isFinite(left) && left > 0 ? left : null;
+}

@@ -23,3 +23,20 @@ test("the poster stays off Admin and sign-in pages", () => {
   expect(seasonPosterPath("/hub-admin")).toBe(false);
   expect(seasonPosterPath("/login")).toBe(false);
 });
+
+test("a product banner is only labelled with the winter offer when the coupon covers every product", () => {
+  const { seasonBannerBadge } = require("./season-offer");
+  const badges = ["Hot winter offer", "Festive savings"];
+  expect(seasonBannerBadge({ allProducts: true }, 0, badges)).toBe("Hot winter offer");
+  expect(seasonBannerBadge({ allProducts: true }, 3, badges)).toBe("Festive savings");
+  expect(seasonBannerBadge({ allProducts: false }, 0, badges)).toBeNull();
+  expect(seasonBannerBadge(null, 0, badges)).toBeNull();
+});
+
+test("the countdown only exists while the offer has a real end date in the future", () => {
+  const { seasonTimeLeft } = require("./season-offer");
+  const at = Date.parse("2026-12-31T18:00:00Z");
+  expect(seasonTimeLeft("2026-12-31T18:29:59Z", at)).toBe(1799000);
+  expect(seasonTimeLeft("2026-12-31T18:29:59Z", Date.parse("2026-12-31T18:30:00Z"))).toBeNull();
+  expect(seasonTimeLeft(null, at)).toBeNull();
+});

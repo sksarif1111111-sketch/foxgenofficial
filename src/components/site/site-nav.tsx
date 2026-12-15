@@ -9,6 +9,7 @@ import { AssistantRobot } from "@/components/site/assistant-robot";
 import { openAssistant } from "@/lib/assistant-events";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { SignInButton } from "@/components/site/customer-auth-dialog";
+import { SeasonBar, useSeasonOffer } from "@/components/site/season";
 
 const LINKS = [
   { to: "/", label: "Home" },
@@ -74,7 +75,10 @@ function MenuToggle({ open, onClick }: { open: boolean; onClick: () => void }) {
 }
 
 /** Compact floating navigation (skill B7) with a full height mobile panel. */
-export function SiteNav({ right, announcement }: { right?: ReactNode; announcement?: ReactNode }) {
+export function SiteNav({ right, announcement: pageAnnouncement }: { right?: ReactNode; announcement?: ReactNode }) {
+  // One bar at most: a page's own campaign bar wins over the seasonal one.
+  const season = useSeasonOffer();
+  const announcement = pageAnnouncement ?? (season ? <SeasonBar offer={season} /> : undefined);
   const { user } = useCustomerSession();
   const pathname = useLocation({ select: (l) => l.pathname });
   const [open, setOpen] = useState(false);
@@ -105,7 +109,7 @@ export function SiteNav({ right, announcement }: { right?: ReactNode; announceme
         <div className="flex justify-center px-4 pt-4">
         <nav
           aria-label="Main"
-          className="pointer-events-auto grid w-full max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-border/80 bg-card/85 py-2 pl-3 pr-2 shadow-lift backdrop-blur-xl animate-fade-up sm:flex sm:gap-4 sm:pl-4"
+          className="site-nav-bar pointer-events-auto relative grid w-full max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-border/80 bg-card/85 py-2 pl-3 pr-2 shadow-lift backdrop-blur-xl animate-fade-up sm:flex sm:gap-4 sm:pl-4"
         >
           <BrandMark />
           <ul className="mx-auto hidden items-center gap-1 lg:flex">

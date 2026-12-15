@@ -11,6 +11,7 @@ import {
   MagnifyingGlass,
   SealCheck,
   ShieldCheck,
+  Snowflake,
   Sparkle,
   SquaresFour,
   TelegramLogo,
@@ -38,6 +39,8 @@ import { categoryOf, type StoreCategoryId } from "@/lib/store-categories";
 import { timeAgo } from "@/lib/format";
 import { BRAND, BRAND_SHARE_IMAGE } from "@/lib/brand";
 import { openAssistant } from "@/lib/assistant-events";
+import { SEASON_OFFER } from "@/config/season-offer";
+import { SeasonSale, SeasonScenery, useSeasonOffer } from "@/components/site/season";
 
 const ease = "ease-[cubic-bezier(0.22,1,0.36,1)]";
 
@@ -123,6 +126,9 @@ function Home() {
   const showcase = useMemo(() => fullAnimationCatalogue(products), [products]);
   const promos = offers.data?.offers ?? [];
   const festive = useFestiveOffer();
+  // The seasonal hero stands in only when no dated festive offer already owns the hero.
+  const season = useSeasonOffer();
+  const seasonHero = season && !festive.live ? season : null;
   const festiveProduct = useMemo(() => (festive.live ? findOfferProduct(products, festive.offer.productName) : null), [festive.live, festive.offer.productName, products]);
 
   const links = site.data?.links ?? {};
@@ -153,14 +159,29 @@ function Home() {
 
       <main id="main">
         {/* HERO — existing copy and buttons on the left, white studio 3D scene behind/right */}
-        <section aria-labelledby="hero-title" className="hero-studio relative -mt-20 overflow-hidden pb-16 pt-28 sm:pt-36 lg:pb-24">
+        <section aria-labelledby="hero-title" className="hero-studio season-hero relative -mt-20 overflow-hidden pb-16 pt-28 sm:pt-36 lg:pb-24">
+          {seasonHero && <SeasonScenery className="winter-scenery-hero" />}
           <div className="container-page">
             <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-6">
               <div className="relative z-10 min-w-0 animate-fade-up">
-                <p className="caption-1 inline-flex items-center gap-2 rounded-lg border border-border bg-card/90 px-3 py-1.5 text-primary shadow-soft">
-                  <SealCheck size={16} weight="fill" /> Every payment checked by a person
-                </p>
+                {seasonHero ? (
+                  <p className="caption-3 inline-flex items-center gap-2 rounded-lg border border-border bg-card/90 px-3 py-1.5 uppercase tracking-wider text-primary shadow-soft">
+                    <Snowflake size={16} weight="bold" className="winter-twinkle" /> {BRAND.name} · {SEASON_OFFER.edition}
+                  </p>
+                ) : (
+                  <p className="caption-1 inline-flex items-center gap-2 rounded-lg border border-border bg-card/90 px-3 py-1.5 text-primary shadow-soft">
+                    <SealCheck size={16} weight="fill" /> Every payment checked by a person
+                  </p>
+                )}
                 <h1 id="hero-title" className="heading-3 text-hero-gradient mt-6 max-w-[760px] pb-1 [text-wrap:wrap] sm:heading-2 sm:leading-[1.1]">
+                  {seasonHero ? (
+                    <>
+                      {SEASON_OFFER.tagline.split(". ").map((part, i, all) => (
+                        <span key={part} className="block">{part}{i < all.length - 1 ? "." : ""}</span>
+                      ))}
+                    </>
+                  ) : (
+                  <>
                   <span className="sm:hidden">
                     Premium software.
                     <br />
@@ -173,8 +194,14 @@ function Home() {
                     <br />
                     better value in one place
                   </span>
+                  </>
+                  )}
                 </h1>
-                {festive.live ? (
+                {seasonHero ? (
+                  <p className="body-3 mt-6 max-w-[560px] text-muted-foreground lg:title-2 lg:font-normal">
+                    {SEASON_OFFER.heroText} <span className="font-semibold text-foreground">{seasonHero.percent}% off {seasonHero.allProducts ? "every product" : "selected products"} with code {seasonHero.code}.</span>
+                  </p>
+                ) : festive.live ? (
                   <p className="title-2 mt-6 max-w-[620px] font-normal text-muted-foreground">
                     Discover current offers for Lovable, ChatGPT, Gemini, AI tools and developer software, then press Buy now to start your order.
                   </p>
@@ -184,9 +211,15 @@ function Home() {
                   </p>
                 )}
                 <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <PrimaryCta live={festive.live} className="button-md" />
+                  {seasonHero ? (
+                    <Link to="/" hash="winter-sale" className="btn-glow button-md inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                      <Snowflake size={18} weight="bold" /> {SEASON_OFFER.dealsCta}
+                    </Link>
+                  ) : (
+                    <PrimaryCta live={festive.live} className="button-md" />
+                  )}
                   <Link to="/shop" className="button-md inline-flex items-center gap-2 rounded-xl border border-border bg-card/80 px-5 py-3 text-foreground shadow-soft transition duration-300 ease-weighted hover:-translate-y-0.5 hover:bg-card">
-                    Explore all offers <ArrowRight size={16} />
+                    {seasonHero ? "Shop all products" : "Explore all offers"} <ArrowRight size={16} />
                   </Link>
                 </div>
               </div>
@@ -219,6 +252,9 @@ function Home() {
           inStock={catalog.data ? live.length : null}
           reviewMinutes={reviewMinutes}
         />
+
+        {/* SEASONAL SALE — only while the season coupon really works */}
+        <SeasonSale products={products} />
 
         {/* ROTATING PRODUCT BANNER — real in-stock products with today's price */}
         {(catalog.isLoading || live.length > 0) && (

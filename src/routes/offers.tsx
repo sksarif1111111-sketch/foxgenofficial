@@ -6,6 +6,7 @@ import { ArrowRight, CalendarClock, RefreshCw, Tag } from "lucide-react";
 import { publicOffers } from "@/lib/offers.functions";
 import { shopCatalog } from "@/lib/shop.functions";
 import { SiteNav } from "@/components/site/site-nav";
+import { SeasonStrip } from "@/components/site/season";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ProductLogo } from "@/components/site/product-logo";
 import { ProductCard } from "@/components/site/product-card";
@@ -57,6 +58,7 @@ function OffersPage() {
       </header>
 
       <main id="main" className="container-page space-y-16 py-10 sm:py-14">
+        <SeasonStrip />
         <section>
           <div className="mb-6 flex items-center gap-2">
             <Tag className="size-5 text-primary" />

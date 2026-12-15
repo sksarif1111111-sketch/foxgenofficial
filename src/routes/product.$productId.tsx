@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, CaretRight, Package, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import { shopProductDetail } from "@/lib/shop.functions";
 import { SiteNav } from "@/components/site/site-nav";
+import { SeasonStrip, useSeasonOffer } from "@/components/site/season";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ProductLogo } from "@/components/site/product-logo";
 import { PriceTag, ProductCard, StockPill } from "@/components/site/product-card";
@@ -115,6 +116,7 @@ function ProductPage() {
               {p.stock_label.includes("available") && <p className="caption-3 mt-2 text-muted-foreground">{cleanProductText(p.stock_label)}</p>}
               {stats && (stats.sold > 0 || stats.ratingCount > 0) && <p className="caption-3 mt-2 text-foreground">{[stats.sold > 0 ? `🔥 ${stats.sold} sold` : "", stats.ratingCount > 0 && stats.ratingAvg !== null ? `⭐ ${stats.ratingAvg.toFixed(1)} (${stats.ratingCount} ratings)` : ""].filter(Boolean).join(" · ")}</p>}
             </div>
+            <SeasonNote />
             <QuickFacts facts={[["Duration", p.duration_label], ["Warranty", p.warranty_label ?? null], ["Delivery format", p.activation_method ? p.activation_method.replace(/_/g, " ") : null], ["Delivery type", delivery || null], ["Delivery time", p.delivery_time]]} />
             <div className="grid gap-3 sm:grid-cols-2">{purchase}<Button asChild variant="outline" className="h-12 rounded-lg"><Link to="/support">Contact support</Link></Button></div>
             <BuyOnTelegram productId={p.id} />
@@ -146,4 +148,10 @@ function QuickFacts({ facts }: { facts: Array<[string, string | null | undefined
   const shown = facts.filter((f): f is [string, string] => !!f[1] && !!cleanProductText(f[1]));
   if (!shown.length) return null;
   return <dl className="mb-6 grid grid-cols-2 gap-2">{shown.map(([label, value]) => <div key={label} className="min-w-0 rounded-lg border border-border bg-card px-3 py-2.5"><dt className="caption-4 text-muted-foreground">{label}</dt><dd className="body-6 mt-0.5 break-words font-semibold capitalize">{cleanProductText(value)}</dd></div>)}</dl>;
+}
+
+/** Seasonal coupon reminder; shown only when the coupon covers every product, so this product is surely included. */
+function SeasonNote() {
+  const offer = useSeasonOffer();
+  return offer?.allProducts ? <SeasonStrip cta={false} className="mb-6" /> : null;
 }

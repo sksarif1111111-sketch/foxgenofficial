@@ -321,3 +321,9 @@
 - [x] Bot alert sending: small claims, time budget, kept alive after the cron reply.
 - [x] Winter Offer: coupon FOXYWINTER10 (10%, until 31 Dec), entry poster with Santa hat and snowfall.
 - [ ] After Publish: confirm a scheduled sync succeeds and a real bot notice arrives — waiting for Publish.
+
+## Winter Edition storefront (Dec 16)
+- [x] Shared season offer hook; top bar with real countdown, hero, sale section, Shop/Offers/product strips, winter banner slides, footer greeting, Foxy greetings, lighter snowfall (off in checkout).
+- [x] Owner chose: no generated Santa/tree/gift pictures, icons and snow only.
+- [x] Owner chose: logo stays exactly as supplied, no Santa hat.
+

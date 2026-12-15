@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Lightning, ShieldCheck, Sparkle } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, Lightning, ShieldCheck, Snowflake, Sparkle, Tag } from "@phosphor-icons/react/dist/ssr";
 import { ProductLogo } from "@/components/site/product-logo";
 import type { CatalogProduct } from "@/components/site/product-card";
 import { useCurrency } from "@/components/site/currency-provider";
 import { cleanProductText } from "@/lib/product-content";
 import { bannerSlides, type BannerOfferLike } from "@/lib/product-banner";
+import { SEASON_OFFER } from "@/config/season-offer";
+import { seasonBannerBadge } from "@/lib/season-offer";
+import { useSeasonOffer } from "@/components/site/season";
 
 const TONE_COUNT = 5;
 const SLIDE_MS = 5000;
@@ -14,6 +17,8 @@ const SLIDE_MS = 5000;
 export function ProductBanner({ products, offers = [], loading = false, label = "Products available now" }: { products: CatalogProduct[]; offers?: BannerOfferLike[]; loading?: boolean; label?: string }) {
   const slides = useMemo(() => bannerSlides(products, offers), [products, offers]);
   const { currency, priceParts } = useCurrency();
+  const season = useSeasonOffer();
+  const Spark = season ? Snowflake : Sparkle;
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [mounted, setMounted] = useState(false);
@@ -61,6 +66,7 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
           const name = cleanProductText(product.name);
           const parts = priceParts(product, currency);
           const active = i === index;
+          const seasonBadge = slide.badge ? null : seasonBannerBadge(season, i, SEASON_OFFER.bannerBadges);
           return (
             <div
               key={slide.key}
@@ -68,7 +74,7 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${count}: ${name}`}
               data-active={active}
-              className={`pb-slide pb-tone-${i % TONE_COUNT} grid min-h-[240px] w-full shrink-0 snap-center grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-3xl p-5 sm:min-h-[300px] sm:gap-8 sm:p-8 lg:px-12`}
+              className={`pb-slide pb-tone-${i % TONE_COUNT} ${season ? "pb-season" : ""} grid min-h-[240px] w-full shrink-0 snap-center grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-3xl p-5 sm:min-h-[300px] sm:gap-8 sm:p-8 lg:px-12`}
             >
               {/* Decorative graphics */}
               <div className="pb-dots" aria-hidden="true" />
@@ -82,7 +88,7 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
 
               <div className="pb-copy relative z-[2] min-w-0">
                 <p className="caption-3 pb-chip w-fit">
-                  <Lightning size={14} weight="fill" /> {slide.badge ?? "Available now"}
+                  {seasonBadge ? <Snowflake size={14} weight="bold" /> : <Lightning size={14} weight="fill" />} {slide.badge ?? seasonBadge ?? "Available now"}
                 </p>
                 <h3 className="heading-6 mt-3 line-clamp-2 sm:heading-3">{slide.headline ?? name}</h3>
                 <p className="body-6 pb-soft mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -101,6 +107,11 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
                     <span className="caption-3 pb-soft">Price on request</span>
                   )}
                 </p>
+                {seasonBadge && season && (
+                  <p className="caption-3 pb-soft mt-2">
+                    <Tag size={14} weight="fill" className="mr-1 inline align-[-2px]" />Extra {season.percent}% off at checkout with code <span className="whitespace-nowrap font-mono tracking-wider text-[var(--pb-ink)]">{season.code}</span>
+                  </p>
+                )}
                 <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
                   <Link to="/shop" search={{ product: product.id, buy: true }} tabIndex={active ? 0 : -1} className="pb-buy button-sm inline-flex items-center gap-2 rounded-xl px-4 py-2.5 sm:px-5">
                     Buy now <ArrowRight size={14} weight="bold" />
@@ -115,9 +126,9 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
                 <div className="pb-halo" />
                 <div className="pb-ring" />
                 <div className="pb-ring pb-ring-inner" />
-                <Sparkle className="pb-spark left-0 top-2" size={18} weight="fill" />
-                <Sparkle className="pb-spark bottom-3 right-1 [animation-delay:900ms]" size={14} weight="fill" />
-                <Sparkle className="pb-spark right-6 top-0 hidden [animation-delay:1600ms] sm:block" size={10} weight="fill" />
+                <Spark className="pb-spark left-0 top-2" size={18} weight="fill" />
+                <Spark className="pb-spark bottom-3 right-1 [animation-delay:900ms]" size={14} weight="fill" />
+                <Spark className="pb-spark right-6 top-0 hidden [animation-delay:1600ms] sm:block" size={10} weight="fill" />
                 <div className="pb-tile">
                   {product.image_url ? (
                     <img src={product.image_url} alt="" width={128} height={128} loading={i === 0 ? "eager" : "lazy"} decoding="async" className="size-14 rounded-2xl object-contain sm:size-28" />

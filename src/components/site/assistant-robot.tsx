@@ -14,12 +14,15 @@ import foxyFootRight from "@/assets/foxy-rig-foot-right.webp.asset.json";
 import foxyEyeLeft from "@/assets/foxy-eye-left.webp.asset.json";
 import foxyEyeRight from "@/assets/foxy-eye-right.webp.asset.json";
 
+import { SEASON_OFFER } from "@/config/season-offer";
+import { useSeasonOffer } from "@/components/site/season";
+
 /** Loaded only when the visitor first opens the chat, so pages stay light. */
 const AssistantChatPopup = lazy(() => import("@/components/site/assistant-chat-popup"));
 
 const HOVER_LINE = "Hi! Need help? 💙";
 const HELLO = "Hi, I'm Foxy! What can I help you with?";
-const LINES = [HELLO, "Need help choosing? 💙", "Ask me anything!", "Instant delivery after approval ⚡"];
+const BASE_LINES = [HELLO, "Need help choosing? 💙", "Ask me anything!", "Instant delivery after approval ⚡"];
 const POINT_LINE = "This one is popular! 👀";
 const PRODUCT_LINE = "Want to know more about this? Ask me!";
 const CHECKOUT_LINE = "After payment, upload your screenshot + transaction ID. I'll keep it safe! 📸";
@@ -83,6 +86,10 @@ export function AssistantRobot() {
   const lastPointRef = useRef<number | null>(null);
   const pendingPointRef = useRef<1 | -1 | null>(null);
   const pendingWaveRef = useRef<string | null>(HELLO);
+  // Seasonal greetings join the usual lines only while the season offer is live.
+  const season = useSeasonOffer();
+  const linesRef = useRef<readonly string[]>(BASE_LINES);
+  linesRef.current = season ? [...SEASON_OFFER.greetings, ...BASE_LINES] : BASE_LINES;
   const lastInteractRef = useRef(Date.now());
   const manualRef = useRef(0);
   const clickTimerRef = useRef(0);
@@ -397,7 +404,8 @@ export function AssistantRobot() {
         return PRODUCT_LINE;
       }
       lineRef.current += 1;
-      return LINES[lineRef.current % LINES.length] ?? HELLO;
+      const lines = linesRef.current;
+      return lines[lineRef.current % lines.length] ?? HELLO;
     };
     /** Soft hop turn: squash, hop, mirror while small at the top, land. Never a thin spin. */
     const turnTo = async (d: 1 | -1) => {

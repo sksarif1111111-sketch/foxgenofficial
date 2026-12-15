@@ -6,6 +6,9 @@ import { BrandMark } from "@/components/site/site-nav";
 import { AdminAccessDialog } from "@/components/admin/admin-access-form";
 import { publicSiteInfo } from "@/lib/site.functions";
 import { BRAND } from "@/lib/brand";
+import { Snowflake } from "@phosphor-icons/react/dist/ssr";
+import { SEASON_OFFER } from "@/config/season-offer";
+import { useSeasonOffer } from "@/components/site/season";
 
 const COLUMNS = [
   {
@@ -39,6 +42,7 @@ export function SiteFooter() {
   const load = useServerFn(publicSiteInfo);
   const { data } = useQuery({ queryKey: ["site-info"], queryFn: () => load() });
   const l = data?.links ?? {};
+  const season = useSeasonOffer();
   const social = [
     l.telegram_channel_1 && { href: l.telegram_channel_1, label: l.telegram_channel_1_name ?? "Telegram", Icon: TelegramLogo },
     l.whatsapp_url && { href: l.whatsapp_url, label: "WhatsApp channel", Icon: WhatsappLogo },
@@ -47,11 +51,12 @@ export function SiteFooter() {
   ].filter(Boolean) as Array<{ href: string; label: string; Icon: typeof TelegramLogo }>;
 
   return (
-    <footer className="surface-ink mt-24">
+    <footer className="site-footer surface-ink relative mt-24">
       <div className="container-page grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="max-w-sm space-y-4">
           <BrandMark tone="inverse" />
           <img src={BRAND.logo} alt={`${BRAND.name} premium digital store`} width={176} height={176} loading="lazy" decoding="async" className="size-36 object-contain sm:size-44" />
+          {season && <p className="title-4 flex items-center gap-2 text-primary"><Snowflake size={16} weight="bold" className="winter-twinkle shrink-0" aria-hidden="true" /> {SEASON_OFFER.footerGreeting}</p>}
           <p className="body-6 text-muted-foreground">
             Software offers for Lovable, ChatGPT, Gemini and other tools. Order on the website or in our Telegram bot; every payment is checked by a person before delivery.
           </p>
