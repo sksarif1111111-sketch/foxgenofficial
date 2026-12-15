@@ -1,3 +1,4 @@
+import { BRAND_SHARE_IMAGE } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,6 +22,8 @@ export const Route = createFileRoute("/offers")({
       { property: "og:description", content: "Current promotions and live supplier deals with verified prices." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image", content: BRAND_SHARE_IMAGE },
+      { name: "twitter:image", content: BRAND_SHARE_IMAGE },
     ],
   }),
   component: OffersPage,

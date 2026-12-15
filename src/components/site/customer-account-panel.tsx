@@ -1,3 +1,4 @@
+import { BrandIcon } from "@/components/site/brand-icon";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -69,7 +70,7 @@ export function CustomerAccountPanel({ user, memberNumber, signOut }: { user: Us
     <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
       <div className="flex min-w-0 items-center gap-4">
         <span className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary heading-4">{initials}</span>
-        <div className="min-w-0"><p className="caption-3 text-muted-foreground">{memberLabel(memberNumber)} · My account</p><h1 className="heading-4 mt-2 break-words">{savedName || "Your store account"}</h1><p className="body-6 mt-2 break-all text-muted-foreground">{user.email}</p><p className="caption-3 mt-2 flex items-center gap-2 text-success"><CheckCircle size={16} weight="fill"/>Email verified</p></div>
+        <div className="min-w-0"><p className="caption-3 flex items-center gap-2 text-muted-foreground"><BrandIcon size={18} />{memberLabel(memberNumber)} · My account</p><h1 className="heading-4 mt-2 break-words">{savedName || "Your store account"}</h1><p className="body-6 mt-2 break-all text-muted-foreground">{user.email}</p><p className="caption-3 mt-2 flex items-center gap-2 text-success"><CheckCircle size={16} weight="fill"/>Email verified</p></div>
       </div>
       <Button variant="outline" onClick={signOut}>Sign out</Button>
     </header>

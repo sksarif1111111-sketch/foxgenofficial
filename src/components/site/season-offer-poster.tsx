@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Check, Copy, ShoppingBagOpen, Snowflake } from "@phosphor-icons/react/dist/ssr";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { BRAND } from "@/lib/brand";
+import { BrandIcon, SeasonalFavicon } from "@/components/site/brand-icon";
 import { publicSeasonOffer } from "@/lib/season-offer.functions";
 import { seasonPosterPath } from "@/lib/season-offer";
 
@@ -18,18 +19,6 @@ export function Snowfall({ className = "" }: { className?: string }) {
         <span key={i} className="winter-flake" style={{ left: `${(i * 37 + 11) % 100}%`, animationDelay: `${-((i * 1.37) % 9)}s`, animationDuration: `${7 + (i % 6) * 1.4}s`, ["--flake" as string]: `${3 + (i % 4) * 1.5}px`, ["--drift" as string]: `${(i % 2 ? 1 : -1) * (12 + (i % 5) * 8)}px` }} />
       ))}
     </div>
-  );
-}
-
-/** Santa hat drawn for this store; colours come from the winter tokens in styles.css. */
-export function SantaHat({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 120 100" aria-hidden="true" className={className}>
-      <path className="santa-hat-body" d="M18 74C22 40 46 14 78 16c14 1 26 10 32 24-10-6-20-7-28-3 10 10 16 22 18 37z" />
-      <path className="santa-hat-shade" d="M82 37c10 10 16 22 18 37H70c6-12 9-24 12-37z" />
-      <rect className="santa-hat-trim" x="8" y="68" width="100" height="22" rx="11" />
-      <circle className="santa-hat-trim" cx="108" cy="42" r="11" />
-    </svg>
   );
 }
 
@@ -67,15 +56,13 @@ export function SeasonOfferPoster() {
 
   return (
     <>
+      <SeasonalFavicon live />
       <Snowfall className="winter-snow-site" />
       <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
         <DialogContent className="winter-poster max-w-[400px] gap-0 overflow-hidden p-0 sm:p-0" overlayClassName="winter-poster-overlay">
           <Snowfall />
           <div className="relative flex flex-col items-center px-6 pb-6 pt-10 text-center">
-            <div className="relative">
-              <img src={BRAND.mark} alt={BRAND.name} width={96} height={96} className="size-24 rounded-3xl object-cover" />
-              <SantaHat className="winter-hat absolute -left-5 -top-9 w-20" />
-            </div>
+            <BrandIcon size={104} alt={BRAND.name} festive priority />
             <p className="caption-3 mt-6 inline-flex items-center gap-1.5 uppercase tracking-wider">
               <Snowflake size={14} weight="bold" aria-hidden="true" /> {BRAND.name}
             </p>

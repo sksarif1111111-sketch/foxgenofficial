@@ -46,6 +46,7 @@ import { adminAccessStatus, lockAdmin } from "@/lib/admin-access.functions";
 import { botDashboard } from "@/lib/control.functions";
 import { ExtensionAccessDialog } from "@/components/admin/extension-access";
 import { BRAND } from "@/lib/brand";
+import { BrandIcon } from "@/components/site/brand-icon";
 
 export type AdminNavId =
   | "Dashboard" | "Analytics" | "Activity"
@@ -267,7 +268,7 @@ function SidebarBody({ active, onSelect, onNavigate }: { active: AdminNavId; onS
     <div className="flex h-full flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
       <div className="space-y-4 px-4 pb-3 pt-5">
         <Link to="/" className="flex items-center gap-2.5">
-          <img src={BRAND.mark} alt="" width={36} height={36} className="size-9 rounded-xl bg-ink object-cover shadow-ember" />
+          <BrandIcon size={36} festive={false} priority />
           <span className="font-display text-lg font-bold tracking-tight text-foreground">
             {BRAND.short} <span className="text-primary">{BRAND.suffix}</span>
           </span>

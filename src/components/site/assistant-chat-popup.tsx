@@ -1,3 +1,4 @@
+import { BrandIcon } from "@/components/site/brand-icon";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -46,8 +47,8 @@ export default function AssistantChatPopup({ onClose, side = "right" }: { onClos
       className={`assistant-pop fixed bottom-[86px] z-[60] ${side === "left" ? "left-4" : "right-4"} flex h-[min(400px,calc(100dvh-112px))] w-[min(320px,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-lift sm:bottom-[124px] sm:h-[min(520px,calc(100dvh-150px))] sm:w-[370px]`}
     >
       <div className="flex items-center gap-3 border-b border-border bg-accent/60 px-4 py-3">
-        <span className="relative flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <span className="title-4 font-bold">AI</span>
+        <span className="relative flex size-9 items-center justify-center">
+          <BrandIcon size={34} />
           <span className="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-card bg-success" />
         </span>
         <span className="min-w-0 flex-1 leading-tight">

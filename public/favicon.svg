@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Foxy AI Hub">
+<defs><linearGradient id="g" x1="3" y1="20" x2="61" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#22d3ee"/><stop offset=".42" stop-color="#3b82f6"/><stop offset=".72" stop-color="#a855f7"/><stop offset="1" stop-color="#e03cf0"/></linearGradient></defs>
+<path fill="url(#g)" fill-rule="evenodd" d="M5 5 25.5 19.5 32 25l6.5-5.5L59 5l-2.2 24.5L61 38 32 61 3 38l4.2-8.5Zm9.5 28.5 4.2 7.2 9-2.4Zm35 0-13.2 4.8 9 2.4ZM32 50.5l-3.8 3.2L32 57l3.8-3.3Z"/>
+<path fill="#fff" fill-opacity=".2" d="M5 5 25.5 19.5 14 23.5ZM32 25l8 12-8 11-8-11Z"/>
+<path fill="#1e1b4b" fill-opacity=".2" d="M59 5 38.5 19.5 50 23.5ZM61 38 32 61l13-23Z"/>
+<path fill="#fff" fill-opacity=".14" d="M3 38 32 61 19 38Z"/>
+</svg>

@@ -6,6 +6,7 @@ import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { safeCustomerRedirect } from "@/lib/customer-auth.policy";
 import { BRAND } from "@/lib/brand";
+import { BrandIcon } from "@/components/site/brand-icon";
 
 export const Route = createFileRoute("/login")({
   validateSearch: (s: Record<string, unknown>) => ({ redirect: safeCustomerRedirect(s["redirect"]) }),
@@ -24,7 +25,7 @@ function LoginPage() {
   const complete = useCallback(async () => { await navigate({ to: redirect, replace: true }); }, [redirect, navigate]);
   return <div className="min-h-dvh bg-background text-foreground">
     <SiteNav/>
-    <main id="main" className="container-page flex min-h-[60dvh] items-center justify-center py-16"><div className="text-center"><img src={BRAND.mark} alt="" width={64} height={64} className="brand-logo mx-auto mb-6 size-16 rounded-lg"/><h1 className="heading-4">{BRAND.name}</h1></div></main>
+    <main id="main" className="container-page flex min-h-[60dvh] items-center justify-center py-16"><div className="text-center"><BrandIcon size={64} className="mx-auto mb-6" priority /><h1 className="heading-4">{BRAND.name}</h1></div></main>
     <SiteFooter/>
     <Dialog open onOpenChange={open => { if (!open) void navigate({ to: "/", replace: true }); }}>
       <DialogContent className="customer-auth-modal max-w-[384px] gap-0 p-5 sm:p-6" overlayClassName="customer-auth-overlay"><CustomerAuthForm redirect={redirect} onComplete={complete}/></DialogContent>

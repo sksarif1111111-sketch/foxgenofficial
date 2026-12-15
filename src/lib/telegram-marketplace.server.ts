@@ -147,7 +147,7 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     if(!found){await send('Product unavailable.');return true;}
     const {p}=found;
     const web:Button={text:'🌐 View on website',url:`${site}/product/${p.id}`};
-    const image=p.image_url||p.logo_url||BRAND.mark;
+    const image=p.image_url||p.logo_url||BRAND.logo;
     const card=botProductCard({...p,warranty_label:found.row.warranty_label,requires_buyer_email:false,delivery_method:'telegram_chat'}, botCurrency, stats);
     if(!p.purchasable){
       const sub=await db.from('product_stock_alerts').select('id').eq('profile_id',profile.id).eq('product_id',p.id).is('notified_at',null).maybeSingle();

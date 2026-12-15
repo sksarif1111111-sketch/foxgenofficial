@@ -57,7 +57,7 @@ export async function queueProductAlert(kind: ProductAlertKind, productId: strin
   const stock = trackedStock(row);
   if (kind === "product_low" && !(stock !== null && stock >= 1 && stock <= LOW_STOCK_UNITS)) return { ok: false, reason: "Stock is no longer down to the last units." };
   const site = (settings["site_url"] || "https://foxyaihub.com").replace(/\/+$/, "");
-  const rawImage = product.image_url || product.logo_url || BRAND.mark;
+  const rawImage = product.image_url || product.logo_url || BRAND.logo;
   const image = rawImage.startsWith("/") ? `${site}${rawImage}` : rawImage;
   const message = productNotice(kind, product, stock, note);
   // Only New and Hot carry the product picture; stock and update notices stay small.
@@ -219,7 +219,7 @@ export async function processResellerNotices(): Promise<number> {
       const settings = await getSettings();
       const product = shapeProduct(row as Record<string, unknown>, "website", Number(settings["inr_per_usd"]) || 100);
       const site = (settings["site_url"] || "https://foxyaihub.com").replace(/\/+$/, "");
-      const rawImage = product.image_url || product.logo_url || BRAND.mark;
+      const rawImage = product.image_url || product.logo_url || BRAND.logo;
       const image = rawImage.startsWith("/") ? `${site}${rawImage}` : rawImage;
       const message = productNotice(event.kind as ProductAlertKind, product, trackedStock(row));
       const { data: completed, error: completeError } = await db.rpc("complete_reseller_notice", { _event_id: event.id, _message: message, _image: event.kind === "product_new" && /^https:\/\//.test(image) ? image : "" });

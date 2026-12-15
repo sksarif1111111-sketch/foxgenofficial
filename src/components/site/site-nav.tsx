@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ShoppingBagOpen, UserCircle } from "@phosphor-icons/react/dist/ssr";
 import { AdminAccessDialog } from "@/components/admin/admin-access-form";
 import { BRAND } from "@/lib/brand";
+import { BrandIcon } from "@/components/site/brand-icon";
 import { AssistantRobot } from "@/components/site/assistant-robot";
 import { openAssistant } from "@/lib/assistant-events";
 import { ThemeToggle } from "@/components/site/theme-toggle";
@@ -28,7 +29,7 @@ const ease = "ease-[cubic-bezier(0.22,1,0.36,1)]";
 export function BrandMark({ compact = false, tone = "default" }: { compact?: boolean; tone?: "default" | "inverse" }) {
   return (
     <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${BRAND.name} home`}>
-      <img src={BRAND.mark} alt="" width={48} height={48} decoding="async" className="size-11 shrink-0 rounded-xl bg-ink object-cover shadow-soft ring-1 ring-border sm:size-12" />
+      <BrandIcon size={40} priority />
       {!compact && (
         <span className={`min-w-0 truncate whitespace-nowrap text-xl font-semibold leading-none tracking-tight max-[339px]:text-lg lg:text-lg xl:text-xl`}>{BRAND.name}</span>
       )}

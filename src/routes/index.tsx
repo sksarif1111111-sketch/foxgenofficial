@@ -36,7 +36,7 @@ import { Faq, type FaqItem } from "@/components/home/faq";
 import { FestiveOfferSection, HeroOfferVisual, OfferAnnouncementBar, PrimaryCta, findOfferProduct, useFestiveOffer } from "@/components/home/festive-offer";
 import { categoryOf, type StoreCategoryId } from "@/lib/store-categories";
 import { timeAgo } from "@/lib/format";
-import { BRAND } from "@/lib/brand";
+import { BRAND, BRAND_SHARE_IMAGE } from "@/lib/brand";
 import { openAssistant } from "@/lib/assistant-events";
 
 const ease = "ease-[cubic-bezier(0.22,1,0.36,1)]";
@@ -65,6 +65,8 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "Genuine digital products for Lovable, ChatGPT, Gemini and developer tools, with fast order processing and a 30 minute delivery guarantee." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image", content: BRAND_SHARE_IMAGE },
+      { name: "twitter:image", content: BRAND_SHARE_IMAGE },
       { name: "twitter:title", content: "Foxy AI Hub — Premium software access" },
       { name: "twitter:description", content: "Current offers for Lovable, ChatGPT, Gemini and developer tools." },
     ],

@@ -10,6 +10,7 @@ import { customerSignupMetadata, signupEmailTaken } from "@/lib/customer-auth.po
 import { countryOptions, flagOf } from "@/lib/countries";
 import { Eye, EyeSlash, EnvelopeSimple, LockKey, ArrowRight, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import { BRAND } from "@/lib/brand";
+import { BrandIcon } from "@/components/site/brand-icon";
 
 export function CustomerAuthForm({ redirect, onComplete }: { redirect: string; onComplete: () => Promise<void> }) {
   const { user, refresh } = useCustomerSession();
@@ -82,7 +83,7 @@ export function CustomerAuthForm({ redirect, onComplete }: { redirect: string; o
   }); };
   const heading = mode === "signup" ? "A little hello, a new account" : mode === "verify" ? "Verify your email" : mode === "forgot" ? "Forgot your password?" : "Lovely to see you again";
   return <div className="customer-auth-form">
-    <div className="mb-4 flex items-center gap-3 pr-6"><img src={BRAND.mark} alt="" width={40} height={40} className="brand-logo size-10 rounded-lg object-cover"/><div><p className="title-4 font-bold">{BRAND.name}</p><p className="caption-3 text-muted-foreground">Your store, your account</p></div></div>
+    <div className="mb-4 flex items-center gap-3 pr-6"><BrandIcon size={40} priority /><div><p className="title-4 font-bold">{BRAND.name}</p><p className="caption-3 text-muted-foreground">Your store, your account</p></div></div>
     <DialogTitle className="heading-6 text-foreground">{heading}</DialogTitle>
     <DialogDescription className="body-6 mb-4 mt-2 break-words">{mode === "verify" ? email : mode === "signup" ? "Make yourself at home." : mode === "forgot" ? "We’ll send you a secure reset link." : "Pick up where you left off."}</DialogDescription>
     {(mode === "login" || mode === "signup") && <>

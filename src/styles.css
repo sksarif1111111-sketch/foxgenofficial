@@ -1890,3 +1890,8 @@ main > section.bg-card, footer {
   .winter-flake { animation: none !important; display: none; }
   .winter-poster, .winter-poster-overlay { animation: none !important; }
 }
+
+/* Brand symbol on loading screens: a gentle breath, still for reduced motion. */
+@keyframes brand-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.92); opacity: 0.75; } }
+.brand-loader-icon { animation: brand-breathe 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+@media (prefers-reduced-motion: reduce) { .brand-loader-icon { animation: none; } }

@@ -1,3 +1,4 @@
+import { BrandIcon } from "@/components/site/brand-icon";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell } from "@phosphor-icons/react/dist/ssr";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,7 +31,7 @@ export function CustomerNotices({ userId }: { userId: string }) {
         : !notices.data?.length ? <p className="body-6 mt-4 text-muted-foreground">No notifications yet.</p>
         : <ul className="mt-4 space-y-3">{notices.data.map((n) => (
           <li key={n.id} className={`rounded-lg border p-4 ${n.read_at ? "border-border" : "border-primary/30 bg-primary/5"}`}>
-            <p className="title-4">{n.title}</p>
+            <p className="title-4 flex items-center gap-2"><BrandIcon size={20} /><span className="min-w-0 break-words">{n.title}</span></p>
             <p className="body-6 mt-1 whitespace-pre-line break-words">{n.body}</p>
             <p className="caption-3 mt-2 text-muted-foreground">{new Date(n.created_at).toLocaleString("en-GB")}</p>
           </li>))}</ul>}

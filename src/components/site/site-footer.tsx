@@ -51,6 +51,7 @@ export function SiteFooter() {
       <div className="container-page grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="max-w-sm space-y-4">
           <BrandMark tone="inverse" />
+          <img src={BRAND.logo} alt={`${BRAND.name} premium digital store`} width={176} height={176} loading="lazy" decoding="async" className="size-36 object-contain sm:size-44" />
           <p className="body-6 text-muted-foreground">
             Software offers for Lovable, ChatGPT, Gemini and other tools. Order on the website or in our Telegram bot; every payment is checked by a person before delivery.
           </p>

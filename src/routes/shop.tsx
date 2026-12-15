@@ -1,3 +1,5 @@
+import { BRAND_SHARE_IMAGE } from "@/lib/brand";
+import { BrandIcon } from "@/components/site/brand-icon";
 import { Button } from "@/components/ui/button";
 import { useCustomerSession } from "@/components/site/customer-session";
 import { SignInButton, useCustomerSignIn } from "@/components/site/customer-auth-dialog";
@@ -63,6 +65,8 @@ export const Route = createFileRoute("/shop")({
       { property: "og:description", content: "Premium software and AI tools with owner-reviewed payments and email delivery." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:image", content: BRAND_SHARE_IMAGE },
+      { name: "twitter:image", content: BRAND_SHARE_IMAGE },
     ],
   }),
   component: ShopPage,
@@ -428,7 +432,8 @@ function ShopPage() {
                 </>
               )}
             </nav>
-            <h1 className="mt-2 heading-5 sm:heading-3">
+            <h1 className="mt-2 flex items-center gap-2 heading-5 sm:heading-3">
+              {inCheckout && <BrandIcon size={32} />}
               {step === "orders" ? "My orders" : inCheckout ? "Checkout" : step === "detail" ? "Product details" : "All products"}
             </h1>
             {step === "list" && (

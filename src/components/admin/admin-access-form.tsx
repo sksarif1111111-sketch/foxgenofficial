@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { BRAND } from "@/lib/brand";
+import { BrandIcon } from "@/components/site/brand-icon";
 import { unlockAdmin } from "@/lib/admin-access.functions";
 
 type Destination = "/hub-admin" | "/admin";
@@ -78,7 +79,7 @@ export function AdminAccessForm({ redirect, onDone }: { redirect: Destination; o
 export function AdminAccessHeader({ title = "Control Center" }: { title?: string }) {
   return (
     <div className="flex min-w-0 items-center gap-3 pr-5">
-      <img src={BRAND.mark} alt={BRAND.name} width={44} height={44} className="size-9 shrink-0 rounded-lg bg-ink object-cover ring-1 ring-border sm:size-11" />
+      <BrandIcon size={40} alt={BRAND.name} festive={false} priority />
       <div className="min-w-0">
         <p className="eyebrow text-primary">{BRAND.name}</p>
         <h2 className="text-lg font-bold sm:text-xl">{title}</h2>
