@@ -1,0 +1,28 @@
+import { normalizeCouponCode } from "@/lib/coupons";
+
+export type SeasonCouponRow = {
+  code: string; aliases: string[] | null; discount_type: string; value: number | string; active: boolean;
+  starts_at: string | null; ends_at: string | null; product_ids: string[] | null; channels: string[] | null;
+};
+export type SeasonOffer = { name: string; code: string; percent: number; endsAt: string | null; allProducts: boolean };
+
+/**
+ * The seasonal poster may only advertise a discount that checkout will really give:
+ * the named coupon must be on, inside its dates, a percentage, and usable on the website.
+ */
+export function liveSeasonOffer(rows: SeasonCouponRow[], name: string, couponCode: string, now = new Date()): SeasonOffer | null {
+  const wanted = normalizeCouponCode(couponCode);
+  const coupon = rows.find((row) => normalizeCouponCode(row.code) === wanted || (row.aliases ?? []).some((alias) => normalizeCouponCode(alias) === wanted));
+  if (!coupon || !coupon.active || coupon.discount_type !== "percent") return null;
+  if (!(coupon.channels ?? []).includes("website")) return null;
+  if (coupon.starts_at && new Date(coupon.starts_at) > now) return null;
+  if (coupon.ends_at && new Date(coupon.ends_at) <= now) return null;
+  const percent = Number(coupon.value);
+  if (!Number.isFinite(percent) || percent <= 0 || percent > 100) return null;
+  return { name, code: coupon.code, percent, endsAt: coupon.ends_at, allProducts: (coupon.product_ids ?? []).length === 0 };
+}
+
+/** The poster interrupts a visitor once per browser session, on storefront pages only. */
+export function seasonPosterPath(pathname: string): boolean {
+  return !/^\/(admin|admin-access|hub|hub-admin|login|auth|reset-password|api|lovable)(\/|$)/.test(pathname);
+}

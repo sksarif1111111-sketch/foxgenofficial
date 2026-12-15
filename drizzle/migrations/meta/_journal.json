@@ -393,6 +393,13 @@
       "when": 1797346845336,
       "tag": "0055_product_fixed_markup",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797374033934,
+      "tag": "0056_bot_alert_sending_index",
+      "breakpoints": true
     }
   ]
 }

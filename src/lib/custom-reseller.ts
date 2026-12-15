@@ -154,6 +154,21 @@ export function customFeedDisplayUrl(input: string) {
   }
 }
 
+/** CRM bookkeeping stores a three letter currency; stablecoins such as USDT are booked as USD. */
+export function crmCurrency(value: unknown): string {
+  const code = String(value ?? "").trim().toUpperCase();
+  if (code === "USDT" || code === "USDC") return "USD";
+  return /^[A-Z]{3}$/.test(code) ? code : "USD";
+}
+
+const stable = (value: unknown): string => JSON.stringify(value ?? null, (_key, v: unknown) =>
+  v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
+
+/** True when saving `next` would change `row`; lets a frequent sync skip writes that change nothing. */
+export function rowDiffers(row: Record<string, unknown>, next: Record<string, unknown>, ignore: readonly string[] = []): boolean {
+  return Object.keys(next).some((key) => !ignore.includes(key) && stable(row[key]) !== stable(next[key]));
+}
+
 export function initialCustomPrices(sourcePrice: number, currency: string, configuredInrRate: number) {
   const rate = Number.isFinite(configuredInrRate) && configuredInrRate > 0 ? configuredInrRate : 100;
   const price = Math.max(0, sourcePrice);

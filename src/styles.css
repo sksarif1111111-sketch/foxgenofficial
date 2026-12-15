@@ -1842,3 +1842,51 @@ main > section.bg-card, footer {
   0%, 100% { box-shadow: var(--shadow-ember), 0 0 0 1px color-mix(in oklch, var(--primary) 12%, transparent); }
   50% { box-shadow: var(--shadow-ember), 0 0 0 1px color-mix(in oklch, var(--brand-violet) 30%, transparent), 0 0 28px -4px color-mix(in oklch, var(--primary) 35%, transparent); }
 }
+
+/* Winter Offer poster and snowfall. Night sky in both themes so the snow always shows. */
+:root {
+  --winter-night: oklch(0.17 0.06 272);
+  --winter-night-deep: oklch(0.12 0.045 278);
+  --winter-snow: oklch(0.985 0.008 250);
+  --winter-muted: oklch(0.82 0.035 258);
+  --winter-glow-blue: oklch(0.7 0.17 248);
+  --winter-glow-violet: oklch(0.62 0.22 300);
+  --santa-red: oklch(0.58 0.22 26);
+  --santa-red-deep: oklch(0.47 0.19 26);
+}
+.winter-poster-overlay { z-index: 80; background: color-mix(in oklch, var(--winter-night-deep) 72%, transparent); backdrop-filter: blur(10px); }
+.winter-poster {
+  z-index: 81; color: var(--winter-snow); border-color: color-mix(in oklch, var(--winter-glow-blue) 45%, transparent); border-radius: 1.5rem;
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in oklch, var(--winter-glow-blue) 38%, transparent), transparent 62%),
+    radial-gradient(90% 60% at 100% 100%, color-mix(in oklch, var(--winter-glow-violet) 34%, transparent), transparent 60%),
+    linear-gradient(var(--winter-night), var(--winter-night-deep));
+  box-shadow: 0 24px 80px -24px color-mix(in oklch, var(--winter-glow-violet) 70%, transparent), 0 0 0 1px color-mix(in oklch, var(--winter-snow) 8%, transparent) inset;
+}
+.winter-poster > button { color: var(--winter-snow); z-index: 2; }
+.winter-muted { color: var(--winter-muted); }
+.winter-percent { font-size: 3rem; line-height: 1; font-weight: 700; color: var(--winter-snow); text-shadow: 0 0 28px color-mix(in oklch, var(--winter-glow-blue) 80%, transparent); }
+.winter-code { border: 1px dashed color-mix(in oklch, var(--winter-snow) 45%, transparent); background: color-mix(in oklch, var(--winter-snow) 9%, transparent); }
+.winter-copy { background: var(--winter-snow); color: var(--winter-night-deep); transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+.winter-copy:hover { transform: translateY(-1px); }
+.winter-hat { transform: rotate(-18deg); filter: drop-shadow(0 6px 10px color-mix(in oklch, var(--winter-night-deep) 70%, transparent)); }
+.santa-hat-body { fill: var(--santa-red); }
+.santa-hat-shade { fill: var(--santa-red-deep); }
+.santa-hat-trim { fill: var(--winter-snow); }
+.winter-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.winter-snow-site { position: fixed; z-index: 40; }
+.winter-flake {
+  position: absolute; top: -12px; width: var(--flake, 4px); height: var(--flake, 4px); border-radius: 9999px;
+  background: var(--winter-snow); opacity: 0.85; box-shadow: 0 0 6px color-mix(in oklch, var(--winter-glow-blue) 70%, transparent);
+  animation: winter-fall 9s linear infinite; will-change: transform;
+}
+/* On light pages white snow would vanish, so site snow takes the brand blue there. */
+:root:not(.dark) .winter-snow-site .winter-flake { background: color-mix(in oklch, var(--winter-glow-blue) 70%, var(--winter-snow)); opacity: 0.7; }
+@keyframes winter-fall {
+  from { transform: translate3d(0, -12px, 0); }
+  to { transform: translate3d(var(--drift, 20px), 105vh, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .winter-flake { animation: none !important; display: none; }
+  .winter-poster, .winter-poster-overlay { animation: none !important; }
+}

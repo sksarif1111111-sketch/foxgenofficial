@@ -28,7 +28,7 @@ export const botNotifyProduct = createServerFn({ method: "POST" }).middleware([r
 /** One sending round; the Admin page calls it in a loop so delivery starts at once instead of waiting for the timer. */
 export const botAlertsPump = createServerFn({ method: "POST" }).middleware([requireAdminPassword]).handler(async () => {
   const { pumpBotAlerts } = await import("@/lib/bot-alerts.server");
-  return pumpBotAlerts(1);
+  return pumpBotAlerts(6000);
 });
 
 export const botAlertsSetNight = createServerFn({ method: "POST" }).middleware([requireAdminPassword])

@@ -39,3 +39,27 @@ test('a failed reseller request leaves all prior prices and stock untouched',asy
  expect(state.writes.filter(w=>['products','crm_products'].includes(w.table))).toHaveLength(0);
  globalThis.fetch=originalFetch;
 });
+test('a supplier that lists a new product in USDT no longer stops the whole sync',async()=>{
+ // Dec 14 2026: one new USDT product made every sync fail, so no price followed the reseller for a day and a half.
+ const feed=globalThis.fetch;
+ globalThis.fetch=async()=>Response.json([{id:1,name:'Gemini Plus 6 months',api_price:0.5,currency:'USD',stock:5},{id:2,name:'Brand new plan',api_price:2,currency:'USDT',stock:4}]);
+ const result=await syncSuppliers('auto','custom');
+ globalThis.fetch=feed;
+ expect(result.suppliers[0].ok).toBe(true);
+ const created=state.writes.find(w=>w.table==='crm_products'&&w.patch.reseller_product_id==='custom:2');
+ expect(created.patch.currency).toBe('USD');
+ expect(created.patch.currency.length).toBeLessThanOrEqual(3);
+});
+test('a check that finds nothing changed writes nothing, so checking every two minutes stays light',async()=>{
+ const before={...store[0]},crmBefore={...crm[0]};
+ Object.assign(store[0],{price_usdt:0.65,price_inr:65,stock_quantity:0,availability:'out_of_stock',description:'Updated supplier details',short_description:'Updated supplier details'});
+ Object.assign(crm[0],{name:'Gemini Plus 6 months',wholesale_price:0.5,default_cost_price:0.5,reseller_stock:0,description:'Updated supplier details',default_sale_price:0.65,currency:'USD'});
+ const feed=globalThis.fetch;
+ globalThis.fetch=async()=>Response.json([{id:1,name:'Gemini Plus 6 months',api_price:0.5,currency:'USD',stock:0,description:'Updated supplier details'}]);
+ const result=await syncSuppliers('auto','custom');
+ globalThis.fetch=feed;
+ Object.keys(store[0]).forEach(k=>delete store[0][k]);Object.assign(store[0],before);
+ Object.keys(crm[0]).forEach(k=>delete crm[0][k]);Object.assign(crm[0],crmBefore);
+ expect(result.suppliers[0]).toMatchObject({ok:true,updated:1});
+ expect(state.writes.filter(w=>['products','crm_products'].includes(w.table))).toHaveLength(0);
+});

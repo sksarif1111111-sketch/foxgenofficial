@@ -7,7 +7,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { resellerRows } from "./reseller-rows.server";
 import { supplierOf, supplierEnabled, supplierMargin, type SupplierId } from "./supplier-policy";
 import { supplierFailure } from "./supplier-errors";
-import { CUSTOM_RESELLER_URL_KEY, initialCustomPrices, marginPrices, fixedPrices } from "./custom-reseller";
+import { CUSTOM_RESELLER_URL_KEY, crmCurrency, initialCustomPrices, marginPrices, fixedPrices, rowDiffers } from "./custom-reseller";
 import { decryptFeedKey, listResellerFeeds, resolveDuplicates, type ResellerFeed } from "./reseller-feeds.server";
 import { fetchCustomResellerProducts } from "./custom-reseller.server";
 export { supplierOf } from "./supplier-policy";
@@ -239,7 +239,7 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
   const now = new Date().toISOString();
   const counts: Record<string, { total: number; added: number; updated: number }> = {};
   for (const { id } of enabled) counts[id] = { total: bySupplier[id]!.list.length, added: 0, updated: 0 };
-  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, price_usdt, price_inr, margin_override, markup_fixed").not("reseller_product_id", "is", null).order("id").range(from, to));
+  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, price_usdt, price_inr, margin_override, markup_fixed, name, stock_mode, stock_quantity, availability, description, short_description, installation_instructions, features, extra_sections, duration_label, warranty_label").not("reseller_product_id", "is", null).order("id").range(from, to));
   // A product's own percentage, set by the owner, wins over its reseller's general percentage.
   const ownMargin = new Map((storeRows ?? []).filter(r => r.margin_override != null).map((r) => [r.reseller_product_id as string, Number(r.margin_override)]));
   // The owner's own price is kept as a fixed difference above cost and wins over every percentage.
@@ -253,8 +253,8 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
     return margin !== null && wholesale > 0 ? marginPrices(wholesale, String(p.currency ?? "USD"), margin, inrRate) : null;
   };
 
-  const existing = await resellerRows((from, to) => db.from("crm_products").select("id, reseller_product_id").not("reseller_product_id", "is", null).order("id").range(from, to));
-  const known = new Map((existing ?? []).map((r) => [r.reseller_product_id as string, r.id]));
+  const existing = await resellerRows((from, to) => db.from("crm_products").select("id, reseller_product_id, name, wholesale_price, default_cost_price, reseller_currency, reseller_stock, description, default_sale_price, currency").not("reseller_product_id", "is", null).order("id").range(from, to));
+  const known = new Map((existing ?? []).map((r) => [r.reseller_product_id as string, r]));
   const seenIds = new Set<string>();
   await catalogueBatches(list, async (p) => {
     if (seenIds.has(p.id)) return; // never create duplicates from a repeated API row
@@ -271,12 +271,14 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
       last_synced_at: now,
       ...(auto ? { default_sale_price: auto.usd, currency: "USD" } : {}),
     };
-    const id = known.get(p.id);
-    if (id) {
-      const { error: e } = await db.from("crm_products").update(common).eq("id", id);
+    const row = known.get(p.id);
+    if (row) {
+      // Checked every couple of minutes: only write when the supplier actually changed something.
+      if (!rowDiffers(row, common, ["last_synced_at"])) return;
+      const { error: e } = await db.from("crm_products").update(common).eq("id", row.id);
       if (e) throw new Error(e.message);
     } else {
-      const { error: e } = await db.from("crm_products").insert({ default_sale_price: wholesale, ...common, reseller_product_id: p.id, currency: String(p.currency ?? "USD").toUpperCase().slice(0, 10), active: true });
+      const { error: e } = await db.from("crm_products").insert({ default_sale_price: wholesale, ...common, reseller_product_id: p.id, currency: crmCurrency(p.currency), active: true });
       if (e) throw new Error(e.message);
     }
   });
@@ -311,9 +313,10 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
     if (current) {
       const oldUsd = Number(current.price_usdt), oldInr = Number(current.price_inr);
       const changed = auto && (oldUsd !== auto.usd || oldInr !== auto.inr);
+      counts[supplier].updated++;
+      if (!changed && !rowDiffers(current, refresh, ["updated_at"])) return;
       const { error: e } = await db.from("products").update(changed ? { ...refresh, price_usdt: auto.usd, price_inr: auto.inr, price: auto.usd } : refresh).eq("id", current.id);
       if (e) throw new Error(e.message);
-      counts[supplier].updated++;
     } else {
       // Without a margin a new product starts at the CRM selling price until the owner prices it.
       const base = sellPrice.get(p.id) ?? Math.max(0, Number(p.wholesale_price) || 0);
@@ -354,7 +357,7 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
   await catalogueBatches([...inStore], async ([rid, row]) => {
     const supplier = supplierOf(rid);
     if (!supplier) return;
-    if (seen.has(rid) || !okSuppliers.includes(supplier)) return;
+    if (seen.has(rid) || !okSuppliers.includes(supplier) || row.availability === "out_of_stock") return;
     await db.from("products").update({ availability: "out_of_stock", updated_at: now }).eq("id", row.id);
   });
 

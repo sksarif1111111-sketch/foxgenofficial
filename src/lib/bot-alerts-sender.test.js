@@ -83,3 +83,20 @@ test("unconfirmed Telegram outcomes are marked failed rather than automatically 
   expect(state.writes.some(write => write.patch.status === "failed" && write.patch.last_error === "Connection interrupted")).toBe(true);
   expect(state.writes.some(write => write.patch.status === "pending")).toBe(false);
 });
+
+test("a sending run keeps claiming small groups until the queue is empty, and stops at its time budget", async () => {
+  state.profiles = [{ id: "active", promo_opt_out: false, bot_blocked_at: null }];
+  const groups = [[row("d1", "active"), row("d2", "active")], [row("d3", "active")], []];
+  const original = db.rpc;
+  db.rpc = async (name, args) => { state.rpcs.push({ name, args }); return { data: groups.shift() ?? [], error: null }; };
+  const result = await pumpBotAlerts(5000);
+  expect(result.sent).toBe(3);
+  expect(state.rpcs.filter(rpc => rpc.name === "bot_alert_claim").every(rpc => rpc.args._limit <= 10)).toBe(true);
+  const endless = async (name, args) => { state.rpcs.push({ name, args }); return { data: [row(`e${state.rpcs.length}`, "active")], error: null }; };
+  db.rpc = endless; state.rpcs = [];
+  const started = Date.now();
+  await pumpBotAlerts(150);
+  db.rpc = original;
+  expect(Date.now() - started).toBeLessThan(1500);
+  expect(state.rpcs.length).toBeGreaterThan(1);
+});

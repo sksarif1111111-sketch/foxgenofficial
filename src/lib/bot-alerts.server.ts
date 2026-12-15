@@ -11,6 +11,8 @@ import { BRAND } from "@/lib/brand";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const PUMP_LOCK = "bot-alerts:pump";
+/** One background sending run; stays inside the time a finished request may keep working. */
+const SEND_BUDGET_MS = 20_000;
 
 const PICTURE_KINDS = new Set<AlertKind>(["product_new", "product_hot"]);
 /** Live counted stock, or null when the product's stock is not counted. */
@@ -72,13 +74,15 @@ async function dueCount(): Promise<number> {
 }
 
 /** Sends queued alerts one chat at a time, in small rounds, so Telegram never sees a burst. */
-export async function pumpBotAlerts(rounds = 1): Promise<PumpResult> {
+export async function pumpBotAlerts(budgetMs = 4000): Promise<PumpResult> {
   if (!await acquireLock(PUMP_LOCK, 60000)) return { busy: true, sent: 0, failed: 0, remaining: await dueCount() };
   let sent = 0, failed = 0;
   try {
     // An interrupted send has an uncertain outcome; never replay it automatically.
-    await db.from("bot_alert_deliveries").update({ status: "failed", last_error: "Send interrupted; outcome unknown, not replayed" }).eq("status", "sending").lt("claimed_at", new Date(Date.now() - 10 * 60_000).toISOString());
-    for (let round = 0; round < rounds; round++) {
+    await db.from("bot_alert_deliveries").update({ status: "failed", last_error: "Send interrupted; outcome unknown, not replayed" }).eq("status", "sending").lt("claimed_at", new Date(Date.now() - 3 * 60_000).toISOString());
+    // Small claims inside a time budget: a run that is cut off can strand only the few messages it was holding.
+    const deadline = Date.now() + budgetMs;
+    do {
       const { data, error } = await db.rpc("bot_alert_claim", { _limit: ALERT_BATCH });
       if (error) throw new Error("Could not load the notification queue");
       const batch = data ?? [];
@@ -124,11 +128,11 @@ export async function pumpBotAlerts(rounds = 1): Promise<PumpResult> {
           // Unknown outcomes are not retried: a repeat could reach the same person twice.
           await db.from("bot_alert_deliveries").update({ status: "failed", last_error: String(result.description ?? "Telegram send failed").slice(0, 300) }).eq("id", item.delivery_id);
         }
-        await sleep(40);
+        await sleep(25);
       }
       if (delivered.length) await db.from("bot_alert_deliveries").update({ status: "sent", sent_at: new Date().toISOString(), last_error: null }).in("id", delivered);
       if (waitSeconds) break;
-    }
+    } while (Date.now() < deadline);
     return { busy: false, sent, failed, remaining: await dueCount() };
   } finally {
     await releaseLock(PUMP_LOCK);
@@ -167,7 +171,7 @@ async function processStockEventsLocked(now: Date): Promise<number> {
 
 export async function runBotAlertJobs(): Promise<{ queued: number; sent: number; failed: number; remaining: number }> {
   const queued = await processStockEvents().catch(() => 0) + await processResellerNotices().catch(() => 0);
-  const pumped = await pumpBotAlerts(4);
+  const pumped = await pumpBotAlerts(SEND_BUDGET_MS);
   return { queued, sent: pumped.sent, failed: pumped.failed, remaining: pumped.remaining };
 }
 
@@ -195,7 +199,7 @@ export async function botAlertOverview() {
 /** Retain a bounded first sending run on the owning request; the durable queue and Admin pump finish the rest. */
 export async function startBotAlertSending(): Promise<void> {
   const { scheduleRequestWork } = await import("./request-work.server");
-  await scheduleRequestWork("bot-alerts", () => pumpBotAlerts(4));
+  await scheduleRequestWork("bot-alerts", () => pumpBotAlerts(SEND_BUDGET_MS));
 }
 
 /** Durable reseller arrivals and price changes, processed in batches without dropping excess events. */

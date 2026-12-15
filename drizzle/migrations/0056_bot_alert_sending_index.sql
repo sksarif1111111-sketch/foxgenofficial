@@ -1,0 +1,2 @@
+CREATE INDEX IF NOT EXISTS bot_alert_deliveries_sending_idx ON public.bot_alert_deliveries (claimed_at) WHERE status = 'sending';
+CREATE INDEX IF NOT EXISTS bot_alert_deliveries_due_idx ON public.bot_alert_deliveries (next_attempt_at) WHERE status = 'pending';

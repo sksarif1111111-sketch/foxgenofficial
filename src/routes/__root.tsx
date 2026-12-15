@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BRAND } from "@/lib/brand";
 import { CustomerSession } from "@/components/site/customer-session";
 import { CustomerAuthDialog } from "@/components/site/customer-auth-dialog";
+import { SeasonOfferPoster } from "@/components/site/season-offer-poster";
 import { CurrencyProvider } from "@/components/site/currency-provider";
 import { displayPreferencesQuery } from "@/lib/display-preferences.functions";
 
@@ -141,7 +142,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <CustomerSession><CurrencyProvider><CustomerAuthDialog><Outlet /></CustomerAuthDialog></CurrencyProvider></CustomerSession>
+      <CustomerSession><CurrencyProvider><CustomerAuthDialog><Outlet /><SeasonOfferPoster /></CustomerAuthDialog></CurrencyProvider></CustomerSession>
     </QueryClientProvider>
   );
 }

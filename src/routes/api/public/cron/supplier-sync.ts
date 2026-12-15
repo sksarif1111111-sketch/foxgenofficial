@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
-/** Managed 15-minute reseller catalogue reconciliation. */
+/** Managed frequent reseller catalogue reconciliation. */
 export const Route = createFileRoute("/api/public/cron/supplier-sync")({
   server: {
     handlers: {
