@@ -327,3 +327,9 @@
 - [x] Owner chose: no generated Santa/tree/gift pictures, icons and snow only.
 - [x] Owner chose: logo stays exactly as supplied, no Santa hat.
 
+
+## Winter refinement (Dec 16)
+- [x] Compact sale band with owner-requested 10% to 20% range, actual live coupon explained separately; coupon management unchanged.
+- [x] Depth-layered snowfall, frosted surfaces, forest silhouettes and slow northern lights; entry poster kept and logo unchanged.
+- [x] Velvet and fur Santa hat attached to Foxy’s moving head and minimised face.
+- [x] Desktop/mobile checks: poster/copy/session dismissal, 181px desktop and 294px phone sale band, real 10% coupon separately from headline, Foxy hat, three snow depths and reduced motion.

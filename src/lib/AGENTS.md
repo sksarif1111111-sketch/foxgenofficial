@@ -29,3 +29,5 @@
 - Supplier sync compares before writing (`rowDiffers`) and books CRM currency through `crmCurrency` (three letters); frequent checks stay cheap and one odd supplier currency cannot stop every price update.
 - Bot alert sending claims small groups inside a time budget and cron routes hand it to `scheduleRequestWork`; a cut-off run can strand only the few messages it held.
 - The seasonal campaign is config (`src/config/season-offer.ts`) plus `liveSeasonOffer`; every seasonal element reads `useSeasonOffer` (`components/site/season.tsx`, one cached query) and the look hangs on `html[data-season]`, so it all vanishes together when the coupon stops working and never advertises a dead code. Product slides get seasonal wording only via `seasonBannerBadge` (coupon covers every product).
+
+- Seasonal sale range is display-only in `SEASON_OFFER.saleRange`; individual coupon values always come from `useSeasonOffer`, and checkout remains the sole discount authority, so changing a campaign headline cannot change prices.

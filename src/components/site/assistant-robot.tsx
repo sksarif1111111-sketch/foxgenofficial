@@ -976,7 +976,7 @@ function FoxyHat() {
           <stop offset="0.45" style={{ stopColor: "var(--santa-red)" }} />
           <stop offset="1" style={{ stopColor: "var(--santa-red-deep)" }} />
         </linearGradient>
-        <linearGradient id="fx-hat-white" x1="0" y1="0" x2="0" y2="1" gradientUnits="userSpaceOnUse" y1="14" y2="38">
+        <linearGradient id="fx-hat-white" x1="0" x2="0" gradientUnits="userSpaceOnUse" y1="14" y2="38">
           <stop offset="0" style={{ stopColor: "var(--santa-fur)" }} />
           <stop offset="1" style={{ stopColor: "var(--santa-fur-shade)" }} />
         </linearGradient>

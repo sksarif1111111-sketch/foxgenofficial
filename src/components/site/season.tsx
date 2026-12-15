@@ -235,11 +235,11 @@ export function SeasonSale() {
   const offer = useSeasonOffer();
   if (!offer) return null;
   return (
-    <section id="winter-sale" aria-labelledby="season-sale-title" className="container-page scroll-mt-32 py-6 lg:py-8">
-      <div className="winter-panel relative grid items-center gap-4 overflow-hidden rounded-2xl p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-8">
+    <section id="winter-sale" aria-labelledby="season-sale-title" className="container-page scroll-mt-32 py-4 lg:py-6">
+      <div className="winter-panel relative grid items-center gap-3 overflow-hidden rounded-2xl p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
         <Snowfall />
         <div className="relative z-[1] min-w-0">
-          <p className="caption-3 inline-flex items-center gap-1.5 uppercase tracking-wider winter-muted">
+          <p className="caption-3 hidden items-center gap-1.5 uppercase tracking-wider winter-muted sm:inline-flex">
             <Snowflake size={14} weight="bold" className="winter-twinkle" aria-hidden="true" /> {SEASON_OFFER.edition}
           </p>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -247,11 +247,11 @@ export function SeasonSale() {
             <p className="winter-percent winter-percent-sm font-mono tabular-nums" data-testid="season-sale-savings">{seasonSavingsLabel(offer.percent, SEASON_OFFER.saleRange)}</p>
           </div>
           <p className="caption-2 winter-muted mt-1.5">
-            Savings depend on your coupon. {offer.code} gives {offer.percent}% off {scope(offer)} at checkout.
-            {offer.endsAt && <span className="whitespace-nowrap"> Ends in <SeasonCountdown endsAt={offer.endsAt} className="text-[inherit]" />.</span>}
+            Savings depend on your coupon. {offer.code}: {offer.percent}% off.
+            {offer.endsAt && <span className="hidden whitespace-nowrap sm:inline"> Ends in <SeasonCountdown endsAt={offer.endsAt} className="text-[inherit]" />.</span>}
           </p>
         </div>
-        <div className="relative z-[1] grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] lg:w-[460px]">
+        <div className="relative z-[1] grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] lg:w-[540px]">
           <SeasonCode code={offer.code} />
           <Link to="/shop" className="btn-glow button-sm inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3">
             <ShoppingBagOpen size={18} weight="bold" /> {SEASON_OFFER.saleCta}
