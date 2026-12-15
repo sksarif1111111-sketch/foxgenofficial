@@ -1,4 +1,5 @@
 import { walletUsd } from "@/lib/wallet-rate";
+import { orderAdminProducts } from "@/lib/admin-product-order";
 import { ProductPasteSetup } from "@/components/admin/product-setup";
 import { buildProductPayload, type ProductIssue } from "@/lib/product-form";
 import type { ProductSetupResult } from "@/lib/product-setup";
@@ -667,14 +668,14 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
 
   const visibleRows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return rows.filter((row) => {
+    return orderAdminProducts(rows.filter((row) => {
       if (q && !String(row["name"] ?? "").toLowerCase().includes(q)) return false;
       if (sourceFilter === "manual") return !row["reseller_product_id"];
       if (sourceFilter === "api") return Boolean(row["reseller_product_id"]);
       if (sourceFilter === "featured") return row["featured"] === true;
       if (sourceFilter === "unpublished") return row["shop_published"] !== true;
       return true;
-    });
+    }));
   }, [rows, query, sourceFilter]);
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {

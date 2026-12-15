@@ -1,0 +1,2 @@
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS markup_fixed numeric CHECK (markup_fixed IS NULL OR (markup_fixed >= 0 AND markup_fixed <= 100000));
+COMMENT ON COLUMN public.products.markup_fixed IS 'Owner-set amount in USD added on top of the reseller cost; when set it replaces percentage pricing for this product.';

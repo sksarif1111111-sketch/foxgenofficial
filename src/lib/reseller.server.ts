@@ -7,7 +7,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { resellerRows } from "./reseller-rows.server";
 import { supplierOf, supplierEnabled, supplierMargin, type SupplierId } from "./supplier-policy";
 import { supplierFailure } from "./supplier-errors";
-import { CUSTOM_RESELLER_URL_KEY, initialCustomPrices, marginPrices } from "./custom-reseller";
+import { CUSTOM_RESELLER_URL_KEY, initialCustomPrices, marginPrices, fixedPrices } from "./custom-reseller";
 import { decryptFeedKey, listResellerFeeds, resolveDuplicates, type ResellerFeed } from "./reseller-feeds.server";
 import { fetchCustomResellerProducts } from "./custom-reseller.server";
 export { supplierOf } from "./supplier-policy";
@@ -239,13 +239,17 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
   const now = new Date().toISOString();
   const counts: Record<string, { total: number; added: number; updated: number }> = {};
   for (const { id } of enabled) counts[id] = { total: bySupplier[id]!.list.length, added: 0, updated: 0 };
-  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, price_usdt, price_inr, margin_override").not("reseller_product_id", "is", null).order("id").range(from, to));
+  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, price_usdt, price_inr, margin_override, markup_fixed").not("reseller_product_id", "is", null).order("id").range(from, to));
   // A product's own percentage, set by the owner, wins over its reseller's general percentage.
   const ownMargin = new Map((storeRows ?? []).filter(r => r.margin_override != null).map((r) => [r.reseller_product_id as string, Number(r.margin_override)]));
+  // The owner's own price is kept as a fixed difference above cost and wins over every percentage.
+  const ownFixed = new Map((storeRows ?? []).filter(r => r.markup_fixed != null).map((r) => [r.reseller_product_id as string, Number(r.markup_fixed)]));
   const priced = (p: SupplierProduct) => {
     const supplier = supplierOf(p.id);
     const margin = ownMargin.get(p.id) ?? (supplier ? supplierMargin(supplier, settings) : null);
     const wholesale = Math.max(0, Number(p.wholesale_price) || 0);
+    const fixed = ownFixed.get(p.id);
+    if (fixed !== undefined && wholesale > 0) return fixedPrices(wholesale, String(p.currency ?? "USD"), fixed, inrRate);
     return margin !== null && wholesale > 0 ? marginPrices(wholesale, String(p.currency ?? "USD"), margin, inrRate) : null;
   };
 

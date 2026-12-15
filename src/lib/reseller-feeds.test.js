@@ -19,16 +19,22 @@ afterEach(()=>{state.costs=[];state.products=[];state.writes=[];});
 test("Apply reprices every reseller product including manually priced ones, not another reseller",async()=>{
  state.costs=[{id:'c1',reseller_product_id:'api1:p1',wholesale_price:0.3,reseller_currency:'USD'},{id:'c2',reseller_product_id:'api1:p2',wholesale_price:10,reseller_currency:'USD'}];
  state.products=[{id:'s1',reseller_product_id:'api1:p1',price_usdt:99,price_inr:9900},{id:'s2',reseller_product_id:'api1:p2',price_usdt:88,price_inr:8800},{id:'other',reseller_product_id:'api2:p1',price_usdt:10,price_inr:1000}];
- expect(await applySupplierMargin('api1',30)).toEqual({repriced:2,skipped:0});
+ expect(await applySupplierMargin('api1',30)).toEqual({repriced:2,skipped:0,kept:0});
  const writes=state.writes.filter(w=>w.table==='products');
  expect(writes).toHaveLength(2);
  expect(writes[0].patch).toMatchObject({price_usdt:0.39,price_inr:39,price:0.39});
  expect(writes[1].patch).toMatchObject({price_usdt:13,price_inr:1300});
  expect(writes.every(w=>w.filters.some(([k,v])=>k==='id'&&['s1','s2'].includes(v)))).toBe(true);
 });
+test("Apply to all leaves a product with the owner's own price untouched",async()=>{
+ state.costs=[{id:'c1',reseller_product_id:'api1:p1',wholesale_price:5,reseller_currency:'USD'}];
+ state.products=[{id:'s1',reseller_product_id:'api1:p1',price_usdt:7,price_inr:700,markup_fixed:2}];
+ expect(await applySupplierMargin('api1',30)).toEqual({repriced:0,skipped:0,kept:1});
+ expect(state.writes.filter(w=>w.table==='products')).toHaveLength(0);
+});
 test("an unavailable cost never makes an existing product free",async()=>{
  state.products=[{id:'s1',reseller_product_id:'api1:missing',price_usdt:10,price_inr:1000}];
- expect(await applySupplierMargin('api1',30)).toEqual({repriced:0,skipped:1});
+ expect(await applySupplierMargin('api1',30)).toEqual({repriced:0,skipped:1,kept:0});
  expect(state.writes.filter(w=>w.table==='products')).toHaveLength(0);
 });
 test("keys encrypt without plaintext and tampering cannot decrypt",()=>{

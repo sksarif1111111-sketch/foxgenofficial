@@ -22,6 +22,7 @@
 - `product-match.ts` selects the cheapest available supplier with owner join/solo overrides; `hidden_as_duplicate` distinguishes automatic hiding from manual unpublishing, so sync restores only its own hidden listings.
 - Reseller arrival/price notices use durable `reseller_notice_events` and the atomic service-only `complete_reseller_notice`; the existing marketplace job drains batches without dropping excess or re-enqueueing a completed event.
 - Bot product notices are built only by `productNotice` (short heading/table form; price changes read "NEW UPDATE"); the full card with the supplier's own description lives in `botProductCard`, so alert wording has one home.
-- `products.margin_override` beats `supplier_margin_<id>` in sync and repricing; "apply to all" clears overrides, keeping one pricing rule per product.
+- Reseller price rule per product, first match wins: `products.markup_fixed` (owner price stored as USD difference above cost), `margin_override`, then `supplier_margin_<id>`; "apply to all" clears percentage overrides but keeps `markup_fixed`, so a typed price is never lost silently.
+- Admin product list order comes from `orderAdminProducts` (in stock, then out of stock, then archived; brand families contiguous); display only, storefront order unchanged.
 - The buy gate in `marketplaceBot` blocks ordering actions for unverified profiles while tasks exist; browsing and alerts stay open, so reach is never tied to verification.
 - Foxy sounds are synthesised in `foxy-sound.ts` and played only from touch handlers (tap, pick up, hand drop, `registerTap` hit), never from act or bubble state, so roaming stays silent; no audio assets.

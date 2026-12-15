@@ -169,6 +169,13 @@ export function marginPrices(cost: number, currency: string, percent: number, co
   return initialCustomPrices(Math.max(0, cost) * (1 + Math.max(0, percent) / 100), currency, configuredInrRate);
 }
 
+/** Selling price is reseller cost + the owner's fixed difference (kept in USD), so a cost change moves the price by the same amount. */
+export function fixedPrices(cost: number, currency: string, markupUsd: number, configuredInrRate: number) {
+  const rate = Number.isFinite(configuredInrRate) && configuredInrRate > 0 ? configuredInrRate : 100;
+  const extra = Math.max(0, markupUsd) * (currency.toUpperCase() === "INR" ? rate : 1);
+  return initialCustomPrices(Math.max(0, cost) + extra, currency, configuredInrRate);
+}
+
 /** Reads common supplier JSON shapes without an AI parser or changing any prices itself. */
 export function parseCustomResellerFeed(input: unknown, prefix: string = CUSTOM_SUPPLIER_PREFIX): FeedParseResult {
   const list = findProducts(input);

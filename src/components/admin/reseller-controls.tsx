@@ -25,18 +25,39 @@ export function AddReseller({ notify }: { notify: (text: string) => void }) {
     <Button disabled={add.isPending}>{add.isPending ? "Saving & importing…" : "Add & sync reseller"}</Button>
   </form>;
 }
-type ResellerProduct = { id: string; name: string; shown: boolean; cost: number | null; costCurrency: string; priceUsd: number | null; priceInr: number | null; margin: number | null };
+type ResellerProduct = { id: string; name: string; shown: boolean; cost: number | null; costCurrency: string; priceUsd: number | null; priceInr: number | null; margin: number | null; markup: number | null };
 function ProductMarginRow({ product, general, notify }: { product: ResellerProduct; general: string; notify: (text: string) => void }) {
   const save = useServerFn(setResellerProductMargin), cache = useQueryClient();
+  const [mode, setMode] = useState<"percent" | "price">(product.markup === null ? "percent" : "price");
   const [percent, setPercent] = useState(product.margin === null ? "" : String(product.margin));
-  const update = useMutation({ mutationFn: (value: number | null) => save({ data: { productId: product.id, percent: value } }), onSuccess: async (r, value) => { notify(value === null ? `${product.name}: back to the reseller percentage.` : r.repriced ? `${product.name}: price updated at ${value}%.` : `${product.name}: percentage saved.`); await cache.invalidateQueries(); }, onError: e => notify(message(e)) });
-  return <form className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-b border-border py-2" onSubmit={e => { e.preventDefault(); update.mutate(percent.trim() === "" ? null : Number(percent)); }}>
+  const [price, setPrice] = useState(product.markup !== null && product.priceUsd !== null ? String(product.priceUsd) : "");
+  const update = useMutation({
+    mutationFn: (rule: { percent: number | null } | { priceUsd: number }) => save({ data: { productId: product.id, ...rule } }),
+    onSuccess: async (r, rule) => {
+      notify("priceUsd" in rule ? `${product.name}: your price $${rule.priceUsd.toFixed(2)} saved (+$${(r.markup ?? 0).toFixed(2)} over cost).` : rule.percent === null ? `${product.name}: back to the reseller percentage.` : r.repriced ? `${product.name}: price updated at ${rule.percent}%.` : `${product.name}: percentage saved.`);
+      await cache.invalidateQueries();
+    },
+    onError: e => notify(message(e)),
+  });
+  const submit = () => {
+    if (mode === "percent") return update.mutate({ percent: percent.trim() === "" ? null : Number(percent) });
+    const value = Number(price);
+    if (!(value > 0)) return notify("Enter your selling price in dollars.");
+    update.mutate({ priceUsd: value });
+  };
+  return <form className="space-y-2 border-b border-border py-3" onSubmit={e => { e.preventDefault(); submit(); }}>
     <div className="min-w-0">
       <p className="text-sm break-words">{product.name}{product.shown ? "" : " · hidden"}</p>
-      <p className="text-xs text-muted-foreground">Cost {product.cost === null ? "unknown" : `${product.cost.toFixed(2)} ${product.costCurrency}`} → Price {product.priceUsd === null ? "—" : `$${product.priceUsd.toFixed(2)}`}{product.priceInr === null ? "" : ` · ₹${Math.round(product.priceInr)}`}{product.margin === null ? "" : " · own %"}</p>
+      <p className="text-xs text-muted-foreground">Cost {product.cost === null ? "unknown" : `${product.cost.toFixed(2)} ${product.costCurrency}`} → Price {product.priceUsd === null ? "—" : `$${product.priceUsd.toFixed(2)}`}{product.priceInr === null ? "" : ` · ₹${Math.round(product.priceInr)}`}{product.markup !== null ? ` · own price (+$${product.markup.toFixed(2)} over cost)` : product.margin === null ? "" : " · own %"}</p>
     </div>
-    <div className="flex items-center gap-1 shrink-0">
-      <input aria-label={`Percentage for ${product.name}`} className={`${field} w-20`} value={percent} onChange={e => setPercent(e.target.value)} placeholder={general || "%"} type="number" min="0" max="1000" step="0.01" />
+    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+      <select aria-label={`Pricing type for ${product.name}`} className={`${field} w-auto`} value={mode} onChange={e => setMode(e.target.value === "price" ? "price" : "percent")}>
+        <option value="percent">Percent %</option>
+        <option value="price">My price $</option>
+      </select>
+      {mode === "percent"
+        ? <input aria-label={`Percentage for ${product.name}`} className={field} value={percent} onChange={e => setPercent(e.target.value)} placeholder={general ? `${general}%` : "%"} type="number" min="0" max="1000" step="0.01" />
+        : <input aria-label={`Your price for ${product.name}`} className={field} value={price} onChange={e => setPrice(e.target.value)} placeholder="Price $" type="number" min="0" step="0.0001" inputMode="decimal" />}
       <Button type="submit" size="sm" variant="outline" disabled={update.isPending}>{update.isPending ? "…" : "Save"}</Button>
     </div>
   </form>;
@@ -46,20 +67,20 @@ export function ResellerControls({ id, margin, notify }: { id: string; margin?: 
   const [percent, setPercent] = useState(margin === null || margin === undefined ? "" : String(margin));
   const [open, setOpen] = useState(false);
   const q = useQuery({ queryKey: ["reseller-products", id], queryFn: () => products({ data: { id } }), enabled: open });
-  const update = useMutation({ mutationFn: () => apply({ data: { id, percent: Number(percent) } }), onSuccess: async r => { notify(`${r.repriced} product prices updated${r.skipped ? ` · ${r.skipped} without a known cost kept their price` : ""}.`); await cache.invalidateQueries(); }, onError: e => notify(message(e)) });
+  const update = useMutation({ mutationFn: () => apply({ data: { id, percent: Number(percent) } }), onSuccess: async r => { notify(`${r.repriced} product prices updated${r.skipped ? ` · ${r.skipped} without a known cost kept their price` : ""}${r.kept ? ` · ${r.kept} with your own price kept it` : ""}.`); await cache.invalidateQueries(); }, onError: e => notify(message(e)) });
   return <div className="space-y-3 mt-4 border-t border-border pt-4">
     <div className="flex flex-wrap items-center gap-2">
       <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>Products &amp; prices</Button>
       <p className="text-xs text-muted-foreground">{margin === null || margin === undefined ? "No percentage set yet." : `All products: ${margin}%`}</p>
     </div>
-    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="sm:max-w-2xl"><DialogTitle>Products &amp; prices · {id}</DialogTitle><DialogDescription>Set one percentage for every product, or a different one on any single product. Selling price = reseller cost + percentage.</DialogDescription>
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="sm:max-w-2xl"><DialogTitle>Products &amp; prices · {id}</DialogTitle><DialogDescription>Set one percentage for every product, or on any single product choose a percentage or type your own price.</DialogDescription>
       <form className="flex flex-wrap items-end gap-2 rounded-lg border border-border p-3" onSubmit={e => { e.preventDefault(); update.mutate(); }}>
         <label className="text-xs min-w-0 flex-1">All products %<input aria-label={`Margin percentage for ${id}`} className={field} value={percent} onChange={e => setPercent(e.target.value)} type="number" min="0" max="1000" step="0.01" required /></label>
         <Button type="submit" disabled={update.isPending} size="sm">{update.isPending ? "Applying…" : "Apply to all"}</Button>
-        <p className="basis-full text-xs text-muted-foreground">Applies to every product of this reseller and replaces percentages set on single products. Future syncs follow it.</p>
+        <p className="basis-full text-xs text-muted-foreground">Applies to every product of this reseller and replaces percentages set on single products. Products with your own price keep it.</p>
       </form>
-      <div className="max-h-[50vh] overflow-y-auto">{q.isPending ? <p className="text-sm">Loading…</p> : q.isError ? <p className="text-sm">Could not load the products.</p> : !q.data?.length ? <p className="text-sm">No products yet.</p> : q.data.map(product => <ProductMarginRow key={`${product.id}-${product.margin}-${product.priceUsd}`} product={product} general={percent} notify={notify} />)}</div>
-      <p className="text-xs text-muted-foreground">Leave a product's box empty and press Save to return it to the "All products" percentage.</p>
+      <div className="max-h-[50vh] overflow-y-auto">{q.isPending ? <p className="text-sm">Loading…</p> : q.isError ? <p className="text-sm">Could not load the products.</p> : !q.data?.length ? <p className="text-sm">No products yet.</p> : q.data.map(product => <ProductMarginRow key={`${product.id}-${product.margin}-${product.markup}-${product.priceUsd}`} product={product} general={percent} notify={notify} />)}</div>
+      <p className="text-xs text-muted-foreground">"My price": type what you want to sell at. The difference above the reseller cost is remembered, so if the reseller raises or lowers its cost, your price moves by the same amount. To go back to the "All products" percentage, choose Percent, leave the box empty and press Save.</p>
     </DialogContent></Dialog>
   </div>;
 }

@@ -101,8 +101,20 @@ const BRANDS: Array<[keywords: string[], url: string]> = [
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const MATCHERS = BRANDS.flatMap(([keys, url]) =>
-  keys.map((k) => ({ re: new RegExp(`(^|[^a-z0-9])${escape(k)}(?=$|[^a-z0-9])`, "i"), url })),
+  keys.map((k) => ({ re: new RegExp(`(^|[^a-z0-9])${escape(k)}(?=$|[^a-z0-9])`, "i"), url, brand: keys[0] ?? k })),
 );
+
+/** Brand named earliest in the product name (its main keyword), or null when unknown. */
+export function brandKeyFor(name: string): string | null {
+  let best: { at: number; brand: string } | null = null;
+  for (const m of MATCHERS) {
+    const hit = m.re.exec(name);
+    if (!hit) continue;
+    const at = hit.index + (hit[1]?.length ?? 0);
+    if (!best || at < best.at) best = { at, brand: m.brand };
+  }
+  return best?.brand ?? null;
+}
 
 /** Official logo for the brand named earliest in the product name, or null when unknown. */
 export function brandLogoFor(name: string): string | null {

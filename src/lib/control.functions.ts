@@ -364,10 +364,13 @@ export const resellerProducts = createServerFn({ method: "POST" }).middleware([r
   .inputValidator((input: unknown) => z.object({ id: supplierIdSchema }).parse(input))
   .handler(async ({ data }) => { const { supplierProducts } = await import("./reseller-feeds.server"); return supplierProducts(data.id as import("./supplier-policy").SupplierId); });
 export const setResellerProductMargin = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
-  .inputValidator((input: unknown) => z.object({ productId: z.string().uuid(), percent: z.number().min(0).max(1000).nullable() }).parse(input))
+  .inputValidator((input: unknown) => z.union([
+    z.object({ productId: z.string().uuid(), percent: z.number().min(0).max(1000).nullable() }).strict(),
+    z.object({ productId: z.string().uuid(), priceUsd: z.number().positive().max(100000) }).strict(),
+  ]).parse(input))
   .handler(async ({ data }) => {
-    const { setProductMargin, resolveDuplicates } = await import("./reseller-feeds.server");
-    const result = await setProductMargin(data.productId, data.percent);
+    const { setProductPricing, resolveDuplicates } = await import("./reseller-feeds.server");
+    const result = await setProductPricing(data.productId, "priceUsd" in data ? { priceUsd: data.priceUsd } : { percent: data.percent });
     await resolveDuplicates(); return result;
   });
 export const resellerDuplicates = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
