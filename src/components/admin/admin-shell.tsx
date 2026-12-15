@@ -268,7 +268,7 @@ function SidebarBody({ active, onSelect, onNavigate }: { active: AdminNavId; onS
     <div className="flex h-full flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
       <div className="space-y-4 px-4 pb-3 pt-5">
         <Link to="/" className="flex items-center gap-2.5">
-          <BrandIcon size={36} festive={false} priority />
+          <BrandIcon size={36} priority />
           <span className="font-display text-lg font-bold tracking-tight text-foreground">
             {BRAND.short} <span className="text-primary">{BRAND.suffix}</span>
           </span>

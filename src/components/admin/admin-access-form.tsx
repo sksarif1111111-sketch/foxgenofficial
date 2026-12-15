@@ -79,7 +79,7 @@ export function AdminAccessForm({ redirect, onDone }: { redirect: Destination; o
 export function AdminAccessHeader({ title = "Control Center" }: { title?: string }) {
   return (
     <div className="flex min-w-0 items-center gap-3 pr-5">
-      <BrandIcon size={40} alt={BRAND.name} festive={false} priority />
+      <BrandIcon size={40} alt={BRAND.name} priority />
       <div className="min-w-0">
         <p className="eyebrow text-primary">{BRAND.name}</p>
         <h2 className="text-lg font-bold sm:text-xl">{title}</h2>

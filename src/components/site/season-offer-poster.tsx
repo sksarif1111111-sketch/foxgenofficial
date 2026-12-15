@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Check, Copy, ShoppingBagOpen, Snowflake } from "@phosphor-icons/react/dist/ssr";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { BRAND } from "@/lib/brand";
-import { BrandIcon, SeasonalFavicon } from "@/components/site/brand-icon";
+import { BrandIcon } from "@/components/site/brand-icon";
 import { publicSeasonOffer } from "@/lib/season-offer.functions";
 import { seasonPosterPath } from "@/lib/season-offer";
 
@@ -56,13 +56,12 @@ export function SeasonOfferPoster() {
 
   return (
     <>
-      <SeasonalFavicon live />
       <Snowfall className="winter-snow-site" />
       <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
         <DialogContent className="winter-poster max-w-[400px] gap-0 overflow-hidden p-0 sm:p-0" overlayClassName="winter-poster-overlay">
           <Snowfall />
           <div className="relative flex flex-col items-center px-6 pb-6 pt-10 text-center">
-            <BrandIcon size={104} alt={BRAND.name} festive priority />
+            <BrandIcon size={104} alt={BRAND.name} priority />
             <p className="caption-3 mt-6 inline-flex items-center gap-1.5 uppercase tracking-wider">
               <Snowflake size={14} weight="bold" aria-hidden="true" /> {BRAND.name}
             </p>

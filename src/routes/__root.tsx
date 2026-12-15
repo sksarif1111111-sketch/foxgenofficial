@@ -26,7 +26,7 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <BrandIcon size={64} alt={BRAND.name} festive={false} className="mx-auto" priority />
+        <BrandIcon size={64} alt={BRAND.name} className="mx-auto" priority />
         <p className="caption-3 mt-8 uppercase tracking-wider text-primary">Error 404</p>
         <h1 className="heading-4 mt-3 text-foreground">This page is not in the store</h1>
         <p className="body-6 mt-3 text-muted-foreground">The link may be old or the page was moved. Browse the current offers instead.</p>
@@ -96,9 +96,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "alternate icon", href: "/favicon.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: BRAND.markPng },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
