@@ -18,6 +18,8 @@ export const SEASON_OFFER = {
   dealsCta: "Explore winter deals",
   saleTitle: "The Big Winter Sale",
   saleText: "Your favorite premium AI tools. Special seasonal savings.",
+  /** The owner's advertised winter coupon range for the sale headline; each coupon is run from Admin → Coupons. Set to null to show only the live coupon's percentage. */
+  saleRange: { from: 10, to: 20 } as { from: number; to: number } | null,
   saleCta: "Shop winter deals",
   barLines: ["Cold Season. Hot Deals.", "Winter special sale", "Unlock exclusive winter savings", "Your favorite AI tools at special winter prices"],
   bannerBadges: ["Hot winter offer", "Winter special deal", "Winter mega sale", "Exclusive winter offer", "Festive savings", "Winter software sale", "Limited time winter deals", "Premium AI winter offers", "Cold season. Hot deals."],

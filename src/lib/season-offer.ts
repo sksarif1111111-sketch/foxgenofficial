@@ -42,3 +42,9 @@ export function seasonTimeLeft(endsAt: string | null, now: number): number | nul
   const left = Date.parse(endsAt) - now;
   return Number.isFinite(left) && left > 0 ? left : null;
 }
+
+/** Sale headline figure: the owner's advertised coupon range, or the live coupon's percentage when no valid range is set. */
+export function seasonSavingsLabel(percent: number, range: { from: number; to: number } | null): string {
+  if (range && range.from > 0 && range.to > range.from && range.to <= 100) return `${range.from}% to ${range.to}% off`;
+  return `${percent}% off`;
+}

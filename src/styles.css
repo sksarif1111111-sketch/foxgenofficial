@@ -1844,7 +1844,8 @@ main > section.bg-card, footer {
 }
 
 /* Winter Edition: poster, top bar, sale panels, scenery, snowfall and the seasonal look that
-   html[data-season="winter"] switches on. Night-sky panels in both themes so snow always shows. */
+   html[data-season="winter"] switches on. Night-sky panels in both themes so snow always shows.
+   Realism comes from depth (near, middle and far snow), haze, film grain and uneven snow edges. */
 :root {
   --winter-night: oklch(0.17 0.06 272);
   --winter-night-deep: oklch(0.12 0.045 278);
@@ -1853,111 +1854,158 @@ main > section.bg-card, footer {
   --winter-muted: oklch(0.82 0.035 258);
   --winter-glow-blue: oklch(0.7 0.17 248);
   --winter-glow-violet: oklch(0.62 0.22 300);
+  --winter-pine-far: oklch(0.42 0.07 255);
+  --winter-pine-near: oklch(0.2 0.05 265);
+  --winter-bank-shade: oklch(0.72 0.07 245);
   --santa-red: oklch(0.58 0.22 26);
-  --winter-drift: radial-gradient(circle at 50% 100%, var(--winter-snow) 62%, transparent 64%);
+  --santa-red-light: oklch(0.7 0.2 28);
+  --santa-red-deep: oklch(0.36 0.15 22);
+  --santa-fur: oklch(0.99 0.004 250);
+  --santa-fur-shade: oklch(0.84 0.03 250);
+  /* Uneven snow lying on an edge, and snow hanging from one: used as masks so the colour stays a token. */
+  --winter-cap-rest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 12' preserveAspectRatio='none'%3E%3Cpath d='M0 12V8C10 5 18 7 30 6C44 5 48 1 62 2C76 3 80 7 96 7C110 7 116 3 130 3C146 3 150 8 166 8C180 8 186 4 200 4C214 4 222 7 240 8V12Z'/%3E%3C/svg%3E");
+  --winter-cap-hang: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 14' preserveAspectRatio='none'%3E%3Cpath d='M0 0H240V5C228 6 222 10 208 9C196 8 194 4 180 4C164 4 160 11 146 11C134 11 130 5 116 5C100 5 98 8 84 8C70 8 68 12 54 12C42 12 40 6 26 5C14 4 10 6 0 5Z'/%3E%3C/svg%3E");
+  --winter-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --winter-frost: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .05' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.4 0 0 0 -1.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
 }
 .winter-poster-overlay { z-index: 80; background: color-mix(in oklch, var(--winter-night-deep) 72%, transparent); backdrop-filter: blur(10px); }
 .winter-poster, .winter-panel {
   color: var(--winter-snow); border: 1px solid color-mix(in oklch, var(--winter-glow-blue) 45%, transparent);
   background:
-    radial-gradient(120% 70% at 50% 0%, color-mix(in oklch, var(--winter-glow-blue) 38%, transparent), transparent 62%),
-    radial-gradient(90% 60% at 100% 100%, color-mix(in oklch, var(--winter-glow-violet) 34%, transparent), transparent 60%),
+    var(--winter-grain),
+    radial-gradient(120% 70% at 50% 0%, color-mix(in oklch, var(--winter-glow-blue) 26%, transparent), transparent 62%),
+    radial-gradient(90% 60% at 100% 100%, color-mix(in oklch, var(--winter-glow-violet) 22%, transparent), transparent 60%),
     linear-gradient(var(--winter-night), var(--winter-night-deep));
-  box-shadow: 0 24px 80px -24px color-mix(in oklch, var(--winter-glow-violet) 70%, transparent), 0 0 0 1px color-mix(in oklch, var(--winter-snow) 8%, transparent) inset;
+  box-shadow: 0 24px 80px -24px color-mix(in oklch, var(--winter-glow-violet) 70%, transparent), 0 0 0 1px color-mix(in oklch, var(--winter-snow) 8%, transparent) inset, 0 1px 0 color-mix(in oklch, var(--winter-snow) 22%, transparent) inset;
 }
+/* Slow northern light behind the content. */
+.winter-poster::before, .winter-panel::before {
+  content: ""; position: absolute; inset: -30% -25%; pointer-events: none;
+  background:
+    radial-gradient(38% 46% at 28% 24%, color-mix(in oklch, var(--winter-glow-blue) 36%, transparent), transparent 70%),
+    radial-gradient(34% 44% at 76% 78%, color-mix(in oklch, var(--winter-glow-violet) 30%, transparent), transparent 70%),
+    radial-gradient(26% 30% at 62% 18%, color-mix(in oklch, var(--winter-ice) 14%, transparent), transparent 70%);
+  animation: winter-aurora 18s ease-in-out infinite alternate; will-change: transform;
+}
+/* Rime creeping in from the edges, like frost on a window. */
+.winter-poster::after, .winter-panel::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background-image: var(--winter-frost); background-size: 420px 420px; opacity: 0.34;
+  mask-image: radial-gradient(115% 115% at 50% 50%, transparent 52%, black 100%);
+}
+@keyframes winter-aurora { from { transform: translate3d(-5%, 2%, 0) scale(1); } to { transform: translate3d(5%, -3%, 0) scale(1.08); } }
 .winter-poster { z-index: 81; border-radius: 1.5rem; }
 .winter-poster > button { color: var(--winter-snow); z-index: 3; }
 .winter-muted { color: var(--winter-muted); }
 .winter-accent { color: var(--winter-ice); }
-.winter-percent { font-size: 3rem; line-height: 1; font-weight: 700; color: var(--winter-snow); text-shadow: 0 0 28px color-mix(in oklch, var(--winter-glow-blue) 80%, transparent); }
+/* Big figure with a slow band of light passing over it, like ice catching the sun. */
+.winter-percent {
+  font-size: 3rem; line-height: 1; font-weight: 700; color: transparent;
+  background: linear-gradient(105deg, var(--winter-snow) 0 38%, var(--winter-ice) 46%, var(--winter-snow) 50%, var(--winter-ice) 54%, var(--winter-snow) 62% 100%) 100% 0 / 250% 100%;
+  background-clip: text; filter: drop-shadow(0 0 16px color-mix(in oklch, var(--winter-glow-blue) 60%, transparent));
+  animation: winter-sheen 7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.winter-percent-sm { font-size: 1.75rem; }
+@media (width >= 640px) { .winter-percent-sm { font-size: 2.125rem; } }
+@keyframes winter-sheen { 0%, 55% { background-position: 100% 0; } 100% { background-position: 0% 0; } }
 .winter-chip { background: color-mix(in oklch, var(--winter-snow) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--winter-snow) 18%, transparent); }
 .winter-code { border: 1px dashed color-mix(in oklch, var(--winter-snow) 45%, transparent); background: color-mix(in oklch, var(--winter-snow) 9%, transparent); color: var(--winter-snow); backdrop-filter: blur(8px); }
 .winter-copy { background: var(--winter-snow); color: var(--winter-night-deep); transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); }
 .winter-copy:hover { transform: translateY(-1px); }
 .winter-link { color: var(--winter-snow); background: color-mix(in oklch, var(--winter-snow) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--winter-snow) 28%, transparent); transition: background-color 300ms; }
 .winter-link:hover { background: color-mix(in oklch, var(--winter-snow) 20%, transparent); }
-.winter-product { color: var(--winter-snow); background: color-mix(in oklch, var(--winter-snow) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--winter-snow) 14%, transparent); backdrop-filter: blur(8px); transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms; }
-.winter-product:hover { transform: translateY(-2px); background: color-mix(in oklch, var(--winter-snow) 14%, transparent); }
 .winter-bar {
+  position: relative; overflow: hidden;
   color: var(--winter-snow); border-bottom: 1px solid color-mix(in oklch, var(--winter-ice) 35%, transparent);
-  background: linear-gradient(90deg, var(--winter-night-deep), color-mix(in oklch, var(--winter-glow-blue) 45%, var(--winter-night)) 50%, var(--winter-night-deep));
+  background: var(--winter-grain), linear-gradient(90deg, var(--winter-night-deep), color-mix(in oklch, var(--winter-glow-blue) 45%, var(--winter-night)) 50%, var(--winter-night-deep));
 }
+.winter-bar::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 30%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, color-mix(in oklch, var(--winter-snow) 14%, transparent), transparent);
+  animation: winter-glint 9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes winter-glint { 0%, 60% { transform: translateX(-110%); } 100% { transform: translateX(440%); } }
 .winter-bar-line { animation: winter-line 500ms cubic-bezier(0.22, 1, 0.36, 1); }
-.winter-twinkle { animation: winter-twinkle 3.2s ease-in-out infinite; }
+.winter-twinkle { animation: winter-twinkle 14s linear infinite; }
 @keyframes winter-line { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@keyframes winter-twinkle { 0%, 100% { opacity: 1; transform: rotate(0deg) scale(1); } 50% { opacity: 0.65; transform: rotate(30deg) scale(0.9); } }
+@keyframes winter-twinkle { to { transform: rotate(360deg); } }
 
-/* Snowy ground with trees and gifts. */
-.winter-scenery { position: absolute; inset: auto 0 0 0; height: 120px; overflow: hidden; pointer-events: none; }
-.winter-hill { position: absolute; border-radius: 50%; background: linear-gradient(var(--winter-snow), var(--winter-ice)); }
-.winter-hill-back { left: -12%; width: 74%; height: 150px; bottom: -104px; background: linear-gradient(color-mix(in oklch, var(--winter-ice) 75%, var(--winter-glow-blue)), color-mix(in oklch, var(--winter-glow-blue) 60%, var(--winter-night))); }
-.winter-hill-front { right: -16%; width: 88%; height: 160px; bottom: -112px; box-shadow: 0 -8px 30px color-mix(in oklch, var(--winter-glow-blue) 35%, transparent); }
-.winter-tree { position: absolute; color: color-mix(in oklch, var(--winter-glow-blue) 45%, var(--winter-snow)); filter: drop-shadow(0 0 10px color-mix(in oklch, var(--winter-glow-blue) 55%, transparent)); }
-.winter-tree-a { left: 6%; bottom: 24px; width: 58px; height: 58px; }
-.winter-tree-b { left: 15%; bottom: 30px; width: 38px; height: 38px; opacity: 0.75; }
-.winter-tree-c { right: 7%; bottom: 30px; width: 72px; height: 72px; }
-.winter-gift { position: absolute; z-index: 1; color: var(--santa-red); filter: drop-shadow(0 4px 8px color-mix(in oklch, var(--winter-night-deep) 60%, transparent)); }
-.winter-gift-a { left: 24%; bottom: 14px; width: 26px; height: 26px; }
-.winter-gift-b { right: 20%; bottom: 20px; width: 32px; height: 32px; }
-.winter-scenery-small { height: 76px; }
-.winter-scenery-small .winter-tree-a { width: 40px; height: 40px; bottom: 14px; }
-.winter-scenery-small .winter-tree-b { display: none; }
-.winter-scenery-small .winter-tree-c { width: 48px; height: 48px; bottom: 18px; }
-.winter-scenery-small .winter-gift-a { width: 20px; height: 20px; bottom: 8px; }
-.winter-scenery-small .winter-gift-b { width: 22px; height: 22px; bottom: 10px; }
-.winter-scenery-small .winter-hill-back { height: 110px; bottom: -84px; }
-.winter-scenery-small .winter-hill-front { height: 118px; bottom: -92px; }
-/* In the bright hero the ground is a soft icy mist rather than a white hill. */
-.winter-scenery-hero { height: 150px; opacity: 0.8; }
-.winter-scenery-hero .winter-hill { background: linear-gradient(color-mix(in oklch, var(--winter-glow-blue) 26%, transparent), transparent 70%); box-shadow: none; }
-.winter-scenery-hero .winter-tree { color: color-mix(in oklch, var(--winter-glow-blue) 55%, transparent); opacity: 0.55; }
-.winter-scenery-hero .winter-gift { opacity: 0.7; }
-@media (max-width: 640px) {
-  .winter-scenery-hero .winter-tree-b, .winter-scenery-hero .winter-gift-a { display: none; }
-  .winter-tree-c { width: 52px; height: 52px; }
-}
+/* Snowy ground: a hazy far forest, darker near pines and soft snowbanks. */
+.winter-scenery { position: absolute; inset: auto 0 0 0; height: 130px; overflow: hidden; pointer-events: none; }
+.winter-scenery > svg { display: block; width: 100%; height: 100%; }
+.winter-scenery::after { content: ""; position: absolute; inset: 35% 0 0 0; background: linear-gradient(to top, color-mix(in oklch, var(--winter-ice) 30%, transparent), transparent); }
+.winter-pine-far { fill: var(--winter-pine-far); opacity: 0.55; }
+.winter-pine-near { fill: var(--winter-pine-near); }
+.winter-pine-snow { fill: none; stroke: color-mix(in oklch, var(--winter-snow) 70%, transparent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.winter-bank-back { fill: var(--winter-bank-shade); }
+.winter-bank-front { fill: var(--winter-snow); filter: drop-shadow(0 -6px 14px color-mix(in oklch, var(--winter-glow-blue) 40%, transparent)); }
+.winter-bank-shadow { fill: color-mix(in oklch, var(--winter-ice) 80%, var(--winter-glow-blue)); opacity: 0.55; }
+.winter-scenery-small { height: 84px; }
+/* On the Home hero the scenery sits behind text, so it stays faint. */
+.winter-scenery-hero { height: 150px; opacity: 0.5; mask-image: linear-gradient(to top, black 40%, transparent); }
+.winter-scenery-hero::after { display: none; }
+.winter-scenery-hero .winter-pine-near { fill: color-mix(in oklch, var(--winter-glow-blue) 55%, var(--winter-pine-near)); opacity: 0.6; }
+.winter-scenery-hero .winter-bank-front { fill: color-mix(in oklch, var(--winter-ice) 60%, var(--winter-snow)); }
 
-/* Snowfall: each flake falls on its own clock and sways sideways. */
-.winter-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --fall: 640px; }
+/* Snowfall in three depths: far flakes are tiny, dim and slow; near ones are big, soft and quick.
+   Each flake falls on its own clock, drifts with the wind and sways sideways. */
+.winter-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --fall: 640px; --flake-color: var(--winter-snow); }
 .winter-snow-site { position: fixed; z-index: 40; --fall: 106vh; }
-.winter-flake { position: absolute; top: -14px; animation: winter-fall 9s linear infinite; will-change: transform; }
+.winter-flake { position: absolute; top: -18px; animation: winter-fall 9s linear infinite; will-change: transform; }
 .winter-flake > i {
-  display: block; width: var(--flake, 4px); height: var(--flake, 4px); border-radius: 9999px; background: var(--winter-snow); opacity: var(--flake-opacity, 0.8);
-  box-shadow: 0 0 6px color-mix(in oklch, var(--winter-glow-blue) 70%, transparent);
+  display: block; width: var(--flake, 4px); height: var(--flake, 4px); border-radius: 9999px; opacity: var(--flake-opacity, 0.8);
+  background: radial-gradient(circle at 44% 40%, var(--flake-color) 0, var(--flake-color) var(--flake-core, 34%), color-mix(in oklch, var(--flake-color) 45%, transparent) 58%, transparent 74%);
   animation: winter-sway var(--sway-time, 4s) ease-in-out infinite alternate;
 }
-/* On light pages white snow would vanish, so site snow takes the brand blue there. */
-:root:not(.dark) .winter-snow-site .winter-flake > i { background: color-mix(in oklch, var(--winter-glow-blue) 70%, var(--winter-snow)); }
-@keyframes winter-fall { from { transform: translate3d(0, -14px, 0); } to { transform: translate3d(0, var(--fall), 0); } }
+/* On light pages white snow would vanish, so site snow takes a cold blue-grey there. */
+:root:not(.dark) .winter-snow-site { --flake-color: color-mix(in oklch, var(--winter-glow-blue) 42%, var(--winter-ice)); }
+@keyframes winter-fall { from { transform: translate3d(0, -18px, 0); } to { transform: translate3d(var(--drift, 30px), var(--fall), 0); } }
 @keyframes winter-sway { from { transform: translateX(calc(var(--sway, 16px) * -1)); } to { transform: translateX(var(--sway, 16px)); } }
-html[data-season-paused="1"] .winter-flake, html[data-season-paused="1"] .winter-flake > i { animation-play-state: paused; }
+html[data-season-paused="1"] .winter-flake, html[data-season-paused="1"] .winter-flake > i,
+html[data-season-paused="1"] .winter-poster::before, html[data-season-paused="1"] .winter-panel::before { animation-play-state: paused; }
 /* Payment screens stay clear of decoration. */
 html[data-checkout] .winter-snow-site { display: none; }
-@media (max-width: 640px) { .winter-flake:nth-child(n+15) { display: none; } }
+@media (max-width: 640px) { .winter-flake:nth-child(n+19) { display: none; } }
 
 /* Seasonal touches on shared parts of the storefront. */
 html[data-season="winter"] .site-nav-bar { border-color: color-mix(in oklch, var(--winter-glow-blue) 40%, var(--border)); box-shadow: var(--shadow-lift), 0 0 0 1px color-mix(in oklch, var(--winter-snow) 30%, transparent) inset, 0 10px 30px -18px var(--winter-glow-blue); }
 html[data-season="winter"] .site-nav-bar::before, html[data-season="winter"] .site-footer::before, html[data-season="winter"] .pb-season::before {
-  content: ""; position: absolute; pointer-events: none; background-image: var(--winter-drift); background-repeat: repeat-x;
-  filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--winter-glow-blue) 55%, transparent));
+  content: ""; position: absolute; pointer-events: none; mask-repeat: repeat-x;
+  background: linear-gradient(var(--winter-snow), color-mix(in oklch, var(--winter-ice) 55%, var(--winter-snow)));
+  filter: drop-shadow(0 1px 1.5px color-mix(in oklch, var(--winter-glow-blue) 60%, transparent));
 }
-html[data-season="winter"] .site-nav-bar::before { left: 18px; right: 18px; top: -6px; height: 7px; background-size: 20px 14px; }
-html[data-season="winter"] .site-footer::before { left: 0; right: 0; top: -9px; height: 10px; background-size: 30px 20px; opacity: 0.85; }
+html[data-season="winter"] .site-nav-bar::before { left: 14px; right: 14px; top: -7px; height: 8px; mask-image: var(--winter-cap-rest); mask-size: 190px 100%; }
+html[data-season="winter"] .site-footer::before { left: 0; right: 0; top: -11px; height: 12px; mask-image: var(--winter-cap-rest); mask-size: 300px 100%; opacity: 0.9; }
 html[data-season="winter"] .site-footer { background-image: radial-gradient(60% 120px at 20% 0%, color-mix(in oklch, var(--winter-glow-blue) 16%, transparent), transparent 70%), radial-gradient(50% 120px at 85% 0%, color-mix(in oklch, var(--winter-glow-violet) 12%, transparent), transparent 70%); }
 html[data-season="winter"] .season-hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(50% 42% at 12% 0%, color-mix(in oklch, var(--winter-glow-blue) 24%, transparent), transparent 70%), radial-gradient(42% 36% at 92% 8%, color-mix(in oklch, var(--winter-glow-violet) 14%, transparent), transparent 70%);
 }
 /* Product banner: five different winter compositions, from midnight ice to a warm festive red. */
-html[data-season="winter"] .pb-season::before { left: 0; right: 0; top: 0; height: 9px; background-image: radial-gradient(circle at 50% 0%, var(--winter-snow) 62%, transparent 64%); background-size: 26px 18px; z-index: 1; opacity: 0.9; }
+html[data-season="winter"] .pb-season::before { left: 0; right: 0; top: 0; height: 12px; mask-image: var(--winter-cap-hang); mask-size: 260px 100%; z-index: 1; opacity: 0.92; }
 html[data-season="winter"] .pb-season.pb-tone-0 { --pb-c1: oklch(0.32 0.12 262); --pb-c2: oklch(0.48 0.15 240); --pb-c3: oklch(0.6 0.13 220); }
 html[data-season="winter"] .pb-season.pb-tone-1 { --pb-c1: oklch(0.3 0.1 275); --pb-c2: oklch(0.42 0.17 285); --pb-c3: oklch(0.54 0.16 250); }
 html[data-season="winter"] .pb-season.pb-tone-2 { --pb-c1: oklch(0.34 0.1 235); --pb-c2: oklch(0.48 0.12 215); --pb-c3: oklch(0.46 0.19 22); }
 html[data-season="winter"] .pb-season.pb-tone-3 { --pb-c1: oklch(0.28 0.07 260); --pb-c2: oklch(0.42 0.1 230); --pb-c3: oklch(0.66 0.09 215); }
 html[data-season="winter"] .pb-season.pb-tone-4 { --pb-c1: oklch(0.42 0.17 22); --pb-c2: oklch(0.34 0.13 300); --pb-c3: oklch(0.42 0.15 255); }
+
+/* Foxy's winter hat: velvet with a soft fold, real-looking fur trim, and a tip that sways as he moves. */
+.fx-hat-velvet { fill: url(#fx-hat-red); }
+.fx-hat-fold { fill: var(--santa-red-deep); opacity: 0.55; }
+.fx-hat-sheen { fill: none; stroke: var(--santa-red-light); stroke-width: 1.6; stroke-linecap: round; opacity: 0.55; }
+.fx-hat-fur { fill: none; stroke: url(#fx-hat-white); stroke-width: 8.5; stroke-linecap: round; filter: url(#fx-hat-fluff); }
+.fx-hat-pom { fill: url(#fx-hat-white); filter: url(#fx-hat-fluff); }
+.fx-hat-cast { fill: none; stroke: var(--foxy-shadow); stroke-width: 7; stroke-linecap: round; filter: blur(1.4px); }
+.fx-hat { transform-origin: 60px 32px; }
+.fx-hat-tip { transform-origin: 68px 10px; animation: fx-hat-tip 3.4s ease-in-out infinite; }
+.robot-root[data-act="walk"] .fx-hat-tip { animation-duration: 0.7s; }
+@keyframes fx-hat-tip { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(5deg); } }
+
 @media (prefers-reduced-motion: reduce) {
   .winter-flake { animation: none !important; display: none; }
-  .winter-twinkle, .winter-bar-line { animation: none !important; }
+  .winter-twinkle, .winter-bar-line, .winter-percent, .fx-hat-tip { animation: none !important; }
+  .winter-bar::after { display: none; }
+  .winter-poster::before, .winter-panel::before { animation: none !important; }
   .winter-poster, .winter-poster-overlay { animation: none !important; }
 }
 

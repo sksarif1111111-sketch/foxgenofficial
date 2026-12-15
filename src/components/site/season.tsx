@@ -2,17 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, Check, Copy, Gift, ShoppingBagOpen, Snowflake, Timer, TreeEvergreen } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, Check, Copy, ShoppingBagOpen, Snowflake, Timer } from "@phosphor-icons/react/dist/ssr";
 import { SEASON_OFFER } from "@/config/season-offer";
-import { BRAND } from "@/lib/brand";
 import { countdownParts } from "@/lib/festive-offer";
 import { publicSeasonOffer } from "@/lib/season-offer.functions";
-import { seasonPosterPath, seasonTimeLeft, type SeasonOffer } from "@/lib/season-offer";
-import { BrandIcon } from "@/components/site/brand-icon";
-import { ProductLogo } from "@/components/site/product-logo";
-import type { CatalogProduct } from "@/components/site/product-card";
-import { useCurrency } from "@/components/site/currency-provider";
-import { cleanProductText } from "@/lib/product-content";
+import { seasonPosterPath, seasonSavingsLabel, seasonTimeLeft, type SeasonOffer } from "@/lib/season-offer";
 
 const SEASON_KEY = ["season-offer"] as const;
 const MAX_TIMEOUT = 2_147_483_647;
@@ -29,29 +23,42 @@ export function useSeasonOffer(): SeasonOffer | null {
   return allowed && data ? data : null;
 }
 
-const FLAKES = Array.from({ length: 34 }, (_, i) => i);
+/** Three depths of snow: most flakes are far away, a few drift close to the glass. */
+const DEPTHS = [
+  { size: 1.6, grow: 0.5, opacity: 0.4, time: 17, core: "38%", sway: 6, drift: 18 },
+  { size: 3, grow: 0.7, opacity: 0.7, time: 11, core: "34%", sway: 12, drift: 34 },
+  { size: 7, grow: 1.6, opacity: 0.42, time: 7, core: "4%", sway: 20, drift: 60 },
+] as const;
+const DEPTH_ORDER = [0, 1, 0, 1, 2, 0, 1] as const;
+const FLAKES = Array.from({ length: 38 }, (_, i) => i);
 
 /** Falling snow. Decorative only: never takes clicks, thins out on phones, stops for reduced motion and hidden tabs. */
 export function Snowfall({ className = "" }: { className?: string }) {
   return (
     <div aria-hidden="true" className={`winter-snow ${className}`}>
-      {FLAKES.map((i) => (
-        <span
-          key={i}
-          className="winter-flake"
-          style={{
-            left: `${(i * 37 + 11) % 100}%`,
-            animationDelay: `${-((i * 1.37) % 11)}s`,
-            animationDuration: `${8 + (i % 7) * 1.6}s`,
-            ["--flake" as string]: `${2.5 + (i % 5) * 1.3}px`,
-            ["--sway" as string]: `${(i % 2 ? 1 : -1) * (10 + (i % 5) * 7)}px`,
-            ["--sway-time" as string]: `${3 + (i % 4) * 0.9}s`,
-            ["--flake-opacity" as string]: `${0.45 + (i % 4) * 0.15}`,
-          }}
-        >
-          <i />
-        </span>
-      ))}
+      {FLAKES.map((i) => {
+        const depth = DEPTHS[DEPTH_ORDER[i % DEPTH_ORDER.length] ?? 0] ?? DEPTHS[0];
+        const side = i % 2 ? 1 : -1;
+        return (
+          <span
+            key={i}
+            className="winter-flake"
+            style={{
+              left: `${(i * 37 + 11) % 104 - 4}%`,
+              animationDelay: `${-((i * 2.37) % depth.time)}s`,
+              animationDuration: `${depth.time + (i % 5) * 1.3}s`,
+              ["--drift" as string]: `${depth.drift + (i % 4) * 8}px`,
+              ["--flake" as string]: `${depth.size + (i % 3) * depth.grow}px`,
+              ["--flake-core" as string]: depth.core,
+              ["--sway" as string]: `${side * (depth.sway + (i % 3) * 4)}px`,
+              ["--sway-time" as string]: `${2.8 + (i % 4) * 0.9}s`,
+              ["--flake-opacity" as string]: `${depth.opacity + (i % 3) * 0.08}`,
+            }}
+          >
+            <i />
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -157,17 +164,45 @@ export function SeasonBar({ offer }: { offer: SeasonOffer }) {
   );
 }
 
-/** Snowy ground with trees and gifts, drawn with light and icons only. */
+// Repeatable "random" so the forest is the same on the server and in the browser.
+const rand = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+const at = (v: number) => v.toFixed(1);
+
+/** One pine as a silhouette: drooping tiers that widen towards the ground. */
+function pine(x: number, base: number, h: number, w: number): { tree: string; snow: string } {
+  const tiers = 6;
+  const right: string[] = [];
+  const left: string[] = [];
+  const snow: string[] = [];
+  for (let i = 1; i <= tiers; i++) {
+    const y = base - h + (h * i) / tiers;
+    const half = (w / 2) * (i / tiers) ** 0.85;
+    const droop = h * 0.035;
+    right.push(`L${at(x + half)} ${at(y + droop)} L${at(x + half * 0.45)} ${at(y)}`);
+    left.unshift(`L${at(x - half * 0.45)} ${at(y)} L${at(x - half)} ${at(y + droop)}`);
+    // Snow settles on the windward (left) edge of each tier.
+    if (i > 1) snow.push(`M${at(x - half * 0.45 * ((i - 1) / i))} ${at(y - h / tiers)} L${at(x - half)} ${at(y + droop)}`);
+  }
+  return { tree: `M${at(x)} ${at(base - h)} ${right.join(" ")} ${left.join(" ")} Z`, snow: snow.join(" ") };
+}
+
+const FAR_PINES = Array.from({ length: 34 }, (_, i) => pine(i * 36 + rand(i) * 22, 126, 30 + rand(i + 50) * 30, 20 + rand(i + 90) * 10).tree).join(" ");
+const NEAR_PINES = [40, 96, 170, 262, 430, 770, 938, 1030, 1104, 1168].map((x, i) => pine(x + rand(i + 7) * 14, 140, 66 + rand(i + 20) * 46, 40 + rand(i + 30) * 18));
+const NEAR_TREES = NEAR_PINES.map((p) => p.tree).join(" ");
+const NEAR_SNOW = NEAR_PINES.map((p) => p.snow).join(" ");
+
+/** Snowy ground: a hazy far forest, darker pines up close and soft snowbanks. Drawn, never a picture. */
 export function SeasonScenery({ className = "" }: { className?: string }) {
   return (
     <div aria-hidden="true" className={`winter-scenery ${className}`}>
-      <TreeEvergreen weight="fill" className="winter-tree winter-tree-a" />
-      <TreeEvergreen weight="fill" className="winter-tree winter-tree-b" />
-      <TreeEvergreen weight="fill" className="winter-tree winter-tree-c" />
-      <Gift weight="fill" className="winter-gift winter-gift-a" />
-      <Gift weight="fill" className="winter-gift winter-gift-b" />
-      <span className="winter-hill winter-hill-back" />
-      <span className="winter-hill winter-hill-front" />
+      <svg viewBox="0 0 1200 160" preserveAspectRatio="xMidYMax slice">
+        <path className="winter-pine-far" d={FAR_PINES} />
+        <path className="winter-bank-back" d="M0 128C150 112 300 132 470 122C640 112 760 134 930 122C1060 114 1140 124 1200 118V160H0Z" />
+        <path className="winter-pine-near" d={NEAR_TREES} />
+        <path className="winter-pine-snow" d={NEAR_SNOW} />
+        <path className="winter-bank-front" d="M0 142C180 128 330 150 520 140C700 130 860 152 1040 140C1120 135 1170 138 1200 136V160H0Z" />
+        <path className="winter-bank-shadow" d="M0 160V152C200 144 360 158 560 150C740 143 900 158 1200 148V160Z" />
+      </svg>
     </div>
   );
 }
@@ -195,58 +230,32 @@ export function SeasonStrip({ cta = true, className = "" }: { cta?: boolean; cla
   );
 }
 
-/** Full width sale section for Home, with real products the coupon covers. */
-export function SeasonSale({ products }: { products: CatalogProduct[] }) {
+/** Compact sale band for Home: the headline, the advertised savings, the coupon and one button. */
+export function SeasonSale() {
   const offer = useSeasonOffer();
-  const { currency, priceParts } = useCurrency();
   if (!offer) return null;
-  // Products are listed only when the coupon covers the whole store, so nothing is shown as discounted by mistake.
-  const eligible = offer.allProducts ? [...products].filter((p) => p.purchasable).sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 4) : [];
   return (
-    <section id="winter-sale" aria-labelledby="season-sale-title" className="container-page scroll-mt-32 py-12 lg:py-16">
-      <div className="winter-panel relative overflow-hidden rounded-3xl px-5 pb-24 pt-8 sm:px-10 sm:pb-28 sm:pt-12">
+    <section id="winter-sale" aria-labelledby="season-sale-title" className="container-page scroll-mt-32 py-6 lg:py-8">
+      <div className="winter-panel relative grid items-center gap-4 overflow-hidden rounded-2xl p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-8">
         <Snowfall />
-        <SeasonScenery />
-        <div className="relative z-[1] grid items-center gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          <div className="min-w-0">
-            <p className="caption-3 inline-flex items-center gap-2 uppercase tracking-wider">
-              <BrandIcon size={28} /> {BRAND.name} · {SEASON_OFFER.edition}
-            </p>
-            <h2 id="season-sale-title" className="heading-4 mt-4 uppercase tracking-tight sm:heading-2">{SEASON_OFFER.saleTitle}</h2>
-            <p className="body-3 winter-muted mt-3 max-w-[460px]">{SEASON_OFFER.saleText}</p>
-            <p className="winter-percent mt-5 font-mono tabular-nums">{offer.percent}% off</p>
-            <p className="caption-1 winter-muted mt-2">On {scope(offer)}, applied when you enter the coupon at checkout.</p>
-            {offer.endsAt && (
-              <p className="caption-1 mt-4 inline-flex items-center gap-2 rounded-lg px-3 py-2 winter-chip">
-                <Timer size={16} aria-hidden="true" /> Ends in <SeasonCountdown endsAt={offer.endsAt} />
-              </p>
-            )}
+        <div className="relative z-[1] min-w-0">
+          <p className="caption-3 inline-flex items-center gap-1.5 uppercase tracking-wider winter-muted">
+            <Snowflake size={14} weight="bold" className="winter-twinkle" aria-hidden="true" /> {SEASON_OFFER.edition}
+          </p>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <h2 id="season-sale-title" className="heading-6 uppercase tracking-tight sm:heading-5">{SEASON_OFFER.saleTitle}</h2>
+            <p className="winter-percent winter-percent-sm font-mono tabular-nums" data-testid="season-sale-savings">{seasonSavingsLabel(offer.percent, SEASON_OFFER.saleRange)}</p>
           </div>
-          <div className="grid min-w-0 gap-3">
-            <SeasonCode code={offer.code} />
-            <Link to="/shop" className="btn-glow button-md inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3">
-              <ShoppingBagOpen size={18} weight="bold" /> {SEASON_OFFER.saleCta}
-            </Link>
-            {eligible.length > 0 && (
-              <ul className="mt-2 grid gap-2 sm:grid-cols-2" aria-label="Products in the sale">
-                {eligible.map((p) => {
-                  const name = cleanProductText(p.name);
-                  const parts = priceParts(p, currency);
-                  return (
-                    <li key={p.id} className="min-w-0">
-                      <Link to="/product/$productId" params={{ productId: p.id }} className="winter-product grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl p-3">
-                        <ProductLogo name={name} logoUrl={p.logo_url} emoji={null} size="sm" />
-                        <span className="min-w-0">
-                          <span className="title-4 block truncate">{name}</span>
-                          <span className="caption-4 winter-muted block truncate">{parts ? parts.primary : "Price on request"}</span>
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
+          <p className="caption-2 winter-muted mt-1.5">
+            Savings depend on your coupon. {offer.code} gives {offer.percent}% off {scope(offer)} at checkout.
+            {offer.endsAt && <span className="whitespace-nowrap"> Ends in <SeasonCountdown endsAt={offer.endsAt} className="text-[inherit]" />.</span>}
+          </p>
+        </div>
+        <div className="relative z-[1] grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] lg:w-[460px]">
+          <SeasonCode code={offer.code} />
+          <Link to="/shop" className="btn-glow button-sm inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3">
+            <ShoppingBagOpen size={18} weight="bold" /> {SEASON_OFFER.saleCta}
+          </Link>
         </div>
       </div>
     </section>

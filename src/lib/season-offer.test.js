@@ -40,3 +40,10 @@ test("the countdown only exists while the offer has a real end date in the futur
   expect(seasonTimeLeft("2026-12-31T18:29:59Z", Date.parse("2026-12-31T18:30:00Z"))).toBeNull();
   expect(seasonTimeLeft(null, at)).toBeNull();
 });
+
+test("The Big Winter Sale headline reads 10% to 20% off, and falls back to the live coupon without a range", () => {
+  const { seasonSavingsLabel } = require("./season-offer");
+  expect(seasonSavingsLabel(10, { from: 10, to: 20 })).toBe("10% to 20% off");
+  expect(seasonSavingsLabel(10, null)).toBe("10% off");
+  expect(seasonSavingsLabel(15, { from: 20, to: 10 })).toBe("15% off");
+});

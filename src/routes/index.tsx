@@ -254,7 +254,7 @@ function Home() {
         />
 
         {/* SEASONAL SALE — only while the season coupon really works */}
-        <SeasonSale products={products} />
+        <SeasonSale />
 
         {/* ROTATING PRODUCT BANNER — real in-stock products with today's price */}
         {(catalog.isLoading || live.length > 0) && (

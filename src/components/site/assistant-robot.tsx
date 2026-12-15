@@ -765,7 +765,7 @@ export function AssistantRobot() {
         title="Show Foxy"
         className="foxy-mini pointer-events-auto fixed bottom-3 right-3 z-30 flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <MiniFace />
+        <MiniFace festive={Boolean(season)} />
       </button>
     );
   }
@@ -822,7 +822,7 @@ export function AssistantRobot() {
           >
             <span className="foxy-press block">
               <span className="foxy-flip block" style={{ transform: `scaleX(${dir})` }}>
-                <FoxySvg burst={burst} />
+                <FoxySvg burst={burst} festive={Boolean(season)} />
               </span>
             </span>
           </button>
@@ -836,7 +836,7 @@ const DROPS: Array<[number, number, number]> = [
   [-34, -30, 4.2], [-22, -44, 3.4], [-8, -52, 3], [10, -48, 3.6], [24, -40, 3.2], [36, -26, 4], [-44, -12, 3], [46, -10, 3.4],
 ];
 
-function FoxySvg({ burst }: { burst: { kind: "hearts" | "sparkles"; id: number } | null }) {
+function FoxySvg({ burst, festive }: { burst: { kind: "hearts" | "sparkles"; id: number } | null; festive: boolean }) {
   return (
     <svg viewBox="0 0 120 140" className="robot-svg block h-auto w-[68px] sm:w-[88px]" aria-hidden="true">
       <defs>
@@ -900,6 +900,7 @@ function FoxySvg({ burst }: { burst: { kind: "hearts" | "sparkles"; id: number }
             <g className="fx-juggle"><path d="M84 86 l2 4.2 4.6 .5 -3.4 3.1 1 4.5 -4.2 -2.3 -4.2 2.3 1 -4.5 -3.4 -3.1 4.6 -.5 z" /></g>
             <g className="fx-head-motion"><g className="fx-head fx-generated-head">
               <FoxyPiece url={foxyHead.url} />
+              {festive && <FoxyHat />}
               <g className="fx-eyes">
                 <g className="fx-eyes-open">
                   <g className="fx-pupil">
@@ -953,10 +954,45 @@ function FoxyPiece({ url }: { url: string }) {
 }
 
 /** The same generated face, cropped, when Foxy is minimised. */
-function MiniFace() {
+function MiniFace({ festive }: { festive: boolean }) {
   return (
     <svg viewBox="12 4 94 86" className="size-11" aria-hidden="true">
       <FoxyPiece url={foxyFull.url} />
+      {festive && <FoxyHat />}
     </svg>
+  );
+}
+
+/**
+ * Winter hat for the season offer, drawn on Foxy's own head so it follows every head movement.
+ * Velvet shading, a fold where the tip flops over, and fur roughened by a noise filter.
+ */
+function FoxyHat() {
+  return (
+    <g className="fx-hat">
+      <defs>
+        <linearGradient id="fx-hat-red" x1="0.1" y1="0.1" x2="0.9" y2="0.9">
+          <stop offset="0" style={{ stopColor: "var(--santa-red-light)" }} />
+          <stop offset="0.45" style={{ stopColor: "var(--santa-red)" }} />
+          <stop offset="1" style={{ stopColor: "var(--santa-red-deep)" }} />
+        </linearGradient>
+        <linearGradient id="fx-hat-white" x1="0" y1="0" x2="0" y2="1" gradientUnits="userSpaceOnUse" y1="14" y2="38">
+          <stop offset="0" style={{ stopColor: "var(--santa-fur)" }} />
+          <stop offset="1" style={{ stopColor: "var(--santa-fur-shade)" }} />
+        </linearGradient>
+        <filter id="fx-hat-fluff" x="-20%" y="-40%" width="140%" height="180%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+      <path className="fx-hat-cast" d="M41 38 Q60 28 81 34" />
+      <g className="fx-hat-tip">
+        <path className="fx-hat-velvet" d="M41 33 C44 18 54 7 66 8 C76 9 84 13 87 21 C80 16 76 17 74 20 C78 23 80 26 80 30 Q60 23 41 33 Z" />
+        <path className="fx-hat-fold" d="M66 8 C73 11 75 16 74 20 C78 23 80 26 80 30 C76 24 70 21 68 16 C67 13 67 10 66 8 Z" />
+        <path className="fx-hat-sheen" d="M46 28 C48 20 54 13 62 11" />
+        <circle className="fx-hat-pom" cx="87" cy="22" r="4.6" />
+      </g>
+      <path className="fx-hat-fur" d="M40 36 Q60 26 81 32" />
+    </g>
   );
 }
