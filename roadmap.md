@@ -4,7 +4,7 @@
 - [x] Add several reseller APIs from Admin (name, URL, key hidden after saving, stored encrypted); UI and key isolation/encryption tests pass.
 - [x] Per-reseller margin % with Apply: reprices every product of that reseller; later syncs keep price = live cost + %.
 - [x] Small button per reseller that lists only its product names; desktop/mobile dialogs verified.
-- [x] Managed schedule created for every 15 minutes (96/day); published activation waits for Publish.
+- [x] Managed schedule now every 2 minutes (720/day, owner asked Dec 16 for instant price follow); published activation waits for Publish.
 - [x] Same product from two resellers shown once from the cheapest: automatic name + duration match, owner can separate/join in Admin.
 - [x] Price up/down Telegram notice to bot users (bot only, not website); durable queue and increase/decrease tests pass.
 
@@ -315,3 +315,9 @@
 - [x] Owner answer: product notifications go out 24 hours a day; alert delivery is independent of scheduled-promotion caps.
 - [x] 35 focused tests passed; authenticated 390/320/1280px checks, real unchanged product save/readback and preserved list position verified.
 - [ ] Live mass delivery and hosted sending — requires publishing and a real owner announcement; no messages sent to buyers during tests.
+
+## Dec 16 2026
+- [x] Supplier sync no longer fails on a USDT product (failing since Dec 14); unchanged rows are not rewritten.
+- [x] Bot alert sending: small claims, time budget, kept alive after the cron reply.
+- [x] Winter Offer: coupon FOXYWINTER10 (10%, until 31 Dec), entry poster with Santa hat and snowfall.
+- [ ] After Publish: confirm a scheduled sync succeeds and a real bot notice arrives — waiting for Publish.

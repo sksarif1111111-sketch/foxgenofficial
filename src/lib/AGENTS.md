@@ -26,3 +26,6 @@
 - Admin product list order comes from `orderAdminProducts` (in stock, then out of stock, then archived; brand families contiguous); display only, storefront order unchanged.
 - The buy gate in `marketplaceBot` blocks ordering actions for unverified profiles while tasks exist; browsing and alerts stay open, so reach is never tied to verification.
 - Foxy sounds are synthesised in `foxy-sound.ts` and played only from touch handlers (tap, pick up, hand drop, `registerTap` hit), never from act or bubble state, so roaming stays silent; no audio assets.
+- Supplier sync compares before writing (`rowDiffers`) and books CRM currency through `crmCurrency` (three letters); frequent checks stay cheap and one odd supplier currency cannot stop every price update.
+- Bot alert sending claims small groups inside a time budget and cron routes hand it to `scheduleRequestWork`; a cut-off run can strand only the few messages it held.
+- The seasonal entry poster is config (`src/config/season-offer.ts`) plus `liveSeasonOffer`: it renders only while the named coupon is usable at checkout, so the poster can never advertise a dead code.
