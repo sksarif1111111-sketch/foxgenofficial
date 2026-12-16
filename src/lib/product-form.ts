@@ -79,9 +79,19 @@ const FIELDS: Record<string, [label: string, section: ProductSection]> = {
   description: ["Full description", "details"], features: ["Features", "details"], requirements: ["Requirements", "details"],
   activation_steps: ["Activation steps", "details"], important_notes: ["Important notes", "details"],
   replacement_policy: ["Replacement policy", "details"], terms: ["Product terms", "details"], extra_sections: ["Extra sections", "details"],
-  slug: ["Short name (slug)", "more"], category_id: ["Bot category", "more"], shop_order: ["Display order", "more"], status: ["State", "more"],
+  slug: ["Short name", "more"], category_id: ["Category", "more"], shop_order: ["Display order", "more"], status: ["State", "more"],
   credits_per_interval: ["Credits per interval", "more"], renewal_interval: ["Renewal interval", "more"], download_url: ["Download URL", "more"],
 };
+
+/** Drops broken emoji halves and null characters: the database rejects the whole save when one is present. */
+export const wellFormedText = (value: string) => value.replace(/[\uD800-\uDFFF]/gu, "").replace(/\u0000/g, "");
+
+function wellFormed<T>(value: T): T {
+  if (typeof value === "string") return wellFormedText(value) as T;
+  if (Array.isArray(value)) return value.map((item) => wellFormed(item)) as T;
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, wellFormed(item)])) as T;
+  return value;
+}
 
 const lines = (value: string) => value.split("\n").map((item) => item.trim()).filter(Boolean);
 
@@ -173,7 +183,7 @@ export function buildProductPayload(draft: ProductFormDraft, announce = false): 
     download_url: draft.download_url,
     status: draft.status,
   };
-  const parsed = productShopSchema.safeParse(candidate);
+  const parsed = productShopSchema.safeParse(wellFormed(candidate));
   if (!parsed.success) issues.push(...productIssues(parsed.error).filter((issue) => !issues.some((known) => known.field === issue.field)));
   if (issues.length || !parsed.success) return { ok: false, issues };
   return { ok: true, data: parsed.data };
@@ -181,7 +191,7 @@ export function buildProductPayload(draft: ProductFormDraft, announce = false): 
 
 /** Used by the save function: rejects with the first plain sentence instead of a technical dump. */
 export function parseProductInput(input: unknown): ProductPayload {
-  const parsed = productShopSchema.safeParse(input);
+  const parsed = productShopSchema.safeParse(wellFormed(input));
   if (parsed.success) return parsed.data;
   throw new Error(productIssues(parsed.error)[0]?.message ?? "Some product details are not valid.");
 }

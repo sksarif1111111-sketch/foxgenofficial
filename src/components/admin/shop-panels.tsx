@@ -5,7 +5,6 @@ import { buildProductPayload, type ProductIssue } from "@/lib/product-form";
 import type { ProductSetupResult } from "@/lib/product-setup";
 import { InventoryManager } from "@/components/admin/inventory-manager";
 import { marketplaceAssignInventory } from "@/lib/marketplace-admin.functions";
-import { catalogCategories } from "@/lib/hubcatalog.functions";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -622,12 +621,10 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
   const pump = useBotAlertPump();
   const [announce, setAnnounce] = useState(true);
   const fProducts = useServerFn(shopAdminProducts);
-  const fCategories = useServerFn(catalogCategories);
   const [busy,setBusy]=useState(false);
   const actionLock=useRef(false);
   const [loading,setLoading]=useState(true);
   const fSetupAll = useServerFn(shopSetupAllProducts);
-  const [categories,setCategories] = useState<Array<{id:string;name:string}>>([]);
   const fSave = useServerFn(shopSaveProduct);
   const fDuplicate = useServerFn(shopDuplicateProduct);
   const fState = useServerFn(shopSetProductState);
@@ -655,12 +652,11 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
     // Only the first load shows a placeholder; later refreshes keep the list still so the page never jumps.
     setLoading(firstLoad.current);
     try {
-    const [p, m, c] = await Promise.all([fProducts({ data: undefined }), fMethods({ data: undefined }), fCategories()]);
-    setCategories(c);
+    const [p, m] = await Promise.all([fProducts({ data: undefined }), fMethods({ data: undefined })]);
     setRows(p as Row[]);
     setMethods(m as Row[]);
     } catch { notify("Could not load products. Refresh this page to retry."); } finally {firstLoad.current=false;setLoading(false);}
-  }, [fMethods, fProducts, fCategories]);
+  }, [fMethods, fProducts]);
 
   useEffect(() => {
     void load();
@@ -1114,10 +1110,6 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
             </EditorSection>
 
             <EditorSection title="More settings" error={flagged("more")}>
-              <Field label="Short name (slug)">
-                <input className={input} value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} />
-              </Field>
-              <Field label="Bot category"><select className={input} value={draft.category_id} onChange={e=>setDraft({...draft,category_id:e.target.value})}><option value="">Uncategorised</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Display order">
                   <input inputMode="numeric" className={input} value={draft.shop_order} onChange={(e) => setDraft({ ...draft, shop_order: e.target.value })} />

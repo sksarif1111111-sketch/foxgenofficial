@@ -1,3 +1,4 @@
+import { wellFormedText } from "./product-form";
 export type ActivationMethod = "ready_made_account" | "own_email_activation" | "redeem_link" | "invite" | "license_key";
 export type ExtraProductSection = { title: string; text: string };
 
@@ -39,12 +40,14 @@ const HEADINGS: Array<[Section, RegExp]> = [
 ];
 
 const clean = (value: string) => value.replace(/\r\n?/g, "\n").replace(/[\t ]+/g, " ").trim();
-const bullet = (value: string) => clean(value).replace(/^(?:[-*•▪✓✔✅🔹🔸]|\d+[.)])\s*/, "").trim();
+const bullet = (value: string) => clean(value).replace(/^(?:[-*•▪✓✔✅🔹🔸]|\d+[.)])\s*/u, "").trim();
 const heading = (line: string) => clean(line).replace(/^#{1,6}\s*/, "").replace(/^\*\*|\*\*$/g, "").replace(/:$/, "").trim().toLowerCase();
 const clip = (value: string, max: number) => {
   if (value.length <= max) return value;
-  const part = value.slice(0, max + 1);
-  return `${part.slice(0, Math.max(1, part.lastIndexOf(" "))).trim()}…`;
+  // Cut by whole characters so an emoji is never left as half a character (the database rejects that).
+  const part = Array.from(value).slice(0, max + 1).join("").slice(0, max + 1);
+  const space = part.lastIndexOf(" ");
+  return `${wellFormedText(space > 0 ? part.slice(0, space) : part.slice(0, max)).trim()}…`;
 };
 // Lines are clipped to what the product editor can save, so applying a paste never blocks the save.
 const list = (items: string[], max: number, length = 500) => items.map(bullet).filter(Boolean).slice(0, max).map((item) => clip(item, length - 1));

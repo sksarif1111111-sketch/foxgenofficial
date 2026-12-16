@@ -63,3 +63,10 @@ test('new products are announced only when published; edits never re-announce', 
 test('the save function rejects bad input with a plain sentence', () => {
   expect(() => parseProductInput({ ...buildProductPayload(draft()).data, name: '' })).toThrow('Name is required.');
 });
+
+test('a broken emoji half is removed so the database accepts the save', () => {
+  const result = buildProductPayload(draft({ features: '\udd25 Fast delivery\n🔥 Full warranty', description: 'ok\ud83d' }));
+  expect(result.ok && result.data.features).toEqual(['Fast delivery', '🔥 Full warranty']);
+  expect(result.ok && result.data.description).toBe('ok');
+  expect(parseProductInput({ ...(result.ok ? result.data : {}), name: 'A\udc00B' }).name).toBe('AB');
+});

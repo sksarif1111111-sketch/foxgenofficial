@@ -59,3 +59,9 @@ test("features are capped at six useful bullets", () => {
   const result = parseProductDetails(`Features:\n- one\n- two\n- three\n- four\n- five\n- six\n- seven`);
   expect(result.features).toHaveLength(6);
 });
+
+test("pasted lines that start with an emoji keep the whole emoji", () => {
+  const out = parseProductDetails("Product Name: Demo\nFeatures:\n🔥 Fast delivery\n🚀 Instant setup\n🔹 Marker bullet");
+  expect(JSON.stringify(out)).not.toMatch(/\\ud[89a-f][0-9a-f]{2}(?!\\ud[c-f])/i);
+  expect(JSON.stringify(out)).toContain("Marker bullet");
+});

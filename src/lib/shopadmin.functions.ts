@@ -210,11 +210,13 @@ export const shopSendDelivery = createServerFn({ method: "POST" }).middleware([r
 
 /* ----------------------------- Shop products ------------------------------ */
 
-/** Only a duplicate short name is the owner's to fix; anything else is a retry. */
-const saveFailure = (code: string | undefined, verb: "save" | "create") =>
-  code === "23505"
-    ? "Another product already uses this short name. Change the short name under More settings, or leave it blank."
-    : `Could not ${verb} this product right now. Nothing was changed; please try again.`;
+/** Says what stopped the save in the owner's words; the short name is automatic, so it is never their problem. */
+const saveFailure = (code: string | undefined, verb: "save" | "create") => {
+  if (code === "PGRST102" || code === "22P05" || code === "22021") return "One of the text boxes contains a broken symbol or emoji. Remove the unusual symbol and save again.";
+  if (code === "23503") return "The chosen category no longer exists. Reload the page and save again.";
+  if (code === "23514") return "One of the values is not allowed (for example the activation method). Check the Delivery section and save again.";
+  return `Could not ${verb} this product right now. Nothing was changed; please try again.`;
+};
 
 const blank = (value: string | undefined | null) => {
   const trimmed = (value ?? "").trim();
@@ -243,7 +245,9 @@ export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([re
     const { id, announce, ...rest } = data;
     // Supplier-imported products have no slug; derive one so editing them can save.
     const base = rest.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100) || "product";
-    const slug = rest.slug || `${base}-${(id ?? crypto.randomUUID()).slice(0, 8)}`;
+    // The short name is automatic: keep the saved one, else build one, and replace it if another product has it.
+    const freshSlug = () => `${base}-${crypto.randomUUID().slice(0, 8)}`;
+    const slug = rest.slug || (id ? `${base}-${id.slice(0, 8)}` : freshSlug());
     const row = {
       ...rest,
       slug,
@@ -275,15 +279,14 @@ export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([re
     };
     let savedId: string | null = id ?? null;
     if (id) {
-      const { error } = await db.from("products").update(row).eq("id", id);
-      if (error) { console.error("Product update failed", error.code); throw new Error(saveFailure(error.code, "save")); }
+      let { error } = await db.from("products").update(row).eq("id", id);
+      if (error?.code === "23505") ({ error } = await db.from("products").update({ ...row, slug: freshSlug() }).eq("id", id));
+      if (error) { console.error("Product update failed", error.code, error.message); throw new Error(saveFailure(error.code, "save")); }
     } else {
-      const { data: created, error } = await db
-        .from("products")
-        .insert({ ...row, product_type: "digital", price: rest.price_usdt ?? 0, currency: "USDT", is_free: false })
-        .select("id")
-        .single();
-      if (error || !created) { console.error("Product create failed", error?.code); throw new Error(saveFailure(error?.code, "create")); }
+      const extra = { product_type: "digital", price: rest.price_usdt ?? 0, currency: "USDT", is_free: false };
+      let { data: created, error } = await db.from("products").insert({ ...row, ...extra }).select("id").single();
+      if (error?.code === "23505") ({ data: created, error } = await db.from("products").insert({ ...row, ...extra, slug: freshSlug() }).select("id").single());
+      if (error || !created) { console.error("Product create failed", error?.code, error?.message); throw new Error(saveFailure(error?.code, "create")); }
       savedId = created.id;
     }
     await logActivity("shop", id ? "Shop product updated" : "Shop product added", "success", row.name);
