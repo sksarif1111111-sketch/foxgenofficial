@@ -1,10 +1,9 @@
 import { useCustomerSession } from "@/components/site/customer-session";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { CaretDown, ShoppingBagOpen, UserCircle } from "@phosphor-icons/react/dist/ssr";
+import { ShoppingBagOpen, UserCircle } from "@phosphor-icons/react/dist/ssr";
 import { AdminAccessDialog } from "@/components/admin/admin-access-form";
 import { BRAND } from "@/lib/brand";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { BrandIcon } from "@/components/site/brand-icon";
 import { AssistantRobot } from "@/components/site/assistant-robot";
 import { openAssistant } from "@/lib/assistant-events";
@@ -15,12 +14,12 @@ import { SeasonBar, useSeasonOffer } from "@/components/site/season";
 const LINKS = [
   { to: "/", label: "Home" },
   { to: "/shop", label: "Explore offers" },
+  { to: "/hub", label: "Free rewards" },
   { to: "/tutorials", label: "Tutorials" },
   { to: "/support", label: "Support" },
 ] as const;
 
 const MORE = [
-  { to: "/hub", label: "Free rewards" },
   { to: "/offers", label: "Latest offers" },
   { to: "/account", label: "My account" },
   { to: "/extension", label: "FoxGEN Pro extension" },
@@ -127,20 +126,6 @@ export function SiteNav({ right, announcement: pageAnnouncement }: { right?: Rea
                 </Link>
               </li>
             ))}
-            <li>
-              <DropdownMenu>
-                <DropdownMenuTrigger className={`title-4 inline-flex items-center gap-1 rounded-full px-3 py-2 transition duration-300 ${ease} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${MORE.some((m) => isActive(m.to)) ? "bg-accent text-accent-foreground" : "text-foreground/75 hover:bg-muted/70 hover:text-foreground"}`}>
-                  More <CaretDown size={12} weight="bold" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-48">
-                  {MORE.map((m) => (
-                    <DropdownMenuItem key={m.to} asChild>
-                      <Link to={m.to} className="title-4 cursor-pointer">{m.label}</Link>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </li>
           </ul>
           <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
             {right}

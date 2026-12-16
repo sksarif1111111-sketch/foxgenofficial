@@ -333,8 +333,3 @@
 - [x] Depth-layered snowfall, frosted surfaces, forest silhouettes and slow northern lights; entry poster kept and logo unchanged.
 - [x] Velvet and fur Santa hat attached to Foxy’s moving head and minimised face.
 - [x] Desktop/mobile checks: poster/copy/session dismissal, 181px desktop and 294px phone sale band, real 10% coupon separately from headline, Foxy hat, three snow depths and reduced motion.
-
-## Home as a shop front (Dec 16 2026)
-- [x] Products first; hero, delivery band, Why/How, support, FAQ and closing line made compact
-- [x] Free rewards moved off Home into the More menu
-- [x] Snow rests on every banner slide, the sale band and every product card, on phones too

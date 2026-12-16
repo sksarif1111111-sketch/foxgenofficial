@@ -236,7 +236,6 @@ export function SeasonSale() {
   if (!offer) return null;
   return (
     <section id="winter-sale" aria-labelledby="season-sale-title" className="container-page scroll-mt-32 py-4 lg:py-6">
-      <div className="season-cap">
       <div className="winter-panel relative grid items-center gap-3 overflow-hidden rounded-2xl p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
         <Snowfall />
         <div className="relative z-[1] min-w-0">
@@ -258,7 +257,6 @@ export function SeasonSale() {
             <ShoppingBagOpen size={18} weight="bold" /> {SEASON_OFFER.saleCta}
           </Link>
         </div>
-      </div>
       </div>
     </section>
   );

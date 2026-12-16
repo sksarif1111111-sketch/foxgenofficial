@@ -1989,21 +1989,6 @@ html[data-season="winter"] .pb-season.pb-tone-2 { --pb-c1: oklch(0.34 0.1 235); 
 html[data-season="winter"] .pb-season.pb-tone-3 { --pb-c1: oklch(0.28 0.07 260); --pb-c2: oklch(0.42 0.1 230); --pb-c3: oklch(0.66 0.09 215); }
 html[data-season="winter"] .pb-season.pb-tone-4 { --pb-c1: oklch(0.42 0.17 22); --pb-c2: oklch(0.34 0.13 300); --pb-c3: oklch(0.42 0.15 255); }
 
-/* Home is a shop front: the rotating product stage is shown small so products start on the first screen. */
-.hero-scene-small { zoom: 0.5; justify-self: end; }
-
-/* Snow resting on top of any block: every banner slide, the sale band and every product card, on phones too. */
-html[data-season="winter"] .season-cap, html[data-season="winter"] .catalog-card { position: relative; }
-html[data-season="winter"] .season-cap::after, html[data-season="winter"] .catalog-card::after {
-  content: ""; position: absolute; pointer-events: none; z-index: 3; mask-repeat: repeat-x; mask-image: var(--winter-cap-rest);
-  background: linear-gradient(var(--winter-snow), color-mix(in oklch, var(--winter-ice) 55%, var(--winter-snow)));
-  filter: drop-shadow(0 1px 1.5px color-mix(in oklch, var(--winter-glow-blue) 60%, transparent));
-}
-html[data-season="winter"] .season-cap::after { left: 16px; right: 16px; top: -10px; height: 12px; mask-size: 210px 100%; }
-html[data-season="winter"] .catalog-card::after { left: 10px; right: 10px; top: -6px; height: 7px; mask-size: 130px 100%; opacity: 0.95; }
-html[data-season="winter"] .pb-season::before { height: 15px; }
-:root:not(.dark)[data-season="winter"] .season-cap::after, :root:not(.dark)[data-season="winter"] .catalog-card::after { filter: drop-shadow(0 1.5px 1.5px color-mix(in oklch, var(--winter-glow-blue) 75%, transparent)); }
-
 /* Foxy's winter hat: velvet with a soft fold, real-looking fur trim, and a tip that sways as he moves. */
 .fx-hat-velvet { fill: url(#fx-hat-red); }
 .fx-hat-fold { fill: var(--santa-red-deep); opacity: 0.55; }

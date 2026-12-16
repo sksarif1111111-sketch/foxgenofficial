@@ -59,7 +59,7 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
   if (!count) return null;
 
   return (
-    <section aria-roledescription="carousel" aria-label={label} className="season-cap relative">
+    <section aria-roledescription="carousel" aria-label={label} className="relative">
       <div ref={track} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-3xl">
         {slides.map((slide, i) => {
           const product = slide.product;
