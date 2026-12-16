@@ -2,7 +2,7 @@ import { requireAdminPassword } from "@/lib/admin-access.middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { walletReviewSchema, walletDeductSchema } from "./wallet-topup.contract";
-import { parseProductInput } from "./product-form";
+import { parseProductInput, publishedStatus } from "./product-form";
 
 const idInput = z.object({ id: z.string().uuid() });
 
@@ -250,6 +250,7 @@ export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([re
     const slug = rest.slug || (id ? `${base}-${id.slice(0, 8)}` : freshSlug());
     const row = {
       ...rest,
+      status: publishedStatus(rest.status, rest.shop_published),
       slug,
       emoji: blank(rest.emoji),
       short_description: blank(rest.short_description),
@@ -347,8 +348,10 @@ export const shopSetProductState = createServerFn({ method: "POST" }).middleware
     if (data.status) patch["status"] = data.status;
     // Bringing back a product whose reseller was removed makes it the owner's own stock, or it would be hidden again at once.
     if (data.shop_published === true || data.status === "active") {
-      const { data: current } = await db.from("products").select("reseller_product_id, supplier_removed").eq("id", data.id).maybeSingle();
+      const { data: current } = await db.from("products").select("reseller_product_id, supplier_removed, status").eq("id", data.id).maybeSingle();
       if (current?.reseller_product_id && current.supplier_removed) patch["own_stock"] = true;
+      // Publishing an archived product restores it; otherwise it would stay hidden from the store and bot.
+      if (data.shop_published === true && !data.status && current?.status === "archived") patch["status"] = "active";
     }
     const { error } = await db.from("products").update(patch as never).eq("id", data.id);
     if (error) throw new Error("Could not update this product.");

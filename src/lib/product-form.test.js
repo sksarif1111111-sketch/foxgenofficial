@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { buildProductPayload, parseProductInput, tidySlug } from './product-form';
+import { buildProductPayload, parseProductInput, publishedStatus, tidySlug } from './product-form';
 
 const draft = (over = {}) => ({
   name: 'ChatGPT Plus 1m', slug: '', emoji: '', short_description: '', description: '', features: '', terms: '', image_url: '', logo_url: '', featured: false,
@@ -69,4 +69,10 @@ test('a broken emoji half is removed so the database accepts the save', () => {
   expect(result.ok && result.data.features).toEqual(['Fast delivery', '🔥 Full warranty']);
   expect(result.ok && result.data.description).toBe('ok');
   expect(parseProductInput({ ...(result.ok ? result.data : {}), name: 'A\udc00B' }).name).toBe('AB');
+});
+
+test('publishing an archived product makes it active so it shows in the store', () => {
+  expect(publishedStatus('archived', true)).toBe('active');
+  expect(publishedStatus('archived', false)).toBe('archived');
+  expect(publishedStatus('draft', true)).toBe('draft');
 });

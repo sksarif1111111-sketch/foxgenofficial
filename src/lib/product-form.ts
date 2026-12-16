@@ -198,3 +198,8 @@ export function parseProductInput(input: unknown): ProductPayload {
   if (parsed.success) return parsed.data;
   throw new Error(productIssues(parsed.error)[0]?.message ?? "Some product details are not valid.");
 }
+
+/** "Published in the store" means visible: publishing an archived product makes it active again, so a published product is never silently hidden. */
+export function publishedStatus<S extends string>(status: S, published: boolean): S | "active" {
+  return published && status === "archived" ? "active" : status;
+}

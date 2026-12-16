@@ -1,7 +1,7 @@
 import { walletUsd } from "@/lib/wallet-rate";
 import { orderAdminProducts } from "@/lib/admin-product-order";
 import { ProductPasteSetup } from "@/components/admin/product-setup";
-import { buildProductPayload, type ProductIssue } from "@/lib/product-form";
+import { buildProductPayload, publishedStatus, type ProductIssue } from "@/lib/product-form";
 import type { ProductSetupResult } from "@/lib/product-setup";
 import { InventoryManager } from "@/components/admin/inventory-manager";
 import { marketplaceAssignInventory } from "@/lib/marketplace-admin.functions";
@@ -1034,7 +1034,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                 </Field>
               </div>
               <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 text-sm">
-                <input type="checkbox" className="size-5" checked={draft.shop_published} onChange={(e) => setDraft({ ...draft, shop_published: e.target.checked })} />
+                <input type="checkbox" className="size-5" checked={draft.shop_published} onChange={(e) => setDraft({ ...draft, shop_published: e.target.checked, status: publishedStatus(draft.status, e.target.checked) })} />
                 Published in the store
               </label>
               <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 text-sm">
@@ -1126,7 +1126,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                   <input inputMode="numeric" className={input} value={draft.shop_order} onChange={(e) => setDraft({ ...draft, shop_order: e.target.value })} />
                 </Field>
                 <Field label="State">
-                  <select className={input} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value })}>
+                  <select className={input} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value, ...(e.target.value === "archived" ? { shop_published: false } : {}) })}>
                     <option value="active">Active</option>
                     <option value="draft">Draft</option>
                     <option value="archived">Archived</option>
