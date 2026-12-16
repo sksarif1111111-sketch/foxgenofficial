@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Headset, Package, ReceiptX, ShieldCheck, Timer, UsersThree } from "@phosphor-icons/react/dist/ssr";
+import { CaretDown, Headset, Package, ReceiptX, ShieldCheck, Timer, UsersThree } from "@phosphor-icons/react/dist/ssr";
 import { countUpValue } from "@/lib/count-up";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -74,10 +74,10 @@ function CountUp({ value, error, className, suffix }: { value: number | null; er
 /** Animated clock: the minute hand sweeps, the hour hand creeps, a soft glow breathes behind it. */
 function DeliveryClock() {
   return (
-    <span className="relative inline-flex size-12 shrink-0 items-center justify-center" aria-hidden="true">
+    <span className="relative inline-flex size-9 shrink-0 items-center justify-center" aria-hidden="true">
       <span className="trust-clock-glow absolute inset-0 rounded-full" />
       <span className="relative flex size-full items-center justify-center rounded-full border border-primary/20 bg-card shadow-soft">
-        <svg viewBox="0 0 64 64" className="size-9 text-primary">
+        <svg viewBox="0 0 64 64" className="size-7 text-primary">
           <circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="3" />
           <circle className="trust-clock-arc" cx="32" cy="32" r="27" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength="100" strokeDasharray="50 100" transform="rotate(-90 32 32)" />
           {[0, 90, 180, 270].map((a) => (
@@ -99,13 +99,13 @@ function DeliveryClock() {
 /** One compact statistic: icon, uppercase label, value, one line of context. */
 function StatTile({ Icon, label, note, children }: { Icon: typeof Package; label: string; note: string; children: ReactNode }) {
   return (
-    <div className="trust-card flex min-w-0 flex-col gap-2 p-4 sm:p-5">
-      <p className="caption-3 flex items-center gap-2 uppercase tracking-wider text-primary">
-        <span className="inline-flex size-6 items-center justify-center rounded-md bg-accent"><Icon size={14} weight="bold" /></span>
-        {label}
+    <div className="trust-card flex min-w-0 flex-col gap-1 p-3">
+      <p className="caption-4 flex items-center gap-1.5 uppercase tracking-wider text-primary">
+        <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-accent"><Icon size={12} weight="bold" /></span>
+        <span className="truncate">{label}</span>
       </p>
-      <p className="heading-4 tabular-nums leading-none">{children}</p>
-      <p className="caption-5 text-muted-foreground">{note}</p>
+      <p className="title-1 tabular-nums leading-tight">{children}</p>
+      <p className="caption-5 hidden text-muted-foreground sm:block">{note}</p>
     </div>
   );
 }
@@ -136,8 +136,8 @@ export function TrustStatsBand({
       <span className="trust-line top-0" aria-hidden="true"><span className="trust-line-glow" /></span>
       <span className="trust-line bottom-0" aria-hidden="true"><span className="trust-line-glow [animation-delay:-4s]" /></span>
 
-      <div className="mx-auto w-full max-w-[96rem] px-4 py-8 sm:px-6 lg:px-12 lg:py-12">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mx-auto w-full max-w-[96rem] px-4 py-4 sm:px-6 lg:px-12 lg:py-6">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           <StatTile Icon={UsersThree} label="Total members" note={membersError ? "Could not load, refresh in a moment" : "Joined through our Telegram bot"}>
             <CountUp value={members} error={membersError} className="trust-number" />
           </StatTile>
@@ -153,40 +153,35 @@ export function TrustStatsBand({
               <span className="title-2">Owner checked</span>
             </StatTile>
           )}
-          <div className="trust-card trust-card-accent flex min-w-0 flex-col items-start gap-2 p-4 sm:flex-row sm:items-center sm:gap-3 sm:p-5">
+          <div className="trust-card trust-card-accent grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 p-3">
             <DeliveryClock />
             <div className="min-w-0">
-              <p className="caption-3 uppercase tracking-wider text-primary">30 minutes delivery</p>
-              <p className="title-3 mt-1">Guaranteed delivery</p>
-              <p className="caption-5 text-muted-foreground">After payment confirmation</p>
+              <p className="caption-4 truncate uppercase tracking-wider text-primary">30 min delivery</p>
+              <p className="title-4 mt-0.5">Guaranteed</p>
+              <p className="caption-5 hidden text-muted-foreground sm:block">After payment confirmation</p>
             </div>
           </div>
         </div>
 
-        {/* Delivery promise and refund policy */}
-        <div className="trust-card mt-3 p-4 sm:p-6">
-          <div className="flex flex-col gap-1 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-            <div className="min-w-0">
-              <p className="caption-3 uppercase tracking-wider text-primary">Our delivery promise</p>
-              <h2 id="delivery-title" className="heading-6 mt-1">Guaranteed delivery within 30 minutes</h2>
-              <p className="body-6 mt-1 max-w-[640px] text-muted-foreground">
-                We aim to deliver your purchased digital products and software within 30 minutes of successful payment confirmation.
-              </p>
-            </div>
+        {/* Delivery promise and refund policy: titles always visible, full wording one tap away */}
+        <div className="trust-card mt-2 p-3 sm:p-4">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <h2 id="delivery-title" className="title-3">Guaranteed delivery within 30 minutes</h2>
             <p className="caption-4 shrink-0 text-muted-foreground">
               <Link to="/terms" className="text-primary underline">Refund policy</Link>
-              <span aria-hidden="true"> · </span>
-              <Link to="/support" className="text-primary underline">Contact support</Link>
             </p>
           </div>
-          <ul className="mt-4 grid gap-4 md:grid-cols-3">
+          <ul className="mt-2 grid gap-1.5 md:grid-cols-3 md:gap-3">
             {PROMISE.map(({ Icon, title, body }) => (
-              <li key={title} className="flex gap-3">
-                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><Icon size={16} weight="bold" /></span>
-                <span className="min-w-0">
-                  <span className="title-4 block">{title}</span>
-                  <span className="caption-2 mt-1 block text-muted-foreground">{body}</span>
-                </span>
+              <li key={title} className="min-w-0">
+                <details className="group">
+                  <summary className="title-4 grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-lg py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                    <span className="inline-flex size-6 items-center justify-center rounded-md bg-accent text-primary"><Icon size={13} weight="bold" /></span>
+                    <span className="min-w-0">{title}</span>
+                    <CaretDown size={12} weight="bold" className="text-muted-foreground transition-transform duration-300 group-open:rotate-180" />
+                  </summary>
+                  <p className="caption-2 mt-1 pl-8 text-muted-foreground">{body}</p>
+                </details>
               </li>
             ))}
           </ul>
