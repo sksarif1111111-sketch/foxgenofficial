@@ -239,7 +239,7 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
   const now = new Date().toISOString();
   const counts: Record<string, { total: number; added: number; updated: number }> = {};
   for (const { id } of enabled) counts[id] = { total: bySupplier[id]!.list.length, added: 0, updated: 0 };
-  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, price_usdt, price_inr, margin_override, markup_fixed, name, stock_mode, stock_quantity, availability, description, short_description, installation_instructions, features, extra_sections, duration_label, warranty_label").not("reseller_product_id", "is", null).order("id").range(from, to));
+  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, own_stock, price_usdt, price_inr, margin_override, markup_fixed, name, stock_mode, stock_quantity, availability, description, short_description, installation_instructions, features, extra_sections, duration_label, warranty_label").not("reseller_product_id", "is", null).order("id").range(from, to));
   // A product's own percentage, set by the owner, wins over its reseller's general percentage.
   const ownMargin = new Map((storeRows ?? []).filter(r => r.margin_override != null).map((r) => [r.reseller_product_id as string, Number(r.margin_override)]));
   // The owner's own price is kept as a fixed difference above cost and wins over every percentage.
@@ -296,11 +296,16 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
     if (!supplier || !counts[supplier]) return;
     const stock = Number.isFinite(Number(p.stock)) ? Math.max(0, Math.floor(Number(p.stock))) : null;
     const auto = priced(p);
-    const refresh = {
-      name: String(p.name).slice(0, 200),
+    const current = inStore.get(p.id);
+    // The owner sells this one from his own stock: the reseller's stock must not touch it (price still follows).
+    const supplierStock = current?.own_stock ? {} : {
       stock_mode: stock === null ? "manual" : "tracked",
       stock_quantity: stock,
       availability: stock === 0 ? "out_of_stock" : "in_stock",
+    };
+    const refresh = {
+      name: String(p.name).slice(0, 200),
+      ...supplierStock,
       updated_at: now,
       ...(p.description !== undefined ? { description: plainText(p.description), short_description: plainText(p.description, 160) } : {}),
       ...(p.delivery_instruction !== undefined ? { installation_instructions: plainText(p.delivery_instruction) } : {}),
@@ -309,7 +314,6 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
       ...(p.duration_label !== undefined ? { duration_label: p.duration_label } : {}),
       ...(p.warranty_label !== undefined ? { warranty_label: p.warranty_label } : {}),
     };
-    const current = inStore.get(p.id);
     if (current) {
       const oldUsd = Number(current.price_usdt), oldInr = Number(current.price_inr);
       const changed = auto && (oldUsd !== auto.usd || oldInr !== auto.inr);
@@ -357,7 +361,7 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
   await catalogueBatches([...inStore], async ([rid, row]) => {
     const supplier = supplierOf(rid);
     if (!supplier) return;
-    if (seen.has(rid) || !okSuppliers.includes(supplier) || row.availability === "out_of_stock") return;
+    if (seen.has(rid) || row.own_stock || !okSuppliers.includes(supplier) || row.availability === "out_of_stock") return;
     await db.from("products").update({ availability: "out_of_stock", updated_at: now }).eq("id", row.id);
   });
 

@@ -4,6 +4,7 @@ import { z } from "zod";
 export const productShopSchema = z.object({
   id: z.string().uuid().optional(),
   announce: z.boolean().optional(),
+  own_stock: z.boolean().optional(),
   name: z.string().trim().min(1).max(120),
   slug: z
     .string()
@@ -55,6 +56,7 @@ export type ProductIssue = { field: string; section: ProductSection; message: st
 /** The editor keeps every field as typed text, so nothing is lost while the owner is still typing. */
 export type ProductFormDraft = {
   id?: string;
+  own_stock?: boolean;
   name: string; slug: string; emoji: string; short_description: string; description: string;
   features: string; terms: string; image_url: string; logo_url: string; featured: boolean;
   duration_label: string; warranty_label: string; activation_method: string; delivery_time: string;
@@ -143,6 +145,7 @@ export function buildProductPayload(draft: ProductFormDraft, announce = false): 
   };
   const candidate = {
     ...(draft.id ? { id: draft.id } : { announce: announce && draft.shop_published }),
+    own_stock: draft.own_stock === true,
     name: draft.name,
     slug: tidySlug(draft.slug),
     emoji: draft.emoji,

@@ -1743,6 +1743,7 @@ export type Database = {
           max_per_order: number
           min_per_order: number
           name: string
+          own_stock: boolean
           price: number
           price_inr: number | null
           price_stars: number | null
@@ -1811,6 +1812,7 @@ export type Database = {
           max_per_order?: number
           min_per_order?: number
           name: string
+          own_stock?: boolean
           price?: number
           price_inr?: number | null
           price_stars?: number | null
@@ -1878,6 +1880,7 @@ export type Database = {
           max_per_order?: number
           min_per_order?: number
           name?: string
+          own_stock?: boolean
           price?: number
           price_inr?: number | null
           price_stars?: number | null

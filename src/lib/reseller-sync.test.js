@@ -63,3 +63,17 @@ test('a check that finds nothing changed writes nothing, so checking every two m
  expect(result.suppliers[0]).toMatchObject({ok:true,updated:1});
  expect(state.writes.filter(w=>['products','crm_products'].includes(w.table))).toHaveLength(0);
 });
+
+test("a reseller product the owner sells from his own stock keeps his stock while the price still follows",async()=>{
+ Object.assign(store[0],{own_stock:true,stock_mode:'manual',stock_quantity:null,availability:'in_stock',price_usdt:0.39,price_inr:39});
+ const feed=globalThis.fetch;
+ globalThis.fetch=async()=>Response.json([{id:1,name:'Gemini Plus 6 months',api_price:0.5,currency:'USD',stock:0}]); // reseller says sold out
+ await syncSuppliers('auto','custom');
+ globalThis.fetch=feed;
+ const write=state.writes.find(w=>w.table==='products'&&!('shop_published' in w.patch));
+ store[0].own_stock=false;
+ expect(write.patch).toMatchObject({price_usdt:0.65});
+ expect(write.patch).not.toHaveProperty('availability');
+ expect(write.patch).not.toHaveProperty('stock_quantity');
+ expect(write.patch).not.toHaveProperty('stock_mode');
+});

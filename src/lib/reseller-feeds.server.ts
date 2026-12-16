@@ -183,7 +183,7 @@ async function matchItems(): Promise<MatchItem[]> {
   const [rate, costs, store] = await Promise.all([
     db.from("app_settings").select("value").eq("key", "inr_per_usd").maybeSingle(),
     resellerRows((from, to) => db.from("crm_products").select("reseller_product_id, wholesale_price, reseller_currency").not("reseller_product_id", "is", null).order("id").range(from, to)),
-    resellerRows((from, to) => db.from("products").select("id, name, duration_label, reseller_product_id, supplier_removed, status, shop_published, hidden_as_duplicate, match_override, availability, stock_mode, stock_quantity").not("reseller_product_id", "is", null).order("id").range(from, to)),
+    resellerRows((from, to) => db.from("products").select("id, name, duration_label, reseller_product_id, supplier_removed, status, shop_published, hidden_as_duplicate, match_override, own_stock, availability, stock_mode, stock_quantity").not("reseller_product_id", "is", null).order("id").range(from, to)),
   ]);
   if (rate.error) throw new Error("Could not compare reseller products.");
   const configured = Number(rate.data?.value);
@@ -193,7 +193,8 @@ async function matchItems(): Promise<MatchItem[]> {
   for (const row of store) {
     const supplier = supplierOf(row.reseller_product_id);
     // Products the owner unpublished by hand, removed or archived never take part.
-    if (!supplier || row.supplier_removed || row.status === "archived" || (!row.shop_published && !row.hidden_as_duplicate)) continue;
+    // Own-stock listings are the owner's and are never hidden as a duplicate of a cheaper reseller.
+    if (!supplier || row.supplier_removed || row.own_stock || row.status === "archived" || (!row.shop_published && !row.hidden_as_duplicate)) continue;
     const source = cost.get(row.reseller_product_id as string);
     const wholesale = Number(source?.wholesale_price) || 0;
     items.push({

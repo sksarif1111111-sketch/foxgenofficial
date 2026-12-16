@@ -31,3 +31,4 @@
 - The seasonal campaign is config (`src/config/season-offer.ts`) plus `liveSeasonOffer`; every seasonal element reads `useSeasonOffer` (`components/site/season.tsx`, one cached query) and the look hangs on `html[data-season]`, so it all vanishes together when the coupon stops working and never advertises a dead code. Product slides get seasonal wording only via `seasonBannerBadge` (coupon covers every product).
 
 - Seasonal sale range is display-only in `SEASON_OFFER.saleRange`; individual coupon values always come from `useSeasonOffer`, and checkout remains the sole discount authority, so changing a campaign headline cannot change prices.
+- `products.own_stock` = owner sells a reseller product himself: supplier sync, duplicate hiding, the removed-supplier guard and `shop_remove_supplier` skip its stock/listing (price still follows); the guard trigger clears it when counted stock sells out on a connected reseller or the product is removed by hand.

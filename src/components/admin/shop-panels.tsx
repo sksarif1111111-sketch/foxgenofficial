@@ -552,6 +552,7 @@ const emptyProduct = {
   image_url: "",
   logo_url: "",
   featured: false,
+  own_stock: false,
   reseller_product_id: "",
   duration_label: "",
   warranty_label: "",
@@ -713,6 +714,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
       image_url: String(row["image_url"] ?? ""),
       logo_url: String(row["logo_url"] ?? ""),
       featured: row["featured"] === true,
+      own_stock: row["own_stock"] === true,
       reseller_product_id: row["reseller_product_id"] ? String(row["reseller_product_id"]) : "",
       duration_label: String(row["duration_label"] ?? ""),
       warranty_label: String(row["warranty_label"] ?? ""),
@@ -873,7 +875,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                 </span>
                 <div className="min-w-0">
                   <p className="line-clamp-2 text-sm font-semibold leading-snug">{row["featured"] === true && <span className="text-warning" aria-label="Featured">★ </span>}{String(row["name"])}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{api ? "Supplier API" : "Store managed"} · {String(row["status"])}{row["duration_label"] ? ` · ${String(row["duration_label"])}` : ""}</p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{api ? (row["own_stock"] === true ? "Supplier API · my stock" : "Supplier API") : "Store managed"} · {String(row["status"])}{row["duration_label"] ? ` · ${String(row["duration_label"])}` : ""}</p>
                 </div>
                 <Button variant="ghost" type="button" disabled={busy}
                   className={`h-8 shrink-0 rounded-full px-3 text-xs font-medium ${published ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
@@ -925,7 +927,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate font-semibold">{row["featured"] === true && <span className="text-warning" aria-label="Featured">★ </span>}{String(row["name"])}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{api ? (String(row["reseller_product_id"]).startsWith("digihup:") ? "DIGIHUP API" : "Reseller API") : "Store managed"} · {String(row["status"])}{row["duration_label"] ? ` · ${String(row["duration_label"])}` : ""}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{api ? (String(row["reseller_product_id"]).startsWith("digihup:") ? "DIGIHUP API" : "Reseller API") : "Store managed"}{row["own_stock"] === true ? " · my stock" : ""} · {String(row["status"])}{row["duration_label"] ? ` · ${String(row["duration_label"])}` : ""}</span>
                       </span>
                     </button>
                   </td>
@@ -996,23 +998,32 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
               <Field label="Price in Telegram Stars (whole number, blank = off)">
                 <input inputMode="numeric" className={input} value={draft.price_stars} onChange={(e) => setDraft({ ...draft, price_stars: e.target.value })} />
               </Field>
+              {draft.reseller_product_id && (
+                <label className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+                  <input type="checkbox" className="mt-0.5 size-4" checked={draft.own_stock} onChange={(e) => setDraft({ ...draft, own_stock: e.target.checked })} />
+                  <span>
+                    <span className="font-semibold">I have my own stock</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{draft.own_stock ? "The stock you set here stays; the reseller can't change it. With a tracked quantity it follows the reseller again once yours sells out." : "Stock follows the reseller automatically. Change the stock below to sell from your own."}</span>
+                  </span>
+                </label>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Availability">
-                  <select className={input} value={draft.availability} onChange={(e) => setDraft({ ...draft, availability: e.target.value })}>
+                  <select className={input} value={draft.availability} onChange={(e) => setDraft({ ...draft, availability: e.target.value, ...(draft.reseller_product_id ? { own_stock: true } : {}) })}>
                     <option value="in_stock">In stock</option>
                     <option value="out_of_stock">Out of stock</option>
                     <option value="coming_soon">Coming soon</option>
                   </select>
                 </Field>
                 <Field label="Stock mode">
-                  <select className={input} value={draft.stock_mode} onChange={(e) => setDraft({ ...draft, stock_mode: e.target.value })}>
+                  <select className={input} value={draft.stock_mode} onChange={(e) => setDraft({ ...draft, stock_mode: e.target.value, ...(draft.reseller_product_id ? { own_stock: true } : {}) })}>
                     <option value="manual">Manual availability</option>
                     <option value="tracked">Tracked quantity</option>
                   </select>
                 </Field>
                 {draft.stock_mode === "tracked" && (
                   <Field label="Stock quantity">
-                    <input inputMode="numeric" className={input} value={draft.stock_quantity} onChange={(e) => setDraft({ ...draft, stock_quantity: e.target.value })} />
+                    <input inputMode="numeric" className={input} value={draft.stock_quantity} onChange={(e) => setDraft({ ...draft, stock_quantity: e.target.value, ...(draft.reseller_product_id ? { own_stock: true } : {}) })} />
                   </Field>
                 )}
                 <Field label="Minimum quantity">
@@ -1080,7 +1091,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
               </div>
               {draft.reseller_product_id && (
                 <p className="rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
-                  Connected to supplier product <span className="font-mono">{draft.reseller_product_id}</span>. Name and stock are refreshed on each sync; selling prices stay unchanged; everything else you edit here is kept.
+                  Connected to supplier product <span className="font-mono">{draft.reseller_product_id}</span>. Name and stock are refreshed on each sync (stock is left alone while "I have my own stock" is on); selling prices stay unchanged; everything else you edit here is kept.
                 </p>
               )}
             </EditorSection>

@@ -275,9 +275,16 @@ export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([re
       price_inr: rest.price_inr ?? null,
       price_stars: rest.price_stars ?? null,
       stock_quantity: rest.stock_mode === "tracked" ? (rest.stock_quantity ?? 0) : null,
+      // Only reseller products can be own stock; the database clears it on store products.
+      own_stock: rest.own_stock ?? false,
       updated_at: new Date().toISOString(),
     };
     let savedId: string | null = id ?? null;
+    if (id && !row.own_stock && (row.shop_published || row.status === "active")) {
+      // Publishing a product whose reseller was removed means the owner sells it himself; otherwise it is hidden again at once.
+      const { data: current } = await db.from("products").select("reseller_product_id, supplier_removed").eq("id", id).maybeSingle();
+      if (current?.reseller_product_id && current.supplier_removed && row.status !== "archived") row.own_stock = true;
+    }
     if (id) {
       let { error } = await db.from("products").update(row).eq("id", id);
       if (error?.code === "23505") ({ error } = await db.from("products").update({ ...row, slug: freshSlug() }).eq("id", id));
@@ -338,6 +345,11 @@ export const shopSetProductState = createServerFn({ method: "POST" }).middleware
     if (data.shop_published !== undefined) patch["shop_published"] = data.shop_published;
     if (data.featured !== undefined) patch["featured"] = data.featured;
     if (data.status) patch["status"] = data.status;
+    // Bringing back a product whose reseller was removed makes it the owner's own stock, or it would be hidden again at once.
+    if (data.shop_published === true || data.status === "active") {
+      const { data: current } = await db.from("products").select("reseller_product_id, supplier_removed").eq("id", data.id).maybeSingle();
+      if (current?.reseller_product_id && current.supplier_removed) patch["own_stock"] = true;
+    }
     const { error } = await db.from("products").update(patch as never).eq("id", data.id);
     if (error) throw new Error("Could not update this product.");
     await logActivity("shop", "Product state changed", "success", `${data.id} ${JSON.stringify(patch)}`);
