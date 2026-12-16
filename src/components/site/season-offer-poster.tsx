@@ -44,8 +44,12 @@ export function SeasonOfferPoster() {
             <p className="caption-3 mt-4 inline-flex items-center gap-1.5 uppercase tracking-wider">
               <Snowflake size={14} weight="bold" className="winter-twinkle" aria-hidden="true" /> {BRAND.name} · {SEASON_OFFER.edition}
             </p>
-            <DialogTitle className="heading-4 mt-2 uppercase tracking-tight">{SEASON_OFFER.headline}</DialogTitle>
-            <p className="title-2 winter-accent mt-1">{SEASON_OFFER.tagline}</p>
+            <DialogTitle className="caption-1 winter-muted mt-2 uppercase tracking-[0.18em]">{SEASON_OFFER.headline}</DialogTitle>
+            <p className="winter-lockup winter-lockup-sm mt-1">
+              {SEASON_OFFER.tagline.split(". ").map((part, i, all) => (
+                <span key={part} className={i === 0 ? "winter-lockup-cold" : "winter-lockup-hot"}>{part}{i < all.length - 1 ? ". " : ""}</span>
+              ))}
+            </p>
             <p className="winter-percent mt-4 font-mono tabular-nums">{offer.percent}% off</p>
             <DialogDescription className="body-6 winter-muted mt-2 max-w-[300px]">
               {offer.allProducts ? "On every product in the store." : "On selected products in the store."} Enter this coupon at checkout.
