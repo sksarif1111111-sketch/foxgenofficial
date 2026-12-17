@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { MetricCard, Panel, StatusDot, type AdminNavId } from "@/components/admin/admin-shell";
 import { ImageUpload } from "@/components/admin/image-upload";
-import { botDashboard, integrationsHistory, integrationsStatus, integrationsSync, integrationsRemoveSupplier, memberCreditHistory, referralLeaderboard, saveCustomResellerFeed, type LeaderRow } from "@/lib/control.functions";
+import { botDashboard, integrationsHistory, integrationsStatus, integrationsSync, integrationsRemoveSupplier, integrationsForgetSupplier, memberCreditHistory, referralLeaderboard, saveCustomResellerFeed, type LeaderRow } from "@/lib/control.functions";
 import { AddReseller, ResellerControls, SameProducts } from "./reseller-controls";
 import { normalizeCustomFeedUrl } from "@/lib/custom-reseller";
 import { adminDeleteOffer, adminOffers, adminSaveOffer, type OfferInput } from "@/lib/offers.functions";
@@ -515,6 +515,7 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
   const fStatus = useServerFn(integrationsStatus);
   const fSync = useServerFn(integrationsSync);
   const fRemove = useServerFn(integrationsRemoveSupplier);
+  const fForget = useServerFn(integrationsForgetSupplier);
   const fSaveCustom = useServerFn(saveCustomResellerFeed);
   const [removing, setRemoving] = useState(false);
   const [feedUrl, setFeedUrl] = useState<string | null>(null);
@@ -552,7 +553,7 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
   return (
     <div className="space-y-4">
       <AddReseller notify={notify} />
-      <form
+      {customCard && !customCard.removed && <form
         className="rounded-xl border border-primary/25 bg-card p-4 shadow-soft sm:p-5"
         onSubmit={(event) => {
           event.preventDefault();
@@ -593,7 +594,7 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
         </div>
         <p id="custom-feed-help" className="mt-2 text-xs leading-5 text-muted-foreground">Use a JSON array or a products / items / results / list / catalog / data list. Your saved server key is sent only to this feed and is never shown in the browser. Use the margin field on its card to price every product automatically. Without a margin, your manual prices stay unchanged.</p>
         {feedError && <p role="alert" className="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{feedError}</p>}
-      </form>
+      </form>}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-soft">
         <div>
           <p className="font-semibold">Supplier catalogue sync</p>
@@ -640,13 +641,19 @@ export function IntegrationsPanel({ notify, onOpen }: { notify: Notify; onOpen: 
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button variant="ghost" size="sm" onClick={() => onOpen("SyncHistory")}>View logs</Button>
                   {c.id === "custom" && <Button variant="outline" size="sm" onClick={() => onOpen("Shop")}>Products & pricing</Button>}
-                  {c.id !== "custom" && !c.removed && <Button variant="destructive" size="sm" disabled={removing || sync.isPending} onClick={async () => {
+                  {!c.removed && <Button variant="destructive" size="sm" disabled={removing || sync.isPending} onClick={async () => {
                     if (!/^(reseller|digihup|custom|api[0-9]+)$/.test(c.id)) return;
                     if (!window.confirm(`Remove ${c.name} from this store? All its products disappear from the website and Telegram. Imports stop; previous orders and accounts stay intact. Stored credentials are retained but no longer used.`)) return;
                     setRemoving(true);
                     try { const result = await fRemove({data:{id:c.id}}); notify(`${result.removed} products removed from website and Telegram. Order history retained.`); await cache.invalidateQueries(); }
                     catch (e) { notify(errMsg(e, "Removal failed.")); } finally { setRemoving(false); }
                   }}><Trash2 className="mr-1 size-3.5" />Remove API & products</Button>}
+                  {c.removed && <Button variant="destructive" size="sm" disabled={removing} onClick={async () => {
+                    if (!window.confirm(`Delete ${c.name} from this list? It is already removed from the store; previous orders stay intact.`)) return;
+                    setRemoving(true);
+                    try { await fForget({ data: { id: c.id } }); notify(`${c.name} deleted from Connections.`); await cache.invalidateQueries({ queryKey: ["integrations"] }); }
+                    catch (e) { notify(errMsg(e, "Could not delete this connection.")); } finally { setRemoving(false); }
+                  }}><Trash2 className="mr-1 size-3.5" />Delete from list</Button>}
                 </div>
               )}
               {c.id === "telegram" && (

@@ -88,7 +88,8 @@ const FIELDS: Record<string, [label: string, section: ProductSection]> = {
 /** Drops broken emoji halves and null characters: the database rejects the whole save when one is present. */
 export const wellFormedText = (value: string) => value.replace(/[\uD800-\uDFFF]/gu, "").replace(/\u0000/g, "");
 
-function wellFormed<T>(value: T): T {
+/** The same clean-up for every text inside an object or list. */
+export function wellFormed<T>(value: T): T {
   if (typeof value === "string") return wellFormedText(value) as T;
   if (Array.isArray(value)) return value.map((item) => wellFormed(item)) as T;
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, wellFormed(item)])) as T;

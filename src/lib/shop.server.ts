@@ -222,7 +222,7 @@ export async function lastSupplierSync(): Promise<string | null> {
 
 export async function shopProductById(id: string, channel: ShopChannel): Promise<ShopProduct | null> {
   const { data } = await db.from("products").select("*").eq("id", id).maybeSingle();
-  if (!data || !data.shop_published || data.status === "archived" || data.supplier_removed) return null;
+  if (!data || !data.shop_published || data.status === "archived" || data.supplier_removed || !hasSellingPrice(data)) return null;
   return shapeProduct(data as Record<string, unknown>, channel);
 }
 

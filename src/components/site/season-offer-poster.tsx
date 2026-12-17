@@ -36,10 +36,11 @@ export function SeasonOfferPoster() {
     <>
       <SeasonAmbience />
       <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
-        <DialogContent className="winter-poster max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-[400px] gap-0 overflow-y-auto overflow-x-hidden p-0 sm:p-0" overlayClassName="winter-poster-overlay">
+        <DialogContent className="winter-poster max-h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-[400px] gap-0 overflow-hidden p-0 sm:p-0" overlayClassName="winter-poster-overlay">
           <Snowfall />
           <SeasonScenery className="winter-scenery-small" />
-          <div className="relative z-[1] flex flex-col items-center px-5 pb-16 pt-9 text-center sm:px-6">
+          {/* The decoration is clipped by the poster itself; only on a very short screen does the content scroll, without a visible bar. */}
+          <div className="relative z-[1] flex max-h-[calc(100dvh-1.5rem)] flex-col items-center overflow-y-auto px-5 pb-14 pt-8 text-center [scrollbar-width:none] sm:px-6">
             <BrandIcon size={96} alt={BRAND.name} priority />
             <p className="caption-3 mt-4 inline-flex items-center gap-1.5 uppercase tracking-wider">
               <Snowflake size={14} weight="bold" className="winter-twinkle" aria-hidden="true" /> {BRAND.name} · {SEASON_OFFER.edition}

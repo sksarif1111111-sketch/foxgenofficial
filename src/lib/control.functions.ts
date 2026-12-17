@@ -246,6 +246,8 @@ export const integrationsStatus = createServerFn({ method: "POST" }).middleware(
   const supplierSettings = await getSettings();
   const { data: storeRows } = await db.from("products").select("reseller_product_id, supplier_removed").not("reseller_product_id", "is", null);
   for (const s of await supplierDirectory()) {
+    // A removed reseller the owner deleted from this list stays out of sight; its order history is untouched.
+    if (supplierSettings[`supplier_hidden_${s.id}`] === "true") continue;
     const customUrl = s.feed?.feed_url ?? (s.id === "custom" ? supplierSettings[CUSTOM_RESELLER_URL_KEY] : undefined);
     const configured = s.id === "custom" ? Boolean(customUrl) : Boolean(s.feed || (s.secret && process.env[s.secret]));
     const removed = supplierSettings[`supplier_disabled_${s.id}`] === "true";
@@ -283,6 +285,20 @@ export const integrationsStatus = createServerFn({ method: "POST" }).middleware(
   });
   return cards;
 });
+
+/** Takes an already removed reseller off the Connections list. Nothing else changes: its products were hidden when it was removed. */
+export const integrationsForgetSupplier = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
+  .inputValidator((input: unknown) => z.object({ id: z.string().regex(/^(reseller|digihup|custom|api[0-9]+)$/) }).parse(input))
+  .handler(async ({ data }) => {
+    const { db, getSettings, clearSettingsCache, logActivity } = await import("@/lib/hub.server");
+    clearSettingsCache();
+    if ((await getSettings())[`supplier_disabled_${data.id}`] !== "true") throw new Error("Remove this API and its products first, then delete it from the list.");
+    const { error } = await db.from("app_settings").upsert({ key: `supplier_hidden_${data.id}`, value: "true", updated_at: new Date().toISOString() });
+    if (error) throw new Error("Could not delete this connection. Please try again.");
+    clearSettingsCache();
+    await logActivity("integrations", "Removed supplier deleted from list", "success", data.id);
+    return { ok: true };
+  });
 
 export const integrationsSync = createServerFn({ method: "POST" }).middleware([requireAdminPassword]).handler(async () => {
   const { syncSuppliers } = await import("@/lib/reseller.server");

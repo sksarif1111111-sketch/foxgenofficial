@@ -407,6 +407,13 @@
       "when": 1797382131402,
       "tag": "0057_product_own_stock",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797547902854,
+      "tag": "0058_bot_alert_expire_stale",
+      "breakpoints": true
     }
   ]
 }

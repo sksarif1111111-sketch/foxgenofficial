@@ -77,3 +77,22 @@ test("a reseller product the owner sells from his own stock keeps his stock whil
  expect(write.patch).not.toHaveProperty('stock_quantity');
  expect(write.patch).not.toHaveProperty('stock_mode');
 });
+
+test("supplier text cut at a fixed length never leaves half an emoji, which the database would reject", async () => {
+  const { plainText } = await import("./reseller.server");
+  const cut = plainText(`${"a".repeat(159)}🔥 hot deal`, 160);
+  expect(cut).toBe("a".repeat(159));
+  expect(JSON.stringify(cut)).not.toContain("\\ud83d");
+});
+
+test("a new supplier product with no usable price is not listed, so nothing appears at a price of zero", async () => {
+  const feed = globalThis.fetch;
+  globalThis.fetch = async () => Response.json([{ id: 2, name: "No price product", stock: 4 }, { id: 3, name: "Priced product", unit_price_cents: 250, stock: 4 }]);
+  const result = await syncSuppliers("manual", "custom");
+  globalThis.fetch = feed;
+  const listed = state.writes.filter((w) => w.table === "products").map((w) => w.patch.reseller_product_id);
+  expect(listed).not.toContain("custom:2");
+  expect(listed).toContain("custom:3");
+  expect(state.writes.find((w) => w.table === "products" && w.patch.reseller_product_id === "custom:3").patch).toMatchObject({ price_usdt: 3.25, price_inr: 325 });
+  expect(result.suppliers[0].ok).toBe(true);
+});

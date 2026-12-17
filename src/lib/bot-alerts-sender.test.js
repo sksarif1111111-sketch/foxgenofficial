@@ -6,6 +6,7 @@ const db = {
   rpc: async (name, args) => {
     state.rpcs.push({ name, args });
     if (name === "bot_alert_enqueue") return { data: { alert_id: "alert-one", audience: 3 }, error: null };
+    if (name === "bot_alert_expire_stale") return { data: 0, error: null };
     const batch = state.batch; state.batch = [];
     return { data: batch, error: null };
   },
@@ -64,12 +65,13 @@ test("sending includes opted-out announcement users but never blocked chats or o
   expect(state.writes.some(write => write.patch.status === "sent" && write.filters.some(([key, value]) => key === "id" && value.includes("d2")))).toBe(true);
 });
 
-test("Telegram rate limiting returns the current and untouched messages to the queue, without a send burst", async () => {
+test("Telegram rate limiting returns the refused messages to the queue and stops claiming more", async () => {
   state.profiles = [{ id: "active", promo_opt_out: false, bot_blocked_at: null }];
   state.batch = [row("d1", "active"), row("d2", "active")];
   state.result = { ok: false, error_code: 429, parameters: { retry_after: 30 } };
   await pumpBotAlerts();
-  expect(state.sends.length).toBe(1);
+  expect(state.sends.length).toBe(2);
+  expect(state.rpcs.filter(rpc => rpc.name === "bot_alert_claim").length).toBe(1);
   expect(state.writes.filter(write => write.patch.status === "pending").length).toBe(2);
   expect(state.writes.some(write => write.patch.status === "sent")).toBe(false);
 });
@@ -88,15 +90,16 @@ test("a sending run keeps claiming small groups until the queue is empty, and st
   state.profiles = [{ id: "active", promo_opt_out: false, bot_blocked_at: null }];
   const groups = [[row("d1", "active"), row("d2", "active")], [row("d3", "active")], []];
   const original = db.rpc;
-  db.rpc = async (name, args) => { state.rpcs.push({ name, args }); return { data: groups.shift() ?? [], error: null }; };
+  db.rpc = async (name, args) => { state.rpcs.push({ name, args }); return name === "bot_alert_claim" ? { data: groups.shift() ?? [], error: null } : { data: 0, error: null }; };
   const result = await pumpBotAlerts(5000);
   expect(result.sent).toBe(3);
-  expect(state.rpcs.filter(rpc => rpc.name === "bot_alert_claim").every(rpc => rpc.args._limit <= 10)).toBe(true);
-  const endless = async (name, args) => { state.rpcs.push({ name, args }); return { data: [row(`e${state.rpcs.length}`, "active")], error: null }; };
+  expect(state.rpcs.filter(rpc => rpc.name === "bot_alert_claim").every(rpc => rpc.args._limit <= 15)).toBe(true);
+  const endless = async (name, args) => { state.rpcs.push({ name, args }); return name === "bot_alert_claim" ? { data: [row(`e${state.rpcs.length}`, "active")], error: null } : { data: 0, error: null }; };
   db.rpc = endless; state.rpcs = [];
   const started = Date.now();
   await pumpBotAlerts(150);
   db.rpc = original;
   expect(Date.now() - started).toBeLessThan(1500);
-  expect(state.rpcs.length).toBeGreaterThan(1);
+  expect(state.rpcs.filter(rpc => rpc.name === "bot_alert_claim").length).toBeGreaterThan(1);
+  expect(state.rpcs.some(rpc => rpc.name === "bot_alert_expire_stale" && rpc.args._hours === 3)).toBe(true);
 });

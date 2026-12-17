@@ -3444,6 +3444,7 @@ export type Database = {
         }
         Returns: Json
       }
+      bot_alert_expire_stale: { Args: { _hours: number }; Returns: number }
       bot_alert_summary: {
         Args: { _limit: number }
         Returns: {

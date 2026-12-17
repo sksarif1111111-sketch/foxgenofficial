@@ -10,6 +10,7 @@ import { supplierFailure } from "./supplier-errors";
 import { CUSTOM_RESELLER_URL_KEY, crmCurrency, initialCustomPrices, marginPrices, fixedPrices, rowDiffers } from "./custom-reseller";
 import { decryptFeedKey, listResellerFeeds, resolveDuplicates, type ResellerFeed } from "./reseller-feeds.server";
 import { fetchCustomResellerProducts } from "./custom-reseller.server";
+import { wellFormed, wellFormedText } from "./product-form";
 export { supplierOf } from "./supplier-policy";
 export type { SupplierId } from "./supplier-policy";
 
@@ -53,7 +54,8 @@ export function plainText(html: unknown, max = 2000): string | null {
     .replace(/&#39;/g, "'")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return text ? text.slice(0, max) : null;
+  // Cutting at a fixed length can split an emoji in two; the broken half is dropped.
+  return text ? wellFormedText(text.slice(0, max)) : null;
 }
 
 async function getJson(url: string, key: string, provider: string) {
@@ -183,8 +185,14 @@ async function recordRun(provider: string, trigger: "manual" | "auto", status: "
  * without a margin, existing store prices are never overwritten. Stars prices, emoji, images and
  * other store edits are always kept. A failing supplier is skipped and its products are left untouched.
  */
-async function catalogueBatches<T>(items: T[], work: (item: T) => Promise<void>) {
-  for (let from = 0; from < items.length; from += 6) await Promise.all(items.slice(from, from + 6).map(work));
+/** One product that cannot be saved must not stop the others: its failure is counted and the run goes on. */
+async function catalogueBatches<T>(items: T[], work: (item: T) => Promise<void>, failed?: (item: T, reason: string) => void) {
+  for (let from = 0; from < items.length; from += 6) {
+    await Promise.all(items.slice(from, from + 6).map((item) => work(item).catch((error: unknown) => {
+      if (!failed) throw error;
+      failed(item, error instanceof Error ? error.message : "Save failed");
+    })));
+  }
 }
 
 export async function syncSuppliers(trigger: "manual" | "auto", only?: SupplierId) {
@@ -234,11 +242,18 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
     }
     throw new Error(enabled.map(s => bySupplier[s.id]!.error).filter(Boolean).join(" ") + " Previous products and prices were kept; bot menus remain available.");
   }
-  const list = okSuppliers.flatMap((id) => bySupplier[id]!.list);
+  // Supplier text can hold half-cut emoji or NUL bytes, which the database rejects for the whole request.
+  const list: SupplierProduct[] = wellFormed(okSuppliers.flatMap((id) => bySupplier[id]!.list));
   const db = supabaseAdmin;
   const now = new Date().toISOString();
   const counts: Record<string, { total: number; added: number; updated: number }> = {};
   for (const { id } of enabled) counts[id] = { total: bySupplier[id]!.list.length, added: 0, updated: 0 };
+  const unsaved: Record<string, number> = {};
+  const noteFailure = (p: SupplierProduct, reason: string) => {
+    const supplier = supplierOf(p.id) ?? "reseller";
+    unsaved[supplier] = (unsaved[supplier] ?? 0) + 1;
+    console.error("supplier product not saved", supplier, reason.slice(0, 120));
+  };
   const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, own_stock, price_usdt, price_inr, margin_override, markup_fixed, name, stock_mode, stock_quantity, availability, description, short_description, installation_instructions, features, extra_sections, duration_label, warranty_label").not("reseller_product_id", "is", null).order("id").range(from, to));
   // A product's own percentage, set by the owner, wins over its reseller's general percentage.
   const ownMargin = new Map((storeRows ?? []).filter(r => r.margin_override != null).map((r) => [r.reseller_product_id as string, Number(r.margin_override)]));
@@ -262,7 +277,7 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
     const wholesale = Math.max(0, Number(p.wholesale_price) || 0);
     const auto = priced(p);
     const common = {
-      name: String(p.name).slice(0, 200),
+      name: wellFormedText(String(p.name).slice(0, 200)),
       wholesale_price: wholesale,
       default_cost_price: wholesale,
       reseller_currency: String(p.currency ?? "USDT").slice(0, 10),
@@ -281,7 +296,7 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
       const { error: e } = await db.from("crm_products").insert({ default_sale_price: wholesale, ...common, reseller_product_id: p.id, currency: crmCurrency(p.currency), active: true });
       if (e) throw new Error(e.message);
     }
-  });
+  }, noteFailure);
 
   const crmRows = await resellerRows((from, to) => db.from("crm_products").select("reseller_product_id, default_sale_price").not("reseller_product_id", "is", null).order("id").range(from, to));
   const sellPrice = new Map((crmRows ?? []).map((r) => [r.reseller_product_id as string, Number(r.default_sale_price)]));
@@ -304,7 +319,7 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
       availability: stock === 0 ? "out_of_stock" : "in_stock",
     };
     const refresh = {
-      name: String(p.name).slice(0, 200),
+      name: wellFormedText(String(p.name).slice(0, 200)),
       ...supplierStock,
       updated_at: now,
       ...(p.description !== undefined ? { description: plainText(p.description), short_description: plainText(p.description, 160) } : {}),
@@ -322,6 +337,8 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
       const { error: e } = await db.from("products").update(changed ? { ...refresh, price_usdt: auto.usd, price_inr: auto.inr, price: auto.usd } : refresh).eq("id", current.id);
       if (e) throw new Error(e.message);
     } else {
+      // A feed that gave no usable cost is not listed: a product must never appear at a price of zero.
+      if (!(Math.max(0, Number(p.wholesale_price) || 0) > 0)) { noteFailure(p, "no price in feed"); return; }
       // Without a margin a new product starts at the CRM selling price until the owner prices it.
       const base = sellPrice.get(p.id) ?? Math.max(0, Number(p.wholesale_price) || 0);
       const start = initialCustomPrices(base, String(p.currency ?? "USD"), inrRate);
@@ -353,10 +370,9 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
         shop_order: 100 + order++,
       }).select("id").single();
       if (e) throw new Error(e.message);
-      
       counts[supplier].added++;
     }
-  });
+  }, noteFailure);
   // Products a working supplier no longer lists go out of stock (kept for order history).
   await catalogueBatches([...inStore], async ([rid, row]) => {
     const supplier = supplierOf(rid);
@@ -372,7 +388,8 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
 
   for (const { id } of enabled) {
     const err = bySupplier[id]!.error;
-    await recordRun(id, trigger, err ? "failed" : "success", counts[id]!, err, started);
+    const skipped = unsaved[id] ?? 0;
+    await recordRun(id, trigger, err ? "failed" : skipped ? "partial" : "success", counts[id]!, err ?? (skipped ? `${skipped} product${skipped === 1 ? "" : "s"} could not be saved (missing price or unreadable text); every other product was updated.` : null), started);
   }
   return {
     suppliers: enabled.map((s) => ({ id: s.id, name: s.name, ok: !bySupplier[s.id]!.error, error: bySupplier[s.id]!.error, ...counts[s.id]! })),

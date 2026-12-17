@@ -1,7 +1,7 @@
 import { acquireLock, db, getSettings, logActivity, releaseLock, tg } from "@/lib/hub.server";
 import { isBroadcastQuietHours } from "@/lib/broadcast-policy";
 import {
-  ALERT_BATCH, STOCK_ALERT_COOLDOWN_MS, STOCK_EVENT_MAX_AGE_MS,
+  ALERT_BATCH, ALERT_MAX_AGE_HOURS, STOCK_ALERT_COOLDOWN_MS, STOCK_EVENT_MAX_AGE_MS,
   LOW_STOCK_UNITS, canReceiveBotAlert, alertButtons, alertMatchesStock, alertNotBefore, announcementMessage, netStockEvent,
   type AlertKind, type ProductAlertKind,
 } from "@/lib/bot-alert-policy";
@@ -73,13 +73,15 @@ async function dueCount(): Promise<number> {
   return count ?? 0;
 }
 
-/** Sends queued alerts one chat at a time, in small rounds, so Telegram never sees a burst. */
+/** Sends queued alerts in small groups, at most one group a second, so Telegram never sees a burst. */
 export async function pumpBotAlerts(budgetMs = 4000): Promise<PumpResult> {
   if (!await acquireLock(PUMP_LOCK, 60000)) return { busy: true, sent: 0, failed: 0, remaining: await dueCount() };
   let sent = 0, failed = 0;
   try {
     // An interrupted send has an uncertain outcome; never replay it automatically.
     await db.from("bot_alert_deliveries").update({ status: "failed", last_error: "Send interrupted; outcome unknown, not replayed" }).eq("status", "sending").lt("claimed_at", new Date(Date.now() - 3 * 60_000).toISOString());
+    // A stock or price notice that has waited for hours is out of date: drop it instead of sending it late.
+    await db.rpc("bot_alert_expire_stale", { _hours: ALERT_MAX_AGE_HOURS });
     // Small claims inside a time budget: a run that is cut off can strand only the few messages it was holding.
     const deadline = Date.now() + budgetMs;
     do {
@@ -96,16 +98,13 @@ export async function pumpBotAlerts(budgetMs = 4000): Promise<PumpResult> {
       const profileMap = new Map((profiles ?? []).map(profile => [profile.id, profile]));
       const delivered: string[] = [];
       let waitSeconds = 0;
-      for (const item of batch) {
-        if (waitSeconds) {
-          // Telegram asked us to slow down: hand the rest back untouched for a later round.
-          await db.from("bot_alert_deliveries").update({ status: "pending", next_attempt_at: new Date(Date.now() + waitSeconds * 1000).toISOString() }).eq("id", item.delivery_id);
-          continue;
-        }
+      const roundStart = Date.now();
+      // One small group at a time, each chat once: quick enough to clear a queue, far below Telegram's bulk limit.
+      await Promise.all(batch.map(async (item) => {
         const profile = profileMap.get(item.profile_id);
         if (!profile || !canReceiveBotAlert(item.kind as AlertKind, profile)) {
           await db.from("bot_alert_deliveries").update({ status: "blocked", last_error: "Recipient opted out or blocked the bot" }).eq("id", item.delivery_id);
-          continue;
+          return;
         }
         const buttons = alertButtons(item.kind as AlertKind, item.product_id);
         const result = await tg("sendMessage", {
@@ -115,8 +114,10 @@ export async function pumpBotAlerts(budgetMs = 4000): Promise<PumpResult> {
         }).catch(() => ({ ok: false, description: "Telegram unavailable", error_code: 0, parameters: { retry_after: 30 } }));
         if (result.ok) { delivered.push(item.delivery_id); sent++; }
         else if (result.error_code === 429) {
-          waitSeconds = Math.max(1, Math.min(600, result.parameters?.retry_after ?? 30));
-          await db.from("bot_alert_deliveries").update({ status: "pending", next_attempt_at: new Date(Date.now() + waitSeconds * 1000).toISOString() }).eq("id", item.delivery_id);
+          // Telegram refused this one without delivering it, so trying again later is safe.
+          const wait = Math.max(1, Math.min(600, result.parameters?.retry_after ?? 30));
+          waitSeconds = Math.max(waitSeconds, wait);
+          await db.from("bot_alert_deliveries").update({ status: "pending", next_attempt_at: new Date(Date.now() + wait * 1000).toISOString() }).eq("id", item.delivery_id);
         } else if (result.error_code === 403) {
           failed++;
           await Promise.all([
@@ -128,9 +129,11 @@ export async function pumpBotAlerts(budgetMs = 4000): Promise<PumpResult> {
           // Unknown outcomes are not retried: a repeat could reach the same person twice.
           await db.from("bot_alert_deliveries").update({ status: "failed", last_error: String(result.description ?? "Telegram send failed").slice(0, 300) }).eq("id", item.delivery_id);
         }
-        await sleep(25);
-      }
+      }));
       if (delivered.length) await db.from("bot_alert_deliveries").update({ status: "sent", sent_at: new Date().toISOString(), last_error: null }).in("id", delivered);
+      // At most one group a second.
+      const spare = 1000 - (Date.now() - roundStart);
+      if (spare > 0 && !waitSeconds && batch.length >= ALERT_BATCH) await sleep(spare);
       if (waitSeconds) break;
     } while (Date.now() < deadline);
     return { busy: false, sent, failed, remaining: await dueCount() };

@@ -4,8 +4,10 @@ export const ALERT_KINDS = ["announcement", "product_new", "product_hot", "produ
 export type AlertKind = (typeof ALERT_KINDS)[number];
 export type ProductAlertKind = Exclude<AlertKind, "announcement">;
 
-/** Messages claimed at a time; sent one by one, well under Telegram's bulk limit of about 30 a second. */
-export const ALERT_BATCH = 10;
+/** Messages claimed and sent together; one group a second at most keeps well under Telegram's bulk limit of about 30 a second. */
+export const ALERT_BATCH = 15;
+/** A stock or price notice still waiting after this long is out of date and is dropped instead of sent late. */
+export const ALERT_MAX_AGE_HOURS = 3;
 /** The same stock notice for one product is not repeated inside this window. */
 export const STOCK_ALERT_COOLDOWN_MS = 6 * 3600_000;
 /** Stock changes older than this are dropped instead of announced late. */

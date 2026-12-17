@@ -74,3 +74,13 @@ describe("custom reseller JSON feed", () => {
  test("an API key in a URL is rejected so it cannot appear on the dashboard", () => {
   expect(() => normalizeCustomFeedUrl("https://example.com/products?api_key=test-only-key")).toThrow("separate key field");
  });
+
+ test("a feed that prices in unit_price or cents is read, so a product is never imported at zero", () => {
+  const result = parseCustomResellerFeed({ products: [
+    { id: "a", name: "Spotify Premium 3M", unit_price: "1.30", unit_price_cents: 130, stock: 9 },
+    { id: "b", name: "Coursera Premium 12 Months", unit_price_cents: 325 },
+    { id: "c", name: "No price given" },
+  ] }, "api5:");
+  expect(result.products.map((p) => p.wholesale_price)).toEqual([1.3, 3.25, 0]);
+  expect(result.products[0].extra_sections).toBeUndefined();
+ });

@@ -13,7 +13,7 @@ export function AddReseller({ notify }: { notify: (text: string) => void }) {
   const add = useMutation({ mutationFn: () => call({ data: { name, url, key, percent: Number(percent) } }), onSuccess: async (r) => { setKey(""); setName(""); setUrl(""); setError(r.error ?? ""); notify(r.error ?? `Reseller saved securely · ${r.total} products imported.`); await cache.invalidateQueries(); }, onError: e => setError(message(e)) });
   return <form className="rounded-xl border border-border bg-card p-5 space-y-4" onSubmit={e => { e.preventDefault(); setError(""); add.mutate(); }}>
     <h2 className="font-semibold">Add another reseller API</h2>
-    <p className="text-sm text-muted-foreground">Each reseller has its own hidden key and margin. Prices and stock are checked every 15 minutes after publishing.</p>
+    <p className="text-sm text-muted-foreground">Each reseller has its own hidden key and margin. Prices and stock are checked every 2 minutes after publishing.</p>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="text-sm space-y-1">Reseller name<input className={field} required value={name} onChange={e => setName(e.target.value)} maxLength={100} /></label>
       <label className="text-sm space-y-1">Product API URL<input className={field} type="url" required value={url} onChange={e => setUrl(e.target.value)} /></label>
