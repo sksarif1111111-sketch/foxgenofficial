@@ -35,5 +35,5 @@
 - Bot brand grid comes from `store-brands.ts` (name rules, ids ≤10 chars); product buttons carry a list token from `telegram-back.ts` (`prod:<id>:<token>`, also on qty/buy/coupon/notify) so Back reopens the same list page within Telegram's 64-byte button data.
 - A listing needs a price above zero (`hasSellingPrice`, used by the website list, product read and bot list); sync never inserts a supplier product whose feed gave no cost, so nothing appears at zero.
 - Supplier sync saves products one by one: a failed row is counted (run recorded "partial") instead of aborting, and supplier text is cleaned of broken emoji halves after every cut.
-- Bot notices are sent in groups of `ALERT_BATCH`, at most one group a second; non-announcement notices due for more than `ALERT_MAX_AGE_HOURS` are expired by `bot_alert_expire_stale` instead of sent late.
+- Bot notices are sent in groups of `ALERT_BATCH`, at most one group a second, by up to two senders side by side (the minute job and the supplier check); non-announcement notices due for more than `ALERT_MAX_AGE_HOURS` are expired by `bot_alert_expire_stale` instead of sent late.
 - Request-owned background work takes its lifetime extension from the request (`request.waitUntil`, how the hosting runtime provides it) before `ctx`; without it cron replies are held until cut off and the sender lock is stranded.

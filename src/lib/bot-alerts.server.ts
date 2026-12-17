@@ -10,7 +10,7 @@ import { shapeProduct } from "@/lib/shop.server";
 import { BRAND } from "@/lib/brand";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const PUMP_LOCK = "bot-alerts:pump";
+const PUMP_LANES = ["bot-alerts:pump", "bot-alerts:pump:2"] as const;
 /** One background sending run; stays inside the time a finished request may keep working. */
 // Background work lives about 30 seconds after the reply; stop early enough to save results and free the lock.
 const SEND_BUDGET_MS = 22_000;
@@ -78,7 +78,10 @@ async function dueCount(): Promise<number> {
 
 /** Sends queued alerts in small groups, at most one group a second, so Telegram never sees a burst. */
 export async function pumpBotAlerts(budgetMs = 4000): Promise<PumpResult> {
-  if (!await acquireLock(PUMP_LOCK, 40000)) return { busy: true, sent: 0, failed: 0, remaining: await dueCount() };
+  // Two senders may run side by side (claims never overlap); together they stay under Telegram's bulk limit.
+  let lane = "";
+  for (const candidate of PUMP_LANES) if (await acquireLock(candidate, 40000)) { lane = candidate; break; }
+  if (!lane) return { busy: true, sent: 0, failed: 0, remaining: await dueCount() };
   let sent = 0, failed = 0;
   try {
     // An interrupted send has an uncertain outcome; never replay it automatically.
@@ -141,7 +144,7 @@ export async function pumpBotAlerts(budgetMs = 4000): Promise<PumpResult> {
     } while (Date.now() < deadline);
     return { busy: false, sent, failed, remaining: await dueCount() };
   } finally {
-    await releaseLock(PUMP_LOCK);
+    await releaseLock(lane);
   }
 }
 
