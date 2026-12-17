@@ -197,7 +197,7 @@ export async function botAlertOverview() {
   const everyone = (total.count ?? 0) - (blocked.count ?? 0);
   return {
     announcementAudience: everyone,
-    productAudience: everyone - (optedOut.count ?? 0),
+    productAudience: everyone,
     blocked: blocked.count ?? 0,
     due,
     sendAtNight: settings["bot_alerts_night"] !== "hold",

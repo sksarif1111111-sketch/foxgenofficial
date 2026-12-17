@@ -80,7 +80,7 @@ export function photoFileId(result: unknown): string | undefined {
 
 export function telegramHomeKeyboard(active: boolean, icon: (key: string, fallback: string) => string): TelegramKeyboard {
   return [
-    [{ text: '🛍️ Shop', callback_data: 'shop' }, { text: '🗂 Brands', callback_data: 'categories' }],
+    [{ text: '🛍️ Shop', callback_data: 'shop' }, { text: '🗂 Category', callback_data: 'categories' }],
     [{ text: '👛 Wallet', callback_data: 'wallet' }, { text: '📦 My Orders', callback_data: 'myorders' }],
     [{ text: '👤 My Profile', callback_data: 'storeprofile' }],
     [{ text: `${icon('invite', '👥')} ${active ? 'Refer & Earn' : 'Complete tasks'}`, callback_data: active ? 'invite' : 'tasks' }, { text: `${icon('rewards', '🎁')} Free Rewards`, callback_data: 'rewards' }],

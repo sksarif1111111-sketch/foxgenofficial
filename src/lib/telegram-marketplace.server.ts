@@ -108,9 +108,8 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
   if (action==='menu') { if (session.data) await clear(); return false; }
   if (action==='virtual' || action==='reseller') { await send('This option has been removed.',[[support],...home]); return true; }
   if (action==='promo_stop' || action==='promo_start') {
-    const enabled = action === 'promo_start';
-    await db.from('profiles').update({ promo_opt_out: !enabled, bot_blocked_at: null, updated_at: new Date().toISOString() }).eq('id', profile.id);
-    await send(enabled ? '🔔 Promotional offers are on. You can stop them at any time.' : '🔕 Promotional offers are off. Order updates and stock alerts you requested still work.', [[{ text: enabled ? '🔕 Stop offers' : '🔔 Enable offers', callback_data: enabled ? 'promo_stop' : 'promo_start' }], ...home]);
+    // The owner keeps store notices on for everyone; buttons on older messages no longer switch them off.
+    await send('🔔 Store updates are on for all members.', home);
     return true;
   }
   if (action==='currency') {
@@ -128,16 +127,20 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     const [ledger,deposits]=await Promise.all([db.from('wallet_transactions').select('amount_usd,kind,created_at').eq('profile_id',profile.id).order('created_at',{ascending:false}).limit(20),db.from('wallet_topup_requests').select('amount,currency,status,created_at').eq('profile_id',profile.id).order('created_at',{ascending:false}).limit(20)]);
     await send(`<b>WALLET HISTORY · Latest 20</b>\n${(ledger.data??[]).map(r=>`${esc(r.kind)}: ${r.amount_usd} USD · ${r.created_at.slice(0,10)}`).join('\n')||'No transactions'}\n\n<b>DEPOSITS</b>\n${(deposits.data??[]).map(r=>`${r.amount} ${esc(r.currency)} · ${esc(r.status)}`).join('\n')||'No deposits'}`,[[{text:'👛 Wallet',callback_data:'wallet'}],...home]);return true;
   }
-  if(action==='search'){await saveState('search',{});await send('🔍 Send a product name to search.');return true;}
+  if(action==='search'||action.startsWith('search:')){const from=cleanOrigin(action.slice(7));await saveState('search',{from});await send('🔍 Send a product name to search.',[[{text:'⬅ Back',callback_data:backAction(from)}]]);return true;}
   if(action==='categories') {
     const products=await cachedProductList(inrRate);
     // Telegram allows 100 buttons on one message; the brand grid stays below that.
     const groups=brandGroups(products.map(p=>p.name)).slice(0,84);
     const big=groups.filter(g=>g.count>=3&&g.id!==OTHER_BRAND.id);const small=groups.filter(g=>!big.includes(g));
     const chunk=(list:typeof groups,size:number)=>Array.from({length:Math.ceil(list.length/size)},(_,i)=>list.slice(i*size,i*size+size).map(g=>({text:`${g.emoji} ${g.label}`,callback_data:`brand:${g.id}:1`})));
-    await send(`<b>${esc(settings['store_name']||'FOXY AI HUB')} · BRANDS</b>\n<blockquote>${groups.length} brands · ${products.length} products\nTap a brand to see everything from it.</blockquote>`,[[{text:`🛍 All products (${products.length})`,callback_data:'shop'}],...chunk(big,2),...chunk(small,3),[{text:'🔍 Search',callback_data:'search'}],...home]);return true;
+    await send(`<b>${esc(settings['store_name']||'FOXY AI HUB')} · CATEGORY</b>\n<blockquote>${groups.length} categories · ${products.length} products\nTap a category to see everything in it.</blockquote>`,[[{text:`🛍 All products (${products.length})`,callback_data:'shop'}],...chunk(big,2),...chunk(small,3),[{text:'🔍 Search',callback_data:`search:${CATEGORY_ORIGIN}`}],...home]);return true;
   }
-  const searching=state?.state==='search'&&!!text&&!text.startsWith('/');
+  const typedSearch=state?.state==='search'&&!!text&&!text.startsWith('/');
+  // Back from a product opened out of search results shows those same results again.
+  const lastSearch=action==='searched'&&state?.state==='searched'?state.data as Record<string,unknown>:null;
+  const searching=typedSearch||!!lastSearch;
+  if(action==='searched'&&!lastSearch) action='shop';
   if(action==='shop'||action.startsWith('shop:')||action.startsWith('brand:')||action.startsWith('category:')||searching) {
     const [all,members]=await Promise.all([cachedProductList(inrRate),Promise.resolve().then(()=>cachedMemberCount()).catch(()=>null)]);
     const parts=action.split(':');
@@ -146,16 +149,17 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     let filtered=all; let page=Number(parts[brand?2:1])||1;
     if(category) { filtered=all.filter(p=>categoryOf(p.name)===action.slice(9));page=1; }
     if(brand) filtered=all.filter(p=>brandOf(p.name).id===brand.id);
-    if(searching) { const q=text.trim().slice(0,120);filtered=all.filter(p=>matchesSearch(p.name,q));await clear();page=1; }
+    let searchFrom='';
+    if(searching) { const q=(lastSearch?String(lastSearch['q']??''):text).trim().slice(0,120);searchFrom=cleanOrigin(String((lastSearch??(state?.data as Record<string,unknown>|undefined))?.['from']??''));filtered=all.filter(p=>matchesSearch(p.name,q));if(typedSearch) await saveState('searched',{q,from:searchFrom});page=1; }
     const paged=!category&&!searching;
     const pages=paged?Math.max(1,Math.ceil(filtered.length/8)):1;page=Math.min(pages,Math.max(1,page));
     const rows=paged?filtered.slice((page-1)*8,page*8):filtered.slice(0,40);
     // Each product button remembers this list page, so Back returns here.
-    const origin=paged?listOrigin({brand:brand?.id??null,page}):'';
+    const origin=paged?listOrigin({brand:brand?.id??null,page}):searching?SEARCH_ORIGIN:'';
     const list=brand?`brand:${brand.id}:`:'shop:';
     const pager=[...(page>1?[{text:'◀ Previous',callback_data:`${list}${page-1}`}]:[]),...(page<pages?[{text:'Next ▶',callback_data:`${list}${page+1}`}]:[])];
     const title=brand?`${brand.emoji} ${esc(brand.label.toUpperCase())}`:searching?'SEARCH RESULTS':'PRODUCTS';
-    await send(`<b>${esc(settings['store_name']||'FOXY AI HUB')} · ${title}</b>${members===null?'':`\n👥 <b>${members.toLocaleString('en-US')}</b> members`}\n<blockquote>${paged?`Page ${page}/${pages} · `:''}${filtered.length} products\nTap a product to see price, stock and buy.</blockquote>${rows.length?'':`\n${all.length ? 'No products found.' : 'No products available right now. Check back soon.'}`}`,[...rows.map(p=>[{text:`${p.purchasable?'○':'●'} ${p.emoji||'🛍️'} ${p.name}`.slice(0,60),callback_data:withOrigin(`prod:${p.id}`,origin),style:(p.purchasable?'success':'danger') as Button['style']}]),...(pager.length?[pager]:[]),[{text:'🔄 Refresh',callback_data:paged?`${list}${page}`:'shop'},{text:'🔍 Search',callback_data:'search'},...(brand||searching||category?[]:[{text:'🗂 Brands',callback_data:'categories'}])],...(brand||searching||category?[[{text:'⬅ Back to brands',callback_data:'categories'}]]:[]),...(all.length?[]:[[support]]),...home]);return true;
+    await send(`<b>${esc(settings['store_name']||'FOXY AI HUB')} · ${title}</b>${members===null?'':`\n👥 <b>${members.toLocaleString('en-US')}</b> members`}\n<blockquote>${paged?`Page ${page}/${pages} · `:''}${filtered.length} products\nTap a product to see price, stock and buy.</blockquote>${rows.length?'':`\n${all.length ? 'No products found.' : 'No products available right now. Check back soon.'}`}`,[...rows.map(p=>[{text:`${p.purchasable?'○':'●'} ${p.emoji||'🛍️'} ${p.name}`.slice(0,60),callback_data:withOrigin(`prod:${p.id}`,origin),style:(p.purchasable?'success':'danger') as Button['style']}]),...(pager.length?[pager]:[]),[{text:'🔄 Refresh',callback_data:paged?`${list}${page}`:searching?'searched':'shop'},{text:'🔍 Search',callback_data:searching?withOrigin('search',searchFrom):withOrigin('search',origin)},...(brand||searching||category?[]:[{text:'🗂 Category',callback_data:'categories'}])],...(searching?[[{text:'⬅ Back',callback_data:backAction(searchFrom)}]]:brand||category?[[{text:'⬅ Back to category',callback_data:'categories'}]]:[]),...(all.length?[]:[[support]]),...home]);return true;
   }
   const site=(settings['site_url']||'https://foxyaihub.com').replace(/\/+$/,'');
   if(action.startsWith('prod:')) {

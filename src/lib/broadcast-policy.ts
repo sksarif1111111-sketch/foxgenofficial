@@ -22,7 +22,8 @@ export function userCanReceivePromotion(input: {
   now: Date;
 }): boolean {
   const gapPassed = !input.lastSentAt || input.now.getTime() - Date.parse(input.lastSentAt) >= BROADCAST_MIN_GAP_MS;
-  return !input.promoOptOut && !input.blockedAt && input.sentToday < BROADCAST_DAILY_CAP && gapPassed && !isBroadcastQuietHours(input.now);
+  // The owner removed Stop offers: an old opt-out no longer excludes anyone.
+  return !input.blockedAt && input.sentToday < BROADCAST_DAILY_CAP && gapPassed && !isBroadcastQuietHours(input.now);
 }
 
 export function campaignCanRun(input: { masterEnabled: boolean; lastRunAt?: string | null; now: Date }): boolean {

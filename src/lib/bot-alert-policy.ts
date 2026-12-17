@@ -50,7 +50,7 @@ export function alertButtons(kind: AlertKind, productId: string | null): AlertBu
   const main: AlertButton = kind === "product_out"
     ? { text: "🔔 Notify me", callback_data: `notify:${productId}` }
     : { text: "🛒 Buy now", callback_data: `prod:${productId}` };
-  return [[main], [{ text: "🔕 Stop offers", callback_data: "promo_stop" }]];
+  return [[main]];
 }
 
 /** Announcements always leave at once; product notices wait for 09:00 IST when night sending is off. */
@@ -76,7 +76,8 @@ export function announcementMessage(text: string): string | null {
   return safe && safe.length <= 3500 ? `📢 <b>ANNOUNCEMENT</b>\n\n${safe}` : null;
 }
 
-/** No daily limit or quiet hours for alerts; only recipient preferences and blocking restrict delivery. */
+/** No daily limit, quiet hours or opt-out for alerts: every member gets them unless the chat blocked the bot. */
 export function canReceiveBotAlert(kind: AlertKind, profile: { promo_opt_out?: boolean | null; bot_blocked_at?: string | null }): boolean {
-  return !profile.bot_blocked_at && (kind === "announcement" || !profile.promo_opt_out);
+  void kind;
+  return !profile.bot_blocked_at;
 }

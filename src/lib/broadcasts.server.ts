@@ -204,7 +204,6 @@ export async function runBroadcastJobs(): Promise<{ ok: true; busy?: boolean; qu
       if (!claimed) continue;
       const buttons = [
         [{ text: campaign?.product_id ? "🛒 View product" : "🛍️ Open shop", callback_data: campaign?.product_id ? `prod:${campaign.product_id}` : "shop" }],
-        [{ text: "🔕 Stop offers", callback_data: "promo_stop" }],
       ];
       const result = await tg("sendMessage", { chat_id: delivery.target_chat_id, text: delivery.message, parse_mode: "HTML", disable_web_page_preview: true, reply_markup: { inline_keyboard: buttons } }).catch(() => ({ ok: false, description: "Telegram unavailable", error_code: 0, parameters: { retry_after: 60 } }));
       if (result.ok) {
