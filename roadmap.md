@@ -1,5 +1,14 @@
 # Roadmap
 
+## Bot brands, zero prices, Connections (Dec 18 2026)
+- [x] Winter poster no longer shows a side scrollbar; desktop and phone checked.
+- [x] Zero prices: supplier cents/unit price read, 33 Resale shop products repriced, unpriced products never listed.
+- [x] Supplier sync no longer stops on one unreadable product (was failing every run on the published site).
+- [x] Connections: remove any reseller API (custom feed too) and delete removed ones from the list.
+- [x] Bot brand page, brand search and Back to the same list page; checked against the live catalogue with sending mocked.
+- [x] Bot notices: 183,983 stale ones dropped (owner confirmed), sending in groups for speed.
+- [ ] Publish so the live bot, live sync and live Admin get these changes — waiting for Publish.
+
 ## Reseller auto pricing (Dec 10 2026)
 - [x] Add several reseller APIs from Admin (name, URL, key hidden after saving, stored encrypted); UI and key isolation/encryption tests pass.
 - [x] Per-reseller margin % with Apply: reprices every product of that reseller; later syncs keep price = live cost + %.

@@ -4,3 +4,4 @@
 - Reseller addition, margins and match-correction dialogs live in `reseller-controls.tsx`; RPC mutations invalidate catalogue and integration reads, and API key inputs clear after save so saved secrets never render.
 - Product text is stripped of lone surrogates/NULs in `product-form.ts` (editor pre-check and save parse) and emoji regexes use the `u` flag; PostgREST rejects such bodies with PGRST102. Product slugs are automatic (no editor field; duplicate retried server-side).
 - Publishing an archived product sets it active (`publishedStatus` in `product-form.ts`, used by editor, save and the publish toggle); the storefront and bot hide archived rows, so "published" must never stay hidden.
+- Connections: every reseller card (the first custom feed too) has "Remove API & products"; a removed one has "Delete from list", which only sets `supplier_hidden_<id>` so ids are never reused and order history stays.

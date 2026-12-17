@@ -32,3 +32,7 @@
 
 - Seasonal sale range is display-only in `SEASON_OFFER.saleRange`; individual coupon values always come from `useSeasonOffer`, and checkout remains the sole discount authority, so changing a campaign headline cannot change prices.
 - `products.own_stock` = owner sells a reseller product himself: supplier sync, duplicate hiding, the removed-supplier guard and `shop_remove_supplier` skip its stock/listing (price still follows); the guard trigger clears it when counted stock sells out on a connected reseller or the product is removed by hand.
+- Bot brand grid comes from `store-brands.ts` (name rules, ids ≤10 chars); product buttons carry a list token from `telegram-back.ts` (`prod:<id>:<token>`, also on qty/buy/coupon/notify) so Back reopens the same list page within Telegram's 64-byte button data.
+- A listing needs a price above zero (`hasSellingPrice`, used by the website list, product read and bot list); sync never inserts a supplier product whose feed gave no cost, so nothing appears at zero.
+- Supplier sync saves products one by one: a failed row is counted (run recorded "partial") instead of aborting, and supplier text is cleaned of broken emoji halves after every cut.
+- Bot notices are sent in groups of `ALERT_BATCH`, at most one group a second; non-announcement notices due for more than `ALERT_MAX_AGE_HOURS` are expired by `bot_alert_expire_stale` instead of sent late.
