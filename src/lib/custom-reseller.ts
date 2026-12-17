@@ -25,7 +25,9 @@ type FeedParseResult = {
 
 const ID_FIELDS = ["id", "product_id", "productId", "sku", "code", "slug"];
 const NAME_FIELDS = ["name", "product_name", "productName", "title"];
-const PRICE_FIELDS = ["api_price", "price", "cost", "cost_price", "costPrice", "wholesale", "wholesale_price", "wholesalePrice", "base_price", "basePrice", "amount"];
+const PRICE_FIELDS = ["api_price", "price", "unit_price", "unitPrice", "cost", "cost_price", "costPrice", "wholesale", "wholesale_price", "wholesalePrice", "base_price", "basePrice", "amount"];
+/** Some suppliers only send the price in cents; used when no ordinary price field is present. */
+const CENT_PRICE_FIELDS = ["unit_price_cents", "unitPriceCents", "price_cents", "priceCents", "amount_cents", "amountCents"];
 const STOCK_FIELDS = ["stock", "stock_quantity", "stockQuantity", "quantity", "available_stock", "availableStock", "inventory", "available", "in_stock", "inStock"];
 const DESCRIPTION_FIELDS = ["description", "details", "short_description", "shortDescription", "about"];
 const INSTRUCTION_FIELDS = ["delivery_instruction", "deliveryInstruction", "instructions", "activation_instructions", "activationInstructions", "how_to_use", "howToUse", "public_instructions"];
@@ -36,7 +38,7 @@ const DURATION_FIELDS = ["duration", "duration_label", "durationLabel", "validit
 const WARRANTY_FIELDS = ["warranty", "warranty_label", "warrantyLabel", "replacement_policy", "replacementPolicy"];
 const CONTAINER_FIELDS = ["products", "items", "results", "list", "catalogue", "catalog", "data"];
 const KNOWN_FIELDS = new Set([
-  ...ID_FIELDS, ...NAME_FIELDS, ...PRICE_FIELDS, ...STOCK_FIELDS, ...DESCRIPTION_FIELDS,
+  ...ID_FIELDS, ...NAME_FIELDS, ...PRICE_FIELDS, ...CENT_PRICE_FIELDS, ...STOCK_FIELDS, ...DESCRIPTION_FIELDS,
   ...INSTRUCTION_FIELDS, ...IMAGE_FIELDS, ...CURRENCY_FIELDS, ...FEATURE_FIELDS,
   ...DURATION_FIELDS, ...WARRANTY_FIELDS,
 ].map(normalizeKey));
@@ -76,6 +78,14 @@ function numberValue(value: unknown): number | undefined {
   if (!cleaned) return undefined;
   const result = Number(cleaned);
   return Number.isFinite(result) ? result : undefined;
+}
+
+/** Supplier cost from the usual price fields, or from a cents field; 0 means the feed gave no usable price. */
+function feedPrice(map: Map<string, unknown>): number {
+  const plain = numberValue(pick(map, PRICE_FIELDS));
+  if (plain !== undefined && plain > 0) return plain;
+  const cents = numberValue(pick(map, CENT_PRICE_FIELDS));
+  return cents !== undefined && cents > 0 ? Math.round(cents) / 100 : 0;
 }
 
 function stockValue(value: unknown): number | undefined {
@@ -211,7 +221,7 @@ export function parseCustomResellerFeed(input: unknown, prefix: string = CUSTOM_
     const product: CustomFeedProduct = {
       id,
       name,
-      wholesale_price: Math.max(0, numberValue(pick(map, PRICE_FIELDS)) ?? 0),
+      wholesale_price: feedPrice(map),
       currency: (text(pick(map, CURRENCY_FIELDS), 10) ?? "USD").toUpperCase(),
     };
     const stockRaw = pick(map, STOCK_FIELDS);

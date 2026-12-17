@@ -360,7 +360,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
         const normalizedAction = navigationAction === "home" ? "menu" : navigationAction;
         const { marketplaceBot } = await import("@/lib/telegram-marketplace.server");
         const marketRaw = normalizedAction;
-        const marketAction = ({ profile: "storeprofile", orders: "myorders", products: "shop", store: "shop" } as Record<string,string>)[marketRaw] ?? marketRaw;
+        const marketAction = ({ profile: "storeprofile", orders: "myorders", products: "shop", store: "shop", brands: "categories", catalog: "categories" } as Record<string,string>)[marketRaw] ?? marketRaw;
         try {
           if (await walletFundingBot(profile.id, chatId, normalizedAction, text, update.message?.photo?.at(-1)?.file_id, render)) return Response.json({ ok: true });
           if (await marketplaceBot({ profile, chatId, action: marketAction, text, settings, callbackId: update.callback_query?.id, photoId: update.message?.photo?.at(-1)?.file_id, render })) return Response.json({ ok: true });

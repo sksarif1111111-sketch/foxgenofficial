@@ -68,6 +68,11 @@ export function maxUnits(product: ShopProduct): number {
   return limit;
 }
 
+/** A listing needs a real price: a zero or missing price (a supplier feed that sent none) is never shown as free. */
+export function hasSellingPrice(row: { price_usdt?: unknown; price_stars?: unknown }): boolean {
+  return Number(row.price_usdt ?? 0) > 0 || Number(row.price_stars ?? 0) > 0;
+}
+
 export function shapeProduct(row: Record<string, unknown>, channel: ShopChannel, inrRate = 100): ShopProduct {
   const priceUsdt = num(row["price_usdt"]);
   const priceStars = num(row["price_stars"]);
@@ -77,7 +82,7 @@ export function shapeProduct(row: Record<string, unknown>, channel: ShopChannel,
 
   const inStock =
     availability === "in_stock" && (stockMode !== "tracked" || (stockQty ?? 0) > 0);
-  const hasPrice = channel === "telegram" ? priceStars !== null && priceStars > 0 : priceUsdt !== null;
+  const hasPrice = channel === "telegram" ? priceStars !== null && priceStars > 0 : priceUsdt !== null && priceUsdt > 0;
 
   const stockLabel =
     availability === "coming_soon"
@@ -161,7 +166,7 @@ export async function shopProductRows(channel: ShopChannel, inrRate = 100): Prom
     .neq("status", "archived")
     .order("shop_order")
     .order("created_at");
-  return (data ?? []).map((row) => shapeProduct(row as Record<string, unknown>, channel, inrRate));
+  return (data ?? []).filter((row) => hasSellingPrice(row)).map((row) => shapeProduct(row as Record<string, unknown>, channel, inrRate));
 }
 
 /** Public-safe product projection used by the storefront catalogue and product pages. */
