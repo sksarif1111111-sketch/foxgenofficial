@@ -340,11 +340,14 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
       // A feed that gave no usable cost is not listed: a product must never appear at a price of zero.
       if (!(Math.max(0, Number(p.wholesale_price) || 0) > 0)) { noteFailure(p, "no price in feed"); return; }
       // Without a margin a new product starts at the CRM selling price until the owner prices it.
-      const base = sellPrice.get(p.id) ?? Math.max(0, Number(p.wholesale_price) || 0);
+      // A saved selling price of zero (an earlier run without a cost) is not a price: fall back to the cost.
+      const crmPrice = sellPrice.get(p.id);
+      const base = crmPrice && crmPrice > 0 ? crmPrice : Math.max(0, Number(p.wholesale_price) || 0);
       const start = initialCustomPrices(base, String(p.currency ?? "USD"), inrRate);
       const plain = supplier === "reseller" || supplier === "digihup";
       const usdPrice = auto ? auto.usd : plain ? base : start.usd;
       const inrPrice = auto ? auto.inr : plain ? Math.round(base * 10000) / 100 : start.inr;
+      if (!(usdPrice > 0)) { noteFailure(p, "no selling price"); return; }
       const { error: e } = await db.from("products").insert({
         ...refresh,
         price_usdt: usdPrice,

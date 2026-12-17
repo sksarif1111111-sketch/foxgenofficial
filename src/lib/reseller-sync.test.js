@@ -96,3 +96,16 @@ test("a new supplier product with no usable price is not listed, so nothing appe
   expect(state.writes.find((w) => w.table === "products" && w.patch.reseller_product_id === "custom:3").patch).toMatchObject({ price_usdt: 3.25, price_inr: 325 });
   expect(result.suppliers[0].ok).toBe(true);
 });
+
+test("a product first seen without a cost is listed at its real price once the feed sends one, never at zero", async () => {
+  // The earlier run saved a selling price of 0 for it; that zero must not become the store price.
+  crm.push({ id: "crm9", reseller_product_id: "custom:9", default_sale_price: 0, wholesale_price: 0, reseller_currency: "USD" });
+  const margin = settings.find((row) => row.key === "supplier_margin_custom");
+  const saved = margin.value; margin.value = "";
+  const feed = globalThis.fetch;
+  globalThis.fetch = async () => Response.json([{ id: 9, name: "Late priced product", api_price: 2, currency: "USD", stock: 4 }]);
+  await syncSuppliers("manual", "custom");
+  globalThis.fetch = feed; margin.value = saved; crm.pop();
+  const added = state.writes.find((w) => w.table === "products" && w.patch.reseller_product_id === "custom:9");
+  expect(added.patch).toMatchObject({ price_usdt: 2, price_inr: 200 });
+});
