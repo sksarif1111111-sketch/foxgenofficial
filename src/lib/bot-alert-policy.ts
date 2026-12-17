@@ -5,7 +5,7 @@ export type AlertKind = (typeof ALERT_KINDS)[number];
 export type ProductAlertKind = Exclude<AlertKind, "announcement">;
 
 /** Messages claimed and sent together; one group a second at most keeps well under Telegram's bulk limit of about 30 a second. */
-export const ALERT_BATCH = 15;
+export const ALERT_BATCH = 25;
 /** A stock or price notice still waiting after this long is out of date and is dropped instead of sent late. */
 export const ALERT_MAX_AGE_HOURS = 3;
 /** The same stock notice for one product is not repeated inside this window. */

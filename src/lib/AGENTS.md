@@ -36,3 +36,4 @@
 - A listing needs a price above zero (`hasSellingPrice`, used by the website list, product read and bot list); sync never inserts a supplier product whose feed gave no cost, so nothing appears at zero.
 - Supplier sync saves products one by one: a failed row is counted (run recorded "partial") instead of aborting, and supplier text is cleaned of broken emoji halves after every cut.
 - Bot notices are sent in groups of `ALERT_BATCH`, at most one group a second; non-announcement notices due for more than `ALERT_MAX_AGE_HOURS` are expired by `bot_alert_expire_stale` instead of sent late.
+- Request-owned background work takes its lifetime extension from the request (`request.waitUntil`, how the hosting runtime provides it) before `ctx`; without it cron replies are held until cut off and the sender lock is stranded.

@@ -93,7 +93,7 @@ test("a sending run keeps claiming small groups until the queue is empty, and st
   db.rpc = async (name, args) => { state.rpcs.push({ name, args }); return name === "bot_alert_claim" ? { data: groups.shift() ?? [], error: null } : { data: 0, error: null }; };
   const result = await pumpBotAlerts(5000);
   expect(result.sent).toBe(3);
-  expect(state.rpcs.filter(rpc => rpc.name === "bot_alert_claim").every(rpc => rpc.args._limit <= 15)).toBe(true);
+  expect(state.rpcs.filter(rpc => rpc.name === "bot_alert_claim").every(rpc => rpc.args._limit <= 25)).toBe(true);
   const endless = async (name, args) => { state.rpcs.push({ name, args }); return name === "bot_alert_claim" ? { data: [row(`e${state.rpcs.length}`, "active")], error: null } : { data: 0, error: null }; };
   db.rpc = endless; state.rpcs = [];
   const started = Date.now();

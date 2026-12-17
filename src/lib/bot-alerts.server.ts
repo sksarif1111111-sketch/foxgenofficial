@@ -12,7 +12,10 @@ import { BRAND } from "@/lib/brand";
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const PUMP_LOCK = "bot-alerts:pump";
 /** One background sending run; stays inside the time a finished request may keep working. */
-const SEND_BUDGET_MS = 20_000;
+// Background work lives about 30 seconds after the reply; stop early enough to save results and free the lock.
+const SEND_BUDGET_MS = 22_000;
+/** One stuck send must not hold up the whole group or the lock. */
+const SEND_TIMEOUT_MS = 6_000;
 
 const PICTURE_KINDS = new Set<AlertKind>(["product_new", "product_hot"]);
 /** Live counted stock, or null when the product's stock is not counted. */
@@ -75,7 +78,7 @@ async function dueCount(): Promise<number> {
 
 /** Sends queued alerts in small groups, at most one group a second, so Telegram never sees a burst. */
 export async function pumpBotAlerts(budgetMs = 4000): Promise<PumpResult> {
-  if (!await acquireLock(PUMP_LOCK, 60000)) return { busy: true, sent: 0, failed: 0, remaining: await dueCount() };
+  if (!await acquireLock(PUMP_LOCK, 40000)) return { busy: true, sent: 0, failed: 0, remaining: await dueCount() };
   let sent = 0, failed = 0;
   try {
     // An interrupted send has an uncertain outcome; never replay it automatically.
@@ -111,7 +114,7 @@ export async function pumpBotAlerts(budgetMs = 4000): Promise<PumpResult> {
           chat_id: item.chat_id, text: item.message, parse_mode: "HTML",
           ...(item.image_url ? { link_preview_options: { url: item.image_url, show_above_text: true, prefer_large_media: true } } : { link_preview_options: { is_disabled: true } }),
           ...(buttons.length ? { reply_markup: { inline_keyboard: buttons } } : {}),
-        }).catch(() => ({ ok: false, description: "Telegram unavailable", error_code: 0, parameters: { retry_after: 30 } }));
+        }, SEND_TIMEOUT_MS).catch(() => ({ ok: false, description: "Telegram unavailable", error_code: 0, parameters: { retry_after: 30 } }));
         if (result.ok) { delivered.push(item.delivery_id); sent++; }
         else if (result.error_code === 429) {
           // Telegram refused this one without delivering it, so trying again later is safe.

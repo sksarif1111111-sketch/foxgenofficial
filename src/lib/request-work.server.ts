@@ -3,11 +3,19 @@ import { AsyncLocalStorage } from "node:async_hooks";
 type RequestWork = { waitUntil?: (work: Promise<unknown>) => void; scheduled: Set<string> };
 const storage = new AsyncLocalStorage<RequestWork>();
 
+type WaitUntil = (work: Promise<unknown>) => void;
+
+/** The hosting runtime hands the lifetime extension over on the request itself; older runtimes pass it as ctx. */
+function lifetimeOf(source: unknown): WaitUntil | null {
+  if (!source || typeof source !== "object" || !("waitUntil" in source)) return null;
+  const waitUntil = source.waitUntil;
+  return typeof waitUntil === "function" ? (work) => { (waitUntil as WaitUntil).call(source, work); } : null;
+}
+
 /** Bind background work to the owning HTTP request, never a module-level promise. */
-export function withRequestWork<T>(ctx: unknown, run: () => T): T {
-  const context = ctx && typeof ctx === "object" && "waitUntil" in ctx && typeof ctx.waitUntil === "function"
-    ? ctx as { waitUntil: (work: Promise<unknown>) => void } : null;
-  return storage.run({ scheduled: new Set(), ...(context ? { waitUntil: context.waitUntil.bind(context) } : {}) }, run);
+export function withRequestWork<T>(ctx: unknown, run: () => T, request?: unknown): T {
+  const waitUntil = lifetimeOf(request) ?? lifetimeOf(ctx);
+  return storage.run({ scheduled: new Set(), ...(waitUntil ? { waitUntil } : {}) }, run);
 }
 
 export async function scheduleRequestWork(key: string, run: () => Promise<unknown>): Promise<void> {

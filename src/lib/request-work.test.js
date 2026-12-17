@@ -33,3 +33,14 @@ test('without lifetime extension work completes before the response returns', as
   await withRequestWork({}, () => scheduleRequestWork('crm', async () => {await Promise.resolve();completed = true;}));
   expect(completed).toBe(true);
 });
+
+test('the hosting runtime hands the lifetime extension over on the request, so queued sending outlives the reply', async () => {
+  const retained = [];
+  let finish;
+  const request = { waitUntil(work) { retained.push(work); } };
+  // Returns at once although the work is still running: the reply is not held back.
+  await withRequestWork(undefined, () => scheduleRequestWork('bot-alerts', () => new Promise(resolve => { finish = resolve; })), request);
+  expect(retained).toHaveLength(1);
+  finish();
+  await retained[0];
+});

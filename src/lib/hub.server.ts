@@ -62,11 +62,12 @@ export function botToken(): string {
   return token;
 }
 
-export async function tg<T = unknown>(method: string, payload: Record<string, unknown> = {}) {
+export async function tg<T = unknown>(method: string, payload: Record<string, unknown> = {}, timeoutMs?: number) {
   const res = await fetch(`https://api.telegram.org/bot${botToken()}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
   });
   const json = (await res.json()) as { ok: boolean; result?: T; description?: string; error_code?: number; parameters?: { retry_after?: number } };
   return json;
