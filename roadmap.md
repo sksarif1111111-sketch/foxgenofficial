@@ -1,5 +1,12 @@
 # Roadmap
 
+## Bot Category, Search Back and notices (Dec 18 2026)
+- [x] Category labels, including the bottom menu, replace Brands/Catalog.
+- [x] Search preserves its entry page and product Back restores search results; isolated full-flow tests pass.
+- [x] Stop offers removed; previous preferences reset and no longer exclude recipients; blocked chats remain excluded.
+- [x] Focused navigation and notice tests pass; independent review found no bugs.
+- [ ] Publish these latest Category/Search/Stop offers changes — waiting for the owner to publish.
+
 ## Bot brands, zero prices, Connections (Dec 18 2026)
 - [x] Winter poster no longer shows a side scrollbar; desktop and phone checked.
 - [x] Zero prices: supplier cents/unit price read, 33 Resale shop products repriced, unpriced products never listed.

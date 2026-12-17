@@ -414,6 +414,13 @@
       "when": 1797547902854,
       "tag": "0058_bot_alert_expire_stale",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797550338447,
+      "tag": "0059_bot_notices_all_members",
+      "breakpoints": true
     }
   ]
 }

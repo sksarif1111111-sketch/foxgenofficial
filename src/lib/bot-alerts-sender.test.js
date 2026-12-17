@@ -51,7 +51,7 @@ test("an announcement is durably queued before sending, with no quiet-hours dela
   expect(Date.parse(enqueue.args._not_before) - before).toBeLessThan(1000);
 });
 
-test("sending includes opted-out announcement users but never blocked chats or opted-out product users", async () => {
+test("sending includes previous opt-outs for announcements and products but never blocked chats", async () => {
   state.profiles = [
     { id: "active", promo_opt_out: false, bot_blocked_at: null },
     { id: "opted-out", promo_opt_out: true, bot_blocked_at: null },
@@ -59,9 +59,9 @@ test("sending includes opted-out announcement users but never blocked chats or o
   ];
   state.batch = [row("d1", "active"), row("d2", "opted-out"), row("d3", "blocked"), row("d4", "opted-out", "product_hot")];
   const result = await pumpBotAlerts();
-  expect(result.sent).toBe(2);
-  expect(state.sends.length).toBe(2);
-  expect(state.writes.filter(write => write.patch.status === "blocked").length).toBe(2);
+  expect(result.sent).toBe(3);
+  expect(state.sends.length).toBe(3);
+  expect(state.writes.filter(write => write.patch.status === "blocked").length).toBe(1);
   expect(state.writes.some(write => write.patch.status === "sent" && write.filters.some(([key, value]) => key === "id" && value.includes("d2")))).toBe(true);
 });
 

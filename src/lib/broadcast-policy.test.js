@@ -20,9 +20,9 @@ test("two private promotions cannot arrive less than 30 minutes apart", () => {
   expect(userCanReceivePromotion({ sentToday: 1, lastSentAt: "2026-11-30T09:30:00Z", now })).toBe(true);
 });
 
-test("opted-out and blocked users never receive promotions", () => {
+test("old opt-outs receive promotions but blocked users do not", () => {
   const now = new Date("2026-11-30T10:00:00Z");
-  expect(userCanReceivePromotion({ sentToday: 0, promoOptOut: true, now })).toBe(false);
+  expect(userCanReceivePromotion({ sentToday: 0, promoOptOut: true, now })).toBe(true);
   expect(userCanReceivePromotion({ sentToday: 0, blockedAt: "2026-11-30T09:00:00Z", now })).toBe(false);
 });
 

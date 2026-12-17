@@ -89,13 +89,14 @@ export function telegramHomeKeyboard(active: boolean, icon: (key: string, fallba
 }
 /** Persistent menu under the chat; each label maps to an existing bot action. */
 export const REPLY_MENU: Array<Array<{ text: string; action: string }>> = [
-  [{ text: '🎁 Free Products', action: 'rewards' }, { text: '🛒 Catalog', action: 'categories' }, { text: '🛍 Shop All', action: 'shop' }],
+  [{ text: '🎁 Free Products', action: 'rewards' }, { text: '🗂 Category', action: 'categories' }, { text: '🛍 Shop All', action: 'shop' }],
   [{ text: '👛 Wallet', action: 'wallet' }, { text: '📜 Order History', action: 'myorders' }],
   [{ text: '👤 My Profile', action: 'storeprofile' }, { text: '💬 Support', action: 'support' }],
 ];
 export const replyMenuMarkup = () => ({ keyboard: REPLY_MENU.map(r => r.map(b => ({ text: b.text }))), resize_keyboard: true, is_persistent: true });
 /** "/action" for a tapped reply-menu label, otherwise null. */
 export function replyMenuCommand(text: string): string | null {
+  if (text.trim() === '🛒 Catalog') return '/categories'; // A keyboard on an older message remains usable.
   const hit = REPLY_MENU.flat().find(b => b.text === text.trim());
   return hit ? `/${hit.action}` : null;
 }

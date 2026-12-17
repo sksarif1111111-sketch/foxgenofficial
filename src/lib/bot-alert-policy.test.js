@@ -21,7 +21,7 @@ test("sellable products get Buy now, sold-out products get Notify me", () => {
   expect(alertButtons("product_hot", "p1")[0]?.[0]?.callback_data).toBe("prod:p1");
   expect(alertButtons("product_back", "p1")[0]?.[0]?.text).toBe("🛒 Buy now");
   expect(alertButtons("product_out", "p1")[0]).toEqual([{ text: "🔔 Notify me", callback_data: "notify:p1" }]);
-  expect(alertButtons("product_out", "p1")[1]?.[0]?.callback_data).toBe("promo_stop");
+  expect(alertButtons("product_out", "p1")).toHaveLength(1);
   expect(alertButtons("announcement", null)).toEqual([]);
 });
 
@@ -46,9 +46,9 @@ test("announcement text is escaped and limited to one message", () => {
   expect(announcementMessage("x".repeat(3501))).toBeNull();
 });
 
-test("alerts have no daily cap: only product opt-out and blocked chats are excluded", () => {
+test("alerts have no daily cap: previous opt-outs receive notices but blocked chats are excluded", () => {
   expect(canReceiveBotAlert("announcement", { promo_opt_out: true })).toBe(true);
-  expect(canReceiveBotAlert("product_hot", { promo_opt_out: true })).toBe(false);
+  expect(canReceiveBotAlert("product_hot", { promo_opt_out: true })).toBe(true);
   expect(canReceiveBotAlert("product_new", { bot_blocked_at: "2026-12-04T00:00:00Z" })).toBe(false);
   for (let i = 0; i < 10; i++) expect(canReceiveBotAlert("product_back", {})).toBe(true);
 });

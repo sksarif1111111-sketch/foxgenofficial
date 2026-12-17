@@ -50,3 +50,11 @@ describe("bot Back returns to the list a product was opened from", () => {
     }
   });
 });
+
+it("Search Back returns to its entry page and product Back returns to search results", () => {
+  for (const [origin, expected] of [["c", "categories"], ["s3", "shop:3"], ["bgemini.2", "brand:gemini:2"]]) {
+    expect(backAction(cleanOrigin(origin))).toBe(expected);
+    expect(withOrigin("search", origin)).toBe(`search:${origin}`);
+  }
+  expect(backAction(cleanOrigin("q"))).toBe("searched");
+});

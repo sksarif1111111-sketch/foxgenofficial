@@ -8,7 +8,7 @@ import { paymentMenu } from './telegram-payment-menu';
 import { styledKeyboard, type TelegramButton } from './telegram-navigation';
 import { categoryOf } from './store-categories';
 import { brandById, brandGroups, brandOf, matchesSearch, OTHER_BRAND } from './store-brands';
-import { backAction, cleanOrigin, listOrigin, withOrigin } from './telegram-back';
+import { backAction, cleanOrigin, listOrigin, withOrigin, CATEGORY_ORIGIN, SEARCH_ORIGIN } from './telegram-back';
 import { storeTelegramProof } from './payment-proof.server';
 import type { Json } from '@/integrations/supabase/types';
 import { BRAND } from './brand';
@@ -50,7 +50,8 @@ export async function productStats(id: string): Promise<ProductStats | null> {
   return row ? { sold: Number(row.sold), ratingAvg: row.rating_avg === null ? null : Number(row.rating_avg), ratingCount: Number(row.rating_count) } : null;
 }
 export async function marketplaceBot(input: { profile: Profile; chatId: number; action: string; text: string; settings: Record<string,string>; callbackId?: string; photoId?: string; render?: (body: string, keys: Keyboard, image?: string | null, opts?: { preview?: boolean }) => Promise<string | undefined | void> }) {
-  const { profile, chatId, action, text, settings } = input;
+  const { profile, chatId, text, settings } = input;
+  let action = input.action;
   const configuredRate = Number(settings['inr_per_usd'] || 100);
   const inrRate = Number.isFinite(configuredRate) && configuredRate >= 1 && configuredRate <= 10000 ? configuredRate : 100;
   const botCurrency: 'INR' | 'USD' = profile.display_currency ?? (profile.country_code === 'IN' || ['hi','bn'].includes((profile.language_code ?? '').toLowerCase()) ? 'INR' : 'USD');
@@ -80,8 +81,8 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     if (!r.ok) throw new Error('Telegram message failed');
   };
   const support: Button = { text:'💬 Help', url:settings['support_url'] || 'https://t.me/FoXGENSPORT' };
-  // Sessions only matter for typed text or photos; button taps never read them.
-  const session = (text || input.photoId) ? await db.from('shop_bot_sessions').select('*').eq('profile_id',profile.id).maybeSingle() : { data: null };
+  // Typed input and the search-results Back action read the current customer session.
+  const session = (text || input.photoId || action==='searched') ? await db.from('shop_bot_sessions').select('*').eq('profile_id',profile.id).maybeSingle() : { data: null };
   const state = session.data && Date.now()-Date.parse(session.data.updated_at)<1800000 ? session.data : null;
   const saveState = async (name:string,data:Record<string,Json>) => { await db.from('shop_bot_sessions').upsert({profile_id:profile.id,state:name,data,updated_at:new Date().toISOString()}); };
   const clear = async () => { await db.from('shop_bot_sessions').delete().eq('profile_id',profile.id); };

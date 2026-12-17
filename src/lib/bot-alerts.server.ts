@@ -185,11 +185,10 @@ export async function runBotAlertJobs(): Promise<{ queued: number; sent: number;
 }
 
 export async function botAlertOverview() {
-  const [summary, total, blocked, optedOut, due, settings] = await Promise.all([
+  const [summary, total, blocked, due, settings] = await Promise.all([
     db.rpc("bot_alert_summary", { _limit: 15 }),
     db.from("profiles").select("id", { count: "exact", head: true }).not("telegram_user_id", "is", null),
     db.from("profiles").select("id", { count: "exact", head: true }).not("telegram_user_id", "is", null).not("bot_blocked_at", "is", null),
-    db.from("profiles").select("id", { count: "exact", head: true }).not("telegram_user_id", "is", null).is("bot_blocked_at", null).eq("promo_opt_out", true),
     dueCount(),
     getSettings(),
   ]);
