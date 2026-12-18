@@ -358,6 +358,9 @@ function ShopPage() {
     : currency === "INR" ? (product?.price_inr ?? null) : (product?.price_usdt ?? null);
   const totalCurrency: "INR" | "USDT" = method ? (method.currency === "INR" ? "INR" : "USDT") : currency === "INR" ? "INR" : "USDT";
   const total = unitPrice === null ? null : coupon && coupon.currency === totalCurrency ? coupon.total : unitPrice * quantity;
+  const refLabel = method?.reference_label && !/transaction/i.test(method.reference_label) ? method.reference_label : paymentReferenceLabel(method);
+  const typedQty = Number(customQty);
+  const qtyValid = customQty === null || (customQty.trim() !== "" && Number.isInteger(typedQty) && !!product && typedQty >= product.min_units && typedQty <= product.max_units);
   const walletShort = method?.provider === "wallet" && total !== null && (wallet?.balance ?? 0) < total;
   const fmtMoney = (value: number) => (totalCurrency === "INR" ? `₹${value.toFixed(2)}` : `${value.toFixed(2)} USDT`);
   const inCheckout = ["quantity", "review", "pay", "email", "done"].includes(step);

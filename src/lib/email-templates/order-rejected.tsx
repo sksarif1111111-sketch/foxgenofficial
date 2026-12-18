@@ -23,7 +23,7 @@ const OrderRejectedEmail = ({ orderNumber, reason }: Props) => (
           <strong>Reason:</strong> {reason ?? 'Your payment could not be confirmed.'}
         </Text>
         <Text style={text}>
-          If you have already paid or believe this is an error, please reach out to our customer support with your transaction reference.
+          If you have already paid or believe this is an error, please reach out to our customer support with your UTR number or Order ID.
         </Text>
         <Button style={button} href="https://foxyaihub.com/shop?view=orders">
           View my orders

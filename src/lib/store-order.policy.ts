@@ -37,7 +37,7 @@ export function customerErrorMessage(error: unknown) {
   if(/payment method|price or wallet|provider|reseller/.test(message))return 'Payment is temporarily unavailable. Please try again in a few minutes.';
   if(/verify your email/.test(message))return 'Verify your email before ordering. Check your inbox or sign in again.';
   if(/email/.test(message))return 'Enter a valid delivery email, or one email per unit.';
-  if(/transaction|reference/.test(message))return 'Check your transaction reference and try again. Contact Support if it was already submitted.';
+  if(/transaction|reference|UTR|Order ID/.test(message))return 'Check your UTR number or Order ID and try again. Contact Support if it was already submitted.';
   if(/screenshot|upload|proof/.test(message))return 'The payment screenshot could not be saved. Choose a JPEG, PNG or WebP under 5 MB and retry.';
   if(/auth|sign-in|session/.test(message))return 'Please sign in again, then retry your action.';
   if(/no longer waiting|expired|cannot be cancelled/.test(message))return 'This order has changed. Open My orders to check its latest status.';

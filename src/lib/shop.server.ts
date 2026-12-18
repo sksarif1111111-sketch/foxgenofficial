@@ -318,10 +318,10 @@ export async function refundWalletOrder(order: Record<string, unknown>, reason: 
 export async function submitPayment(orderId: string, reference: string, evidenceUrl: string | null) {
   const trimmed = reference.trim();
   if (trimmed.length < 6 || trimmed.length > 200) {
-    throw new Error("Enter the transaction reference exactly as your payment app shows it.");
+    throw new Error("Enter the UTR number or Order ID exactly as your payment app shows it.");
   }
   // Review needs both the reference and a privately stored screenshot; arbitrary URLs are never accepted.
-  if (!evidenceUrl || !/^(storage:|telegram-file:)/.test(evidenceUrl)) throw new Error("Upload the payment screenshot together with the transaction reference.");
+  if (!evidenceUrl || !/^(storage:|telegram-file:)/.test(evidenceUrl)) throw new Error("Upload the payment screenshot together with the UTR number or Order ID.");
   const { data: order } = await db.from("shop_orders").select("*").eq("id", orderId).maybeSingle();
   if (!order) throw new Error("Order not found.");
   if (!["awaiting_payment", "payment_submitted"].includes(order.status)) {
@@ -341,7 +341,7 @@ export async function submitPayment(orderId: string, reference: string, evidence
     .in("status", ["awaiting_payment", "payment_submitted"]);
   if (!error) await (await import("@/lib/shop-crm.server")).kickCrmSync();
   if (error) {
-    throw new Error("This transaction reference has already been submitted for another order.");
+    throw new Error("This UTR number or Order ID has already been submitted for another order.");
   }
   await orderEvent(orderId, "payment_submitted", "customer", trimmed);
   return { ok: true, submittedAt };
@@ -605,7 +605,7 @@ export async function draftFulfillmentEmail(orderId: string): Promise<EmailDraft
       ? `Paid: ${order.stars_total ?? 0} Telegram Stars`
       : `Paid: ${order.total ?? 0} ${order.currency}`,
     order.payment_method_name ? `Payment method: ${order.payment_method_name}` : "",
-    order.payment_reference ? `Transaction reference: ${order.payment_reference}` : "",
+    order.payment_reference ? `Payment reference: ${order.payment_reference}` : "",
     "",
     lines.join("\n\n"),
     "",

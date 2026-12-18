@@ -1,5 +1,12 @@
 # Roadmap
 
+## UPI scanner, UTR / Order ID, quantity (Dec 19 2026)
+- [x] UPI ID foxyaihub.com@ybl on website and bot; PhonePe wording removed.
+- [x] Scanner made for the exact amount (website checkout, bot order, bot wallet top-up).
+- [x] UTR / reference number for UPI, Order ID for Binance Pay and crypto; no transaction ID wording.
+- [x] Quantity: available count, 1×–5×, pencil for more (website and bot).
+- [ ] Publish so the live bot and site get these changes — waiting for the owner to publish.
+
 ## Bot Category, Search Back and notices (Dec 18 2026)
 - [x] Category labels, including the bottom menu, replace Brands/Catalog.
 - [x] Search preserves its entry page and product Back restores search results; isolated full-flow tests pass.
