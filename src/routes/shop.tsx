@@ -39,6 +39,7 @@ import { cleanProductText } from "@/lib/product-content";
 import { ProofUpload, type ProofFile } from "@/components/site/proof-upload";
 import { validDeliveryEmails, customerErrorMessage, canReviewCheckout } from "@/lib/store-order.policy";
 import { paymentDisplayName, paymentReferenceLabel } from "@/lib/payment-display";
+import { QUANTITY_PICKS } from "@/lib/telegram-marketplace.policy";
 import { UpiQr } from "@/components/site/upi-qr";
 import { ReviewCountdown } from "@/components/site/review-countdown";
 import { CouponBox, type AppliedCoupon } from "@/components/site/coupon-box";
@@ -197,7 +198,7 @@ function ShopPage() {
   const [step, setStep] = useState<Step>("list");
   const [product, setProduct] = useState<Product | null>(null);
   const [quantity, setQuantity] = useState(1);
-  // Typed quantity (pencil); null while a quick 1×–5× choice is used.
+  // Typed quantity (Custom Quantity); null while a quick pick is used.
   const [customQty, setCustomQty] = useState<string | null>(null);
   const [method, setMethod] = useState<Method | null>(null);
   const [draft, setDraft] = useState<OrderDraft | null>(null);
@@ -654,31 +655,54 @@ function ShopPage() {
 
               {step === "quantity" && (
                 <Panel>
-                  <h2 className="text-xl font-semibold">How many units?</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Available: <span className="font-semibold text-foreground tabular-nums">{product.max_units}</span>
-                    {product.min_units > 1 ? ` · minimum ${product.min_units}` : ""}
-                  </p>
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    {[1, 2, 3, 4, 5]
-                      .filter((n) => n >= product.min_units && n <= product.max_units)
-                      .map((n) => (
+                  <h2 className="text-xl font-semibold">Select Quantity</h2>
+                  <dl className="mt-4 space-y-2 rounded-xl border border-border bg-muted/40 p-4 text-sm">
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-muted-foreground">Product</dt>
+                      <dd className="min-w-0 truncate text-right font-semibold">{cleanProductText(product.name)}</dd>
+                    </div>
+                    {product.duration_label && (
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-muted-foreground">Plan</dt>
+                        <dd className="min-w-0 truncate text-right font-medium">{product.duration_label}</dd>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-muted-foreground">Unit price</dt>
+                      <dd className="font-medium tabular-nums">{unitPrice === null ? product.price_label : fmtMoney(unitPrice)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-muted-foreground">Available</dt>
+                      <dd className="font-semibold tabular-nums">
+                        {product.max_units}
+                        {product.min_units > 1 ? <span className="font-normal text-muted-foreground"> · minimum {product.min_units}</span> : null}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="mt-5 grid grid-cols-3 gap-2">
+                    {QUANTITY_PICKS.map((n) => {
+                      const allowed = n >= product.min_units && n <= product.max_units;
+                      const picked = customQty === null && quantity === n;
+                      return (
                         <Button variant="ghost"
                           key={n}
                           type="button"
+                          disabled={!allowed}
+                          aria-pressed={picked}
                           onClick={() => { setQuantity(n); setCustomQty(null); }}
-                          className={`h-11 min-w-14 rounded-lg border px-4 text-sm font-semibold ${customQty === null && quantity === n ? "border-ink bg-ink text-ink-foreground" : "border-border hover:bg-muted"}`}
+                          className={`h-12 rounded-lg border text-base font-semibold tabular-nums ${picked ? "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground" : "border-border hover:bg-muted"}`}
                         >
                           {n}×
                         </Button>
-                      ))}
+                      );
+                    })}
                     <Button variant="ghost"
                       type="button"
-                      aria-label="Enter another quantity"
+                      aria-pressed={customQty !== null}
                       onClick={() => setCustomQty(String(quantity))}
-                      className={`h-11 gap-1.5 rounded-lg border px-4 text-sm font-semibold ${customQty !== null ? "border-ink bg-ink text-ink-foreground" : "border-border hover:bg-muted"}`}
+                      className={`col-span-3 h-12 gap-2 rounded-lg border text-base font-semibold ${customQty !== null ? "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground" : "border-border hover:bg-muted"}`}
                     >
-                      <Pencil className="size-4" /> More
+                      <Pencil className="size-4" /> Custom Quantity
                     </Button>
                   </div>
                   {customQty !== null && (
@@ -695,13 +719,24 @@ function ShopPage() {
                         onChange={(event) => {
                           setCustomQty(event.target.value);
                           const next = Number(event.target.value);
-                          if (Number.isInteger(next) && next >= product.min_units && next <= product.max_units) setQuantity(next);
+                          if (event.target.value.trim() !== "" && Number.isInteger(next) && next >= product.min_units && next <= product.max_units) setQuantity(next);
                         }}
-                        className="mt-1.5 h-12 w-32 rounded-xl border border-input bg-card text-center font-display text-xl font-bold tabular-nums"
+                        onKeyDown={(event) => { if (event.key === "Enter" && qtyValid) enterCheckout("review"); }}
+                        className="mt-1.5 h-12 w-full rounded-xl border border-input bg-card text-center font-display text-xl font-bold tabular-nums"
                       />
-                      {!qtyValid && <span className="mt-1.5 block text-xs font-normal text-destructive">Only {product.max_units} available. Enter a whole number from {product.min_units} to {product.max_units}.</span>}
+                      {!qtyValid && <span role="alert" className="mt-1.5 block text-xs font-normal text-destructive">Only {product.max_units} available. Enter a whole number from {product.min_units} to {product.max_units}.</span>}
                     </label>
                   )}
+                  <dl className="mt-5 space-y-2 border-t border-border pt-4 text-sm">
+                    <div className="flex justify-between">
+                      <dt className="text-muted-foreground">Selected quantity</dt>
+                      <dd data-testid="selected-quantity" className="font-semibold tabular-nums">{qtyValid ? quantity : "—"}</dd>
+                    </div>
+                    <div className="flex items-baseline justify-between">
+                      <dt className="font-medium">Total</dt>
+                      <dd data-testid="quantity-total" className="font-display text-xl font-bold tabular-nums">{!qtyValid || unitPrice === null ? "—" : fmtMoney(unitPrice * quantity)}</dd>
+                    </div>
+                  </dl>
                   <div className="mt-8 flex flex-wrap gap-2">
                     <Button variant="ghost" type="button" disabled={!qtyValid} onClick={() => enterCheckout("review")} className={btnPrimary}>
                       Continue

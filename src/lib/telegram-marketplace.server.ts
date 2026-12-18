@@ -1,7 +1,7 @@
 import { db, tg, acquireLock, cachedMemberCount, type Profile } from './hub.server';
 import { createOrder, maxUnits, shopProductById, shapeProduct, hasSellingPrice, cancelOrder, submitPayment, type ShopProduct } from './shop.server';
 import { orderStatus, paymentExpired } from './store-order.policy';
-import { quantityChoices, orderTime } from './telegram-marketplace.policy';
+import { quantityRows, orderTime } from './telegram-marketplace.policy';
 import { memberLabel } from './member-number';
 import { dualPrice } from './wallet-rate';
 import { paymentMenu } from './telegram-payment-menu';
@@ -179,8 +179,7 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
       return true;
     }
     const limit=maxUnits(p);const min=found.row.min_per_order??1;
-    const quick=quantityChoices(limit,min);
-    await sendCard(`${card}\n\n🛒 <b>Choose quantity</b> · Available: <b>${limit}</b>`,[...(quick.length?[quick.map(n=>({text:`${n}×`,callback_data:withOrigin(`buy:${p.id}:${n}`,origin)}))]:[]),[{text:'✏️ More quantity',callback_data:withOrigin(`customqty:${p.id}`,origin)}],[web],[support,back]],image);return true;
+    await sendCard(`${card}\n\n🛒 <b>Select Quantity</b>\n📦 Available: <b>${limit}</b>${min>1?` · Minimum: <b>${min}</b>`:''}`,[...quantityRows(limit,min).map(row=>row.map(n=>({text:`${n}×`,callback_data:withOrigin(`buy:${p.id}:${n}`,origin)}))),[{text:'✏️ Custom Quantity',callback_data:withOrigin(`customqty:${p.id}`,origin)}],[web],[support,back]],image);return true;
   }
   if(action.startsWith('details:')) {
     const [detailId='',detailFrom]=action.slice(8).split(':');const origin=cleanOrigin(detailFrom);
@@ -239,9 +238,9 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
   if(action.startsWith('qty:')) {
     const [qtyId='',fromList]=action.slice(4).split(':');const origin=cleanOrigin(fromList);
     const found=await productOnce(qtyId, inrRate);if(!found){await send('Product unavailable.');return true;}
-    const p=found.p;const limits={data:found.row};const limit=maxUnits(p);await send(`<b>${esc(p.name)}</b>\nUnit: ${esc(dualPrice(p, botCurrency))}\nAvailable purchase quantity: ${limit}`,[quantityChoices(limit,limits.data?.min_per_order??1).map(n=>({text:`${n}×`,callback_data:withOrigin(`buy:${p.id}:${n}`,origin)})),[{text:'✏️ More quantity',callback_data:withOrigin(`customqty:${p.id}`,origin)}],[{text:'⬅ Back to product',callback_data:withOrigin(`prod:${p.id}`,origin)}],...home]);return true;
+    const p=found.p;const limits={data:found.row};const limit=maxUnits(p);await send(`🛒 <b>Select Quantity</b>\n\n<b>${esc(p.name)}</b>\n💵 Unit price: ${esc(dualPrice(p, botCurrency))}\n📦 Available: <b>${limit}</b>`,[...quantityRows(limit,limits.data?.min_per_order??1).map(row=>row.map(n=>({text:`${n}×`,callback_data:withOrigin(`buy:${p.id}:${n}`,origin)}))),[{text:'✏️ Custom Quantity',callback_data:withOrigin(`customqty:${p.id}`,origin)}],[{text:'⬅ Back to product',callback_data:withOrigin(`prod:${p.id}`,origin)}],...home]);return true;
   }
-  if(action.startsWith('customqty:')){const [customId='',fromList]=action.slice(10).split(':');const found=await productOnce(customId, inrRate);if(!found||!found.p.purchasable){await send('Product unavailable.');return true;}const limit=maxUnits(found.p);const min=found.row.min_per_order??1;await saveState('quantity',{productId:customId,origin:cleanOrigin(fromList)});await send(`✏️ <b>${esc(found.p.name)}</b>\n📦 Available: <b>${limit}</b>${min>1?`\nMinimum: ${min}`:''}\n\nType how many you want (for example ${Math.min(limit,Math.max(min,6))}) and send it.`,[[{text:'⬅ Back',callback_data:withOrigin(`prod:${customId}`,cleanOrigin(fromList))}]]);return true;}
+  if(action.startsWith('customqty:')){const [customId='',fromList]=action.slice(10).split(':');const found=await productOnce(customId, inrRate);if(!found||!found.p.purchasable){await send('Product unavailable.');return true;}const limit=maxUnits(found.p);const min=found.row.min_per_order??1;await saveState('quantity',{productId:customId,origin:cleanOrigin(fromList)});await send(`✏️ <b>Custom Quantity</b>\n\n<b>${esc(found.p.name)}</b>\n💵 Unit price: ${esc(dualPrice(found.p, botCurrency))}\n📦 Available: <b>${limit}</b>${min>1?`\nMinimum: ${min}`:''}\n\nType how many you want (for example ${Math.min(limit,Math.max(min,12))}) and send it.`,[[{text:'⬅ Back',callback_data:withOrigin(`prod:${customId}`,cleanOrigin(fromList))}]]);return true;}
   if(state?.state==='quantity'&&text&&!text.startsWith('/')){const data=state.data as Record<string,unknown>;const pid=String(data['productId']);const want=Number(text.trim());const found=await productOnce(pid, inrRate);if(found?.p.purchasable){const limit=maxUnits(found.p);const min=found.row.min_per_order??1;if(!Number.isInteger(want)||want<min||want>limit){await send(`📦 Available: <b>${limit}</b>. Send a whole number from ${min} to ${limit}.`,[[{text:'⬅ Back',callback_data:withOrigin(`prod:${pid}`,cleanOrigin(String(data['origin']??'')))}]]);return true;}}await clear();await confirm(pid,want,cleanOrigin(String(data['origin']??'')));return true;}
   if(action.startsWith('coupon:')){const [,id='',q,fromList]=action.split(':');await saveState('coupon',{productId:id,quantity:Number(q),origin:cleanOrigin(fromList)});await send('🎟 Send your coupon code.');return true;}
   if(action.startsWith('couponrm:')){const [,id,q,fromList]=action.split(':');const { setBotCouponChoice } = await import('./coupons.server');await setBotCouponChoice(profile.id,null);await confirm(id??'',Number(q),cleanOrigin(fromList));return true;}

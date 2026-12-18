@@ -367,7 +367,7 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
         emoji: p.emoji ?? null,
         product_type: "digital_product",
         delivery_method: "email_manual",
-        max_per_order: 5,
+        max_per_order: 100,
         status: "active",
         shop_published: true,
         shop_order: 100 + order++,

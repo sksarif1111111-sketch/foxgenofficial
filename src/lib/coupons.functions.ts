@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAdminPassword } from "@/lib/admin-access.middleware";
 
 export const customerQuoteCoupon = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator((v: unknown) => z.object({ code: z.string().trim().min(1).max(40), productId: z.string().uuid(), quantity: z.number().int().min(1).max(50), currency: z.enum(["USDT", "INR"]) }).parse(v))
+  .inputValidator((v: unknown) => z.object({ code: z.string().trim().min(1).max(40), productId: z.string().uuid(), quantity: z.number().int().min(1).max(100), currency: z.enum(["USDT", "INR"]) }).parse(v))
   .handler(async ({ data, context }) => {
     const { quoteCoupon } = await import("./coupons.server");
     return quoteCoupon({ ...data, channel: "website", customerKey: `user:${context.userId}` });

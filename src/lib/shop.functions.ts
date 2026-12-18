@@ -146,7 +146,7 @@ export const shopPlaceOrder = createServerFn({ method: "POST" })
       .object({
         token,
         productId: z.string().uuid(),
-        quantity: z.number().int().min(1).max(50),
+        quantity: z.number().int().min(1).max(100),
         paymentMethodId: z.string().uuid(),
       })
       .parse(input),

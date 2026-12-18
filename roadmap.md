@@ -4,7 +4,7 @@
 - [x] UPI ID foxyaihub.com@ybl on website and bot; PhonePe wording removed.
 - [x] Scanner made for the exact amount (website checkout, bot order, bot wallet top-up).
 - [x] UTR / reference number for UPI, Order ID for Binance Pay and crypto; no transaction ID wording.
-- [x] Quantity: available count, 1×–5×, pencil for more (website and bot).
+- [x] Quantity: Select Quantity form with 1× 2× 3× 4× 5× 10× and Custom Quantity (website and bot); per-order cap 100, stock still limits.
 - [ ] Publish so the live bot and site get these changes — waiting for the owner to publish.
 
 ## Bot Category, Search Back and notices (Dec 18 2026)

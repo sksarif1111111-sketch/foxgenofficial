@@ -18,7 +18,7 @@ test("buyers are asked for a UTR / reference number or an Order ID, never a tran
   expect(paymentDisplayName({ provider: "upi", name: "PhonePe" })).toBe("UPI");
 });
 
-test("quick quantity picks are 1× to 5× within stock", () => {
-  expect(quantityChoices(18)).toEqual([1, 2, 3, 4, 5]);
+test("quick quantity picks are 1× to 5× and 10× within stock", () => {
+  expect(quantityChoices(18)).toEqual([1, 2, 3, 4, 5, 10]);
   expect(quantityChoices(3)).toEqual([1, 2, 3]);
 });
