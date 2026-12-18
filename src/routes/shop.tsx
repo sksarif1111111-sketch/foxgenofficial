@@ -14,9 +14,8 @@ import {
   ChevronRight,
   Copy as CopyIcon,
   Mail,
-  Minus,
   PackageOpen,
-  Plus,
+  Pencil,
   Receipt,
   RefreshCw,
   Search,
@@ -39,7 +38,8 @@ import { MORE_CATEGORY, STORE_CATEGORIES, categoryLabel, categoryOf } from "@/li
 import { cleanProductText } from "@/lib/product-content";
 import { ProofUpload, type ProofFile } from "@/components/site/proof-upload";
 import { validDeliveryEmails, customerErrorMessage, canReviewCheckout } from "@/lib/store-order.policy";
-import { paymentDisplayName, paymentDisplayNetwork } from "@/lib/payment-display";
+import { paymentDisplayName, paymentReferenceLabel } from "@/lib/payment-display";
+import { UpiQr } from "@/components/site/upi-qr";
 import { ReviewCountdown } from "@/components/site/review-countdown";
 import { CouponBox, type AppliedCoupon } from "@/components/site/coupon-box";
 import { useCurrency } from "@/components/site/currency-provider";
@@ -197,6 +197,8 @@ function ShopPage() {
   const [step, setStep] = useState<Step>("list");
   const [product, setProduct] = useState<Product | null>(null);
   const [quantity, setQuantity] = useState(1);
+  // Typed quantity (pencil); null while a quick 1×–5× choice is used.
+  const [customQty, setCustomQty] = useState<string | null>(null);
   const [method, setMethod] = useState<Method | null>(null);
   const [draft, setDraft] = useState<OrderDraft | null>(null);
   const [reference, setReference] = useState("");
@@ -241,6 +243,7 @@ function ShopPage() {
     if (match) {
       setProduct(match);
       setQuantity(match.min_units);
+      setCustomQty(null);
       if (search.buy && match.purchasable && !signedIn) {
         setStep("detail");
         pendingStep.current = "quantity";
@@ -649,43 +652,55 @@ function ShopPage() {
               {step === "quantity" && (
                 <Panel>
                   <h2 className="text-xl font-semibold">How many units?</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">{product.min_units}–{product.max_units} units per order.</p>
-                  <div className="mt-6 flex items-center gap-3">
-                    <Button variant="ghost" type="button" aria-label="Decrease" onClick={() => setQuantity((q) => Math.max(product.min_units, q - 1))} className="inline-flex size-12 items-center justify-center rounded-xl border border-border hover:bg-muted">
-                      <Minus className="size-4" />
-                    </Button>
-                    <input
-                      type="number"
-                      aria-label="Quantity"
-                      min={product.min_units}
-                      max={product.max_units}
-                      value={quantity}
-                      onChange={(event) => {
-                        const next = Math.floor(Number(event.target.value));
-                        setQuantity(Math.min(product.max_units, Math.max(product.min_units, Number.isFinite(next) ? next : product.min_units)));
-                      }}
-                      className="h-12 w-24 rounded-xl border border-input bg-card text-center font-display text-xl font-bold tabular-nums"
-                    />
-                    <Button variant="ghost" type="button" aria-label="Increase" onClick={() => setQuantity((q) => Math.min(product.max_units, q + 1))} className="inline-flex size-12 items-center justify-center rounded-xl border border-border hover:bg-muted">
-                      <Plus className="size-4" />
-                    </Button>
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {[1, 2, 3, 4]
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Available: <span className="font-semibold text-foreground tabular-nums">{product.max_units}</span>
+                    {product.min_units > 1 ? ` · minimum ${product.min_units}` : ""}
+                  </p>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {[1, 2, 3, 4, 5]
                       .filter((n) => n >= product.min_units && n <= product.max_units)
                       .map((n) => (
                         <Button variant="ghost"
                           key={n}
                           type="button"
-                          onClick={() => setQuantity(n)}
-                          className={`h-9 rounded-lg border px-4 text-sm font-medium ${quantity === n ? "border-ink bg-ink text-ink-foreground" : "border-border hover:bg-muted"}`}
+                          onClick={() => { setQuantity(n); setCustomQty(null); }}
+                          className={`h-11 min-w-14 rounded-lg border px-4 text-sm font-semibold ${customQty === null && quantity === n ? "border-ink bg-ink text-ink-foreground" : "border-border hover:bg-muted"}`}
                         >
                           {n}×
                         </Button>
                       ))}
+                    <Button variant="ghost"
+                      type="button"
+                      aria-label="Enter another quantity"
+                      onClick={() => setCustomQty(String(quantity))}
+                      className={`h-11 gap-1.5 rounded-lg border px-4 text-sm font-semibold ${customQty !== null ? "border-ink bg-ink text-ink-foreground" : "border-border hover:bg-muted"}`}
+                    >
+                      <Pencil className="size-4" /> More
+                    </Button>
                   </div>
+                  {customQty !== null && (
+                    <label className="mt-4 block text-sm font-medium">
+                      Type your quantity ({product.min_units}–{product.max_units})
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        aria-label="Quantity"
+                        autoFocus
+                        min={product.min_units}
+                        max={product.max_units}
+                        value={customQty}
+                        onChange={(event) => {
+                          setCustomQty(event.target.value);
+                          const next = Number(event.target.value);
+                          if (Number.isInteger(next) && next >= product.min_units && next <= product.max_units) setQuantity(next);
+                        }}
+                        className="mt-1.5 h-12 w-32 rounded-xl border border-input bg-card text-center font-display text-xl font-bold tabular-nums"
+                      />
+                      {!qtyValid && <span className="mt-1.5 block text-xs font-normal text-destructive">Only {product.max_units} available. Enter a whole number from {product.min_units} to {product.max_units}.</span>}
+                    </label>
+                  )}
                   <div className="mt-8 flex flex-wrap gap-2">
-                    <Button variant="ghost" type="button" onClick={() => enterCheckout("review")} className={btnPrimary}>
+                    <Button variant="ghost" type="button" disabled={!qtyValid} onClick={() => enterCheckout("review")} className={btnPrimary}>
                       Continue
                     </Button>
                     <Button variant="ghost" type="button" onClick={() => setStep("detail")} className={btnGhost}>
@@ -726,9 +741,8 @@ function ShopPage() {
                   {method && <CouponBox productId={product.id} quantity={quantity} currency={totalCurrency} applied={coupon} onChange={(c)=>{setCoupon(c);checkoutKey.current='';}} disabled={busy} />}
                   {walletShort && <p className="mt-3 text-xs text-destructive">Your wallet balance is not enough for this order. Ask support to add funds.</p>}
                   {catalog?.methods.some((m) => m.currency === "INR") && product.price_inr === null && (
-                    <p className="mt-3 text-xs text-muted-foreground">PhonePe is unavailable for this product until an INR price is configured.</p>
+                    <p className="mt-3 text-xs text-muted-foreground">UPI is unavailable for this product until an INR price is configured.</p>
                   )}
-                  {availableMethods.some(m => m.provider === "upi") && <p className="mt-3 text-xs text-muted-foreground">Pay using PhonePe only. For another method, <Link to="/support" className="underline">contact Support</Link>.</p>}
                   <div data-robot-avoid="order" className="mt-8 flex flex-wrap gap-2">
                     <Button variant="ghost"
                       type="button"
@@ -794,16 +808,18 @@ function ShopPage() {
                     </div>
                   </dl>
                   {method?.instructions && <p className="mt-4 text-sm text-muted-foreground">{method.instructions}</p>}
-                  {method?.provider === "upi" && <p className="mt-3 text-sm">Network: {paymentDisplayNetwork(method)}. Pay using PhonePe only. For another method, <Link to="/support" className="underline">contact Support</Link>.</p>}
+                  {method?.provider === "upi" && draft.payment_recipient && draft.total ? (
+                    <UpiQr upiId={draft.payment_recipient} name={method.account_name} amount={draft.total} note={draft.order_number} />
+                  ) : null}
                   <div className="mt-6 grid gap-4">
                     <label className="block text-sm font-medium">
-                      {method?.reference_label ?? "Transaction reference"}
-                      <input value={reference} maxLength={200} onChange={(event) => setReference(event.target.value)} className={field} placeholder="Paste your transaction reference" />
+                      {refLabel}
+                      <input value={reference} maxLength={200} onChange={(event) => setReference(event.target.value)} className={field} placeholder={`Paste your ${refLabel}`} />
                     </label>
                     <ProofUpload value={proof} onChange={setProof} disabled={busy} />
                   </div>
                   <p className="mt-4 text-xs text-muted-foreground">
-                    Both the transaction ID and the screenshot are required. They are supporting evidence only. Your order is confirmed after the owner checks the receiving account.
+                    Both the {refLabel} and the screenshot are required. They are supporting evidence only. Your order is confirmed after the owner checks the receiving account.
                   </p>
                   <div data-robot-avoid="pay" className="mt-6 flex flex-wrap gap-2">
                     <Button variant="ghost"

@@ -1203,7 +1203,7 @@ function PaymentMethodsEditor({
               recipient: "",
               recipient_label: "Recipient",
               settlement_asset: "",
-              reference_label: "Transaction reference",
+              reference_label: "",
               instructions: "",
               enabled: true,
               display_order: 0,

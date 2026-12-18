@@ -24,7 +24,7 @@ const STEPS = [
   { icon: UserCircle, title: "Create an account and log in", text: "Tap Log in at the top, choose Sign up and enter your name, country, email and a password. Confirm the email we send you, then log in with the same email and password." },
   { icon: MagnifyingGlass, title: "Choose a product and quantity", text: "Open Shop and pick a product. Check the price, stock and what is included — green “In stock” means it can be delivered now. Tap Buy and choose how many units you need." },
   { icon: CreditCard, title: "Pay", text: "Choose UPI (India), Binance Pay, USDT on BNB Smart Chain (BEP-20) or your wallet balance. Send the exact amount shown to the address or ID at checkout." },
-  { icon: UploadSimple, title: "Upload the screenshot and transaction ID", text: "After paying, upload a clear screenshot of the payment and paste the transaction ID / UTR exactly as your payment app shows it. Both are needed." },
+  { icon: UploadSimple, title: "Upload the screenshot and UTR number / Order ID", text: "After paying, upload a clear screenshot and paste the UTR / reference number (UPI) or the Order ID (Binance Pay and USDT) exactly as your payment app shows it. Both are needed." },
   { icon: Clock, title: "What happens next", text: "A real person reviews your payment — usually within 30 minutes. After approval you receive the product by email, on your My Orders page and in Telegram if your account is linked." },
   { icon: Ticket, title: "Use a coupon", text: "At checkout, type your code in “Apply coupon” and tap Apply. The discount and new total appear before you pay. Students can find their student coupon on the My account page." },
 ];
@@ -39,7 +39,7 @@ const SAFETY = [
 const FAQ = [
   { q: "How long does delivery take?", a: "Most orders are reviewed and delivered within 30 minutes after you upload your payment proof." },
   { q: "Where do I find my product?", a: "In the email we send, on the My Orders page of your account and in Telegram if your account is linked." },
-  { q: "I paid but forgot to upload the screenshot.", a: "Open My Orders, select the order and upload the screenshot and transaction ID there." },
+  { q: "I paid but forgot to upload the screenshot.", a: "Open My Orders, select the order and upload the screenshot and your UTR number or Order ID there." },
   { q: "Can I get a refund?", a: "If we cannot deliver your order, you get a refund. Contact support with your order number." },
   { q: "My coupon does not work.", a: "Check the spelling, the expiry date and whether it applies to that product. The message under the coupon box tells you why." },
 ];

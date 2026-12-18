@@ -4,7 +4,8 @@ import { walletUsd } from "./wallet-rate";
 import { topupAmount, topupReference, topupEvidence } from "./wallet-topup.contract";
 import { sessionIsFresh } from './store-order.policy';
 import { styledKeyboard, type TelegramKeyboard } from './telegram-navigation';
-import { paymentDisplayName, paymentDisplayNetwork } from './payment-display';
+import { paymentDisplayName, paymentDisplayNetwork, paymentReferenceLabel } from './payment-display';
+import { upiQrVersion } from './upi-qr';
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export async function walletFundingBot(profileId: string, chatId: number, action: string, text: string, photoId?: string, render?: (body: string, buttons: TelegramKeyboard, image?: string | null) => Promise<unknown>) {
   const send = async (body: string, buttons: TelegramKeyboard = [], image?: string | null) => {
@@ -40,7 +41,7 @@ export async function walletFundingBot(profileId: string, chatId: number, action
     if (!method?.recipient || !["USDT", "INR"].includes(method.currency) || ["wallet", "stars"].includes(method.provider)) { await send("This method is unavailable."); return true; }
     const result = await db.from("wallet_topup_sessions").upsert({ profile_id: profileId, method_id: method.id, amount: null, reference: null, updated_at: new Date().toISOString() });
     if (result.error) throw new Error("Could not start funding request");
-    await send(`💰 <b>${esc(paymentDisplayName(method))}</b>\n━━━━━━━━━━━━━━\nRecipient: <code>${esc(method.recipient)}</code>\nNetwork: ${esc(paymentDisplayNetwork(method) ?? "—")}\n${esc(method.instructions ?? "")}\n${method.provider === 'upi' ? '\nPay using PhonePe only. For another method, contact Support.\n' : ''}\nEnter the amount in ${esc(method.currency)}. ₹100 = $1 USD / USDT wallet funds. Funds are added only after payment verification; referral credits remain separate.`);
+    await send(`💰 <b>${esc(paymentDisplayName(method))}</b>\n━━━━━━━━━━━━━━\nRecipient: <code>${esc(method.recipient)}</code>\nNetwork: ${esc(paymentDisplayNetwork(method) ?? "—")}\n${esc(method.instructions ?? "")}\n\nEnter the amount in ${esc(method.currency)}. ₹100 = $1 USD / USDT wallet funds. Funds are added only after payment verification; referral credits remain separate.`);
     return true;
   }
   // Leaving via Home still discards any half-finished entry, without blocking the reply.
@@ -68,12 +69,12 @@ export async function walletFundingBot(profileId: string, chatId: number, action
     if(!method.data?.recipient){await send('Payment method unavailable. Start Add funds again.');return true;}
     const config=method.data.config as Record<string,unknown>|null;
     const qr=typeof config?.['qr_url']==='string' ? config['qr_url'] : null;
-    const image=qr?.startsWith('/') ? new URL(qr,(await import('./hub.server').then(m=>m.getSettings()))['site_url']||'https://foxyaihub.com').href : qr?.startsWith('https://') ? qr : null;
-    await send(`💳 <b>${esc(paymentDisplayName(method.data))}</b>\n━━━━━━━━━━━━━━\n💰 Amount to pay: <b>${amount.data} ${esc(method.data.currency)}</b>\nRecipient: <code>${esc(method.data.recipient)}</code>\n${esc(String(config?.['account_name']||config?.['recipient_name']||''))}\n${method.data.provider === 'upi' ? '\nPay using PhonePe only. For another method, contact Support.\n' : ''}\nAfter approval: $${walletUsd(amount.data, method.data.currency).toFixed(2)} wallet funds.\nSend your transaction reference, then a payment screenshot.`,[[{text:'📋 Copy recipient',copy_text:{text:method.data.recipient}},{text:'📋 Copy amount',copy_text:{text:String(amount.data)}}],[{text:'✖ Cancel',callback_data:'fundcancel'}]],image); return true;
+    const image=method.data.provider==='upi' ? new URL(`/api/public/upi-qr?am=${amount.data}&tn=Wallet&v=${upiQrVersion(method.data.recipient)}`,(await import('./hub.server').then(m=>m.getSettings()))['site_url']||'https://foxyaihub.com').href : qr?.startsWith('/') ? new URL(qr,(await import('./hub.server').then(m=>m.getSettings()))['site_url']||'https://foxyaihub.com').href : qr?.startsWith('https://') ? qr : null;
+    await send(`💳 <b>${esc(paymentDisplayName(method.data))}</b>\n━━━━━━━━━━━━━━\n💰 Amount to pay: <b>${amount.data} ${esc(method.data.currency)}</b>\nRecipient: <code>${esc(method.data.recipient)}</code>\n${esc(String(config?.['account_name']||config?.['recipient_name']||''))}\n${method.data.provider === 'upi' ? '\n📷 Scan the code above with any UPI app — the amount is already filled in.\n' : ''}\nAfter approval: $${walletUsd(amount.data, method.data.currency).toFixed(2)} wallet funds.\nSend your ${paymentReferenceLabel(method.data)}, then a payment screenshot.`,[[{text:'📋 Copy recipient',copy_text:{text:method.data.recipient}},{text:'📋 Copy amount',copy_text:{text:String(amount.data)}}],[{text:'✖ Cancel',callback_data:'fundcancel'}]],image); return true;
   }
   if (!session.reference) {
     const reference = topupReference.safeParse(text);
-    if (!reference.success) { await send("Send a transaction reference between 3 and 200 characters."); return true; }
+    if (!reference.success) { await send("Send your UTR number or Order ID (3 to 200 characters)."); return true; }
     await db.from("wallet_topup_sessions").update({ reference: reference.data, updated_at: new Date().toISOString() }).eq("profile_id", profileId);
     await send("📸 Send your payment screenshot as a photo. It will remain under review until approved.", [[{text:'✖ Cancel',callback_data:'fundcancel'}]]); return true;
   }
@@ -85,7 +86,7 @@ export async function walletFundingBot(profileId: string, chatId: number, action
   const requestId = crypto.randomUUID();
   const evidenceValue = await storeTelegramProof("topups", requestId, photoId);
   const result = await db.from("wallet_topup_requests").insert({ id: requestId, profile_id: profileId, amount: session.amount, currency: method.currency, method: method.id, network: method.network, recipient_used: method.recipient, reference: session.reference, evidence_url: evidenceValue });
-  if (result.error) { await send(result.error.code === "23505" ? "This transaction reference has already been submitted. No funds were added." : "Could not save your request. Please retry."); return true; }
+  if (result.error) { await send(result.error.code === "23505" ? "This UTR number or Order ID has already been submitted. No funds were added." : "Could not save your request. Please retry."); return true; }
   await db.from("wallet_topup_sessions").delete().eq("profile_id", profileId);
   await (await import("./shop-crm.server")).kickCrmSync();
   await send(`⏳ <b>FUNDING UNDER REVIEW</b>\n━━━━━━━━━━━━━━\n${session.amount} ${esc(method.currency)}\nReference: ${esc(session.reference)}\nAfter approval: $${walletUsd(session.amount,method.currency).toFixed(2)} wallet funds.\nWe will notify you after your payment is checked.`,[[{text:'👛 Wallet history',callback_data:'walletlog'},{text:'🛍️ Shop',callback_data:'shop'}]]);

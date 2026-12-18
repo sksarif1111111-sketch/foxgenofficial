@@ -1,4 +1,5 @@
-export const quantityChoices = (stock: number, min = 1) => [...new Set([1, 2, 3, 5, stock])].filter(n => Number.isInteger(n) && n >= min && n <= stock);
+/** Quick picks 1× to 5×; anything larger is typed after tapping the pencil. */
+export const quantityChoices = (stock: number, min = 1) => [1, 2, 3, 4, 5].filter(n => Number.isInteger(n) && n >= min && n <= stock);
 export function orderTime(confirmed: string | null, delivered: string | null, minutes: number, now = Date.now()) {
   if (!confirmed) return null;
   const start = Date.parse(confirmed);

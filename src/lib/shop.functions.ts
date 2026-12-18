@@ -43,6 +43,7 @@ export type ShopCatalog = {
     recipient_label: string | null;
     reference_label: string | null;
     instructions: string | null;
+    account_name: string | null;
   }>;
   reviewMinutes: number;
   support: string;
@@ -77,6 +78,7 @@ export const shopCatalog = createServerFn({ method: "POST" }).handler(async (): 
       recipient_label: (m["recipient_label"] as string) ?? null,
       reference_label: (m["reference_label"] as string) ?? null,
       instructions: (m["instructions"] as string) ?? null,
+      account_name: (() => { const name = (m["config"] as Record<string, unknown> | null)?.["account_name"]; return typeof name === "string" && name ? name : null; })(),
     })),
     reviewMinutes: minutes,
     support: settings["support_url"] ?? "",
