@@ -6,11 +6,13 @@ export function sortForCatalogue<T extends Listed>(rows: T[]): T[] {
   return [...rows.filter(r => r.purchasable), ...rows.filter(r => !r.purchasable)];
 }
 const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** Supplier text carries Telegram custom-emoji codes like {ce:123:⚡}; keep the plain emoji, drop the code. */
+export const plainEmoji = (v: string | null | undefined) => (v ?? '').replace(/\{ce:\d+:([^}]*)\}/gu, '$1');
 /** Short photo caption that always fits Telegram's 1024-character limit; long text lives behind Details. */
 export function botCaption(p: { name: string; price_usdt: number | null; price_inr: number | null; stock_label: string; short_description: string | null }, displayCurrency?: 'INR' | 'USD'): string {
   const head = `<b>${esc(p.name)}</b>\nPrice: ${esc(dualPrice(p, displayCurrency))}\n○ ${esc(p.stock_label)}`;
   const room = 1000 - head.length;
-  const plain = (p.short_description ?? '').replace(/\s+/g, ' ').trim();
+  const plain = plainEmoji(p.short_description).replace(/\s+/g, ' ').trim();
   if (!plain || room < 40) return head.slice(0, 1000);
   let short = plain;
   while (esc(short).length > room - 4) short = short.slice(0, Math.floor(short.length * 0.9));
@@ -32,7 +34,7 @@ export function botProductCard(p: CardProduct, displayCurrency?: 'INR' | 'USD', 
   const list = (title: string, items: string[], numbered = false) => items.length ? `\n\n<b>${title}</b>\n${items.map((t, i) => `${numbered ? `${i + 1}.` : '✓'} ${esc(t)}`).join('\n')}` : '';
   const delivery = `🚚 Delivery Type: ${p.requires_buyer_email ? 'Email' : esc(label(p.delivery_method) || 'Telegram chat')}`;
   // A supplier's own step-by-step text is shown in full; its delivery line is replaced by how this store delivers.
-  const supplied = !p.features.length && (p.description ?? '').trim().includes('\n') ? (p.description ?? '') : '';
+  const supplied = !p.features.length && (p.description ?? '').trim().includes('\n') ? plainEmoji(p.description) : '';
   const rich = supplied ? (() => {
     let replaced = false;
     const lines = supplied.split('\n').map(line => line.replace(/\s+/g, ' ').trim()).map(line => /^[^A-Za-z]*delivery type\s*:/i.test(line) ? (replaced = true, delivery) : esc(line));
@@ -41,7 +43,7 @@ export function botProductCard(p: CardProduct, displayCurrency?: 'INR' | 'USD', 
   })() : '';
   const blocks = [rich || meta, list('Product Information', p.features), list('🔄 Activation Requirements', [...p.requirements, ...p.activation_steps], true), p.important_notes.length ? `\n\n<b>⚠️ Important Note</b>\n${p.important_notes.map(esc).join('\n')}` : '', p.replacement_policy ? `\n\n<b>❗ Replacement Policy</b>\n${esc(p.replacement_policy)}` : ''];
   let inner = blocks.join('');
-  const intro = !rich && !p.features.length && p.short_description ? `\n\n${esc(p.short_description.replace(/\s+/g, ' ').trim())}` : '';
+  const intro = !rich && !p.features.length && p.short_description ? `\n\n${esc(plainEmoji(p.short_description).replace(/\s+/g, ' ').trim())}` : '';
   const shell = (body: string) => `${head}${intro}\n\n<blockquote${rich ? '' : ' expandable'}>${body}</blockquote>`;
   // Trim whole lines so HTML tags never break, keeping the card inside Telegram's limit.
   while (shell(inner).length > 4000) { const cut = inner.lastIndexOf('\n'); if (cut <= 0) { inner = meta; break; } inner = inner.slice(0, cut); }

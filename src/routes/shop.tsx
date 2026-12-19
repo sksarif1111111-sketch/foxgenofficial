@@ -45,6 +45,10 @@ import { ReviewCountdown } from "@/components/site/review-countdown";
 import { CouponBox, type AppliedCoupon } from "@/components/site/coupon-box";
 import { useCurrency } from "@/components/site/currency-provider";
 
+const LIST_STEP = 24;
+/** Remembers how far the list was opened, so Back from a product returns to the same place. Browser only. */
+const shownMemory = { key: "|all|recommended", count: LIST_STEP };
+
 type ShopSearch = { product?: string; category?: string; q?: string; buy?: boolean; cart?: boolean; view?: "orders" };
 
 export const Route = createFileRoute("/shop")({
@@ -327,6 +331,16 @@ function ShopFlow() {
     return [...STORE_CATEGORIES, MORE_CATEGORY].map((c) => ({ id: c.id as string, label: c.label, count: counts.get(c.id) ?? 0 })).filter((c) => c.count > 0);
   }, [catalog]);
 
+  // A long catalogue is drawn a screenful at a time: more cards are added shortly before the visitor reaches the end.
+  const [shown, setShown] = useState(() => shownMemory.count);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const listKey = `${query.trim().toLowerCase()}|${category}|${sort}`;
+  useEffect(() => {
+    if (shownMemory.key === listKey) return;
+    shownMemory.key = listKey;
+    shownMemory.count = LIST_STEP;
+    setShown(LIST_STEP);
+  }, [listKey]);
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = (catalog?.products ?? []).filter(
@@ -345,6 +359,17 @@ function ShopFlow() {
     }
     return list;
   }, [catalog, category, query, sort]);
+  const total = visible.length;
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || shown >= total) return;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      setShown((n) => { const next = Math.min(n + LIST_STEP, total); shownMemory.count = next; return next; });
+    }, { rootMargin: "1200px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shown, total, step]);
 
   const run = async (fn: () => Promise<void>) => {
     if(actionLock.current)return;actionLock.current=true;
@@ -571,9 +596,10 @@ function ShopFlow() {
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-                {visible.map((item) => (
+                {visible.slice(0, shown).map((item) => (
                   <ProductCard key={item.id} product={item} />
                 ))}
+                {shown < visible.length && <div ref={moreRef} aria-hidden="true" data-testid="more-products" className="col-span-full h-px" />}
               </div>
             )}
           </div>

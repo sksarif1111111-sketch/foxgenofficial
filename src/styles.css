@@ -2067,3 +2067,32 @@ body:has(.store-dialog) .robot-root { visibility: hidden; }
   .store-dialog, .store-dialog-overlay, .catalog-card, .catalog-card-image > * { animation: none !important; transition: none !important; }
   .catalog-card:hover, .catalog-card:active, .catalog-card:hover .catalog-card-image > * { transform: none; }
 }
+
+/* ---------- Smooth browsing ---------- */
+/* Page light lives on one fixed layer behind everything: it never repeats, so no colour seams appear
+   while scrolling, and scrolling does not repaint it. Page wrappers stay see-through above it. */
+body, .dark body, .min-h-screen.bg-background, .dark .min-h-screen.bg-background { background-image: none; background-attachment: scroll; }
+.min-h-screen.bg-background { background-color: transparent; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; height: 100lvh;
+  background-image: radial-gradient(ellipse at 8% 22%, var(--ambient-blue), transparent 62%), radial-gradient(ellipse at 94% 68%, var(--ambient-violet), transparent 62%);
+}
+.dark body::before {
+  background-image: radial-gradient(ellipse at 8% 22%, var(--ambient-blue), transparent 62%), radial-gradient(ellipse at 94% 68%, var(--ambient-violet), transparent 62%), radial-gradient(var(--star) 1px, transparent 1.5px);
+  background-size: 100% 100%, 100% 100%, 34px 34px;
+}
+/* Page change: a thin moving line at the very top instead of a screen in the middle. */
+.route-loading-bar { position: fixed; inset: 0 0 auto 0; z-index: 90; height: 3px; overflow: hidden; background: color-mix(in oklch, var(--primary) 18%, transparent); }
+.route-loading-bar::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: 9999px; background: linear-gradient(90deg, var(--primary), var(--brand-violet)); animation: route-loading 1.1s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+@keyframes route-loading { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .route-loading-bar::after { animation: none; width: 100%; } }
+/* Phones: keep the look, drop the effects that redraw the screen on every frame (heat and lag). */
+@media (width < 768px) {
+  .site-nav-bar { backdrop-filter: none; background-color: color-mix(in oklch, var(--card) 97%, transparent); }
+  .pb-slide { animation: none; }
+  .pb-orb, .pb-halo { animation: none; }
+  .pb-tile { backdrop-filter: none; }
+  .winter-flake:nth-child(n+11) { display: none; }
+  .winter-flake > i { animation: none; }
+  .winter-code { backdrop-filter: none; }
+}

@@ -101,7 +101,7 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
   }, [open]);
 
   const isProduct = pathname.startsWith("/product/");
-  const mobileItems = [...LINKS, ...MORE];
+  const mobileItems = [...LINKS.slice(0, 2), { to: "/shop", label: "Search products" } as const, ...LINKS.slice(2), ...MORE];
 
   return (
     <>
@@ -164,14 +164,14 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
           <ul className="flex flex-col gap-1">
             {mobileItems.map((l, i) => (
               <li
-                key={l.to}
+                key={l.label}
                 className={`transition duration-500 ${ease} ${open ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}`}
                 style={{ transitionDelay: open ? `${Math.min(i * 60, 400)}ms` : "0ms" }}
               >
                 <Link
                   to={l.to}
                   tabIndex={open ? 0 : -1}
-                  aria-current={isActive(l.to) ? "page" : undefined}
+                  aria-current={isActive(l.to) && l.label !== "Search products" ? "page" : undefined}
                   className={`heading-5 flex items-center justify-between rounded-xl px-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isActive(l.to) ? "bg-muted" : "hover:bg-muted/70"}`}
                 >
                   {l.label}
