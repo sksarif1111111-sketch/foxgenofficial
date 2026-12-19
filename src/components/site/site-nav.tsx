@@ -115,6 +115,15 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
           aria-label="Main"
           className="site-nav-bar pointer-events-auto relative grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-border/80 bg-card/85 py-2 pl-3 pr-2 shadow-lift backdrop-blur-xl animate-fade-up sm:flex sm:gap-2 sm:pl-4 xl:gap-4"
         >
+          {season && (
+            <svg aria-hidden="true" data-testid="nav-santa-hat" className="nav-santa-hat" viewBox="0 0 72 54">
+              <path className="nav-hat-cloth" d="M9 42C13 23 22 4 39 5c13 0 23 11 23 25l-9 1c-1-10-6-13-11-12 3 7 7 15 8 23Z" />
+              <path className="nav-hat-fold" d="M39 6c-7 9-10 19-9 35h20c-1-8-5-16-8-23 6-2 11 4 11 12l9-1C60 14 52 6 39 6Z" />
+              <path className="nav-hat-shine" d="M18 32c4-11 9-18 15-21" />
+              <path className="nav-hat-trim" d="M9 43c14-3 27-3 41 0" />
+              <circle className="nav-hat-pom" cx="59" cy="33" r="7" />
+            </svg>
+          )}
           <BrandMark />
           <ul className="mx-auto hidden items-center gap-0.5 lg:flex">
             {LINKS.map((l) => (
