@@ -2150,6 +2150,63 @@ export type Database = {
         }
         Relationships: []
       }
+      shop_bot_cart_requests: {
+        Row: {
+          created_at: string
+          profile_id: string
+          request_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          profile_id: string
+          request_key: string
+        }
+        Update: {
+          created_at?: string
+          profile_id?: string
+          request_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_bot_cart_requests_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_bot_carts: {
+        Row: {
+          checkout_key: string
+          items: NonNullable<Json>
+          profile_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          checkout_key?: string
+          items?: NonNullable<Json>
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          checkout_key?: string
+          items?: NonNullable<Json>
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_bot_carts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shop_bot_coupon_choices: {
         Row: {
           code: string
@@ -3512,9 +3569,29 @@ export type Database = {
         Returns: boolean
       }
       shop_assign_inventory: { Args: { _order: string }; Returns: number }
+      shop_bot_cart_change: {
+        Args: {
+          _add: boolean
+          _product: string
+          _profile: string
+          _quantity: number
+          _request: string
+        }
+        Returns: Json
+      }
       shop_cancel_atomic: {
         Args: { _actor: string; _id: string; _reason: string; _status: string }
         Returns: boolean
+      }
+      shop_checkout_bot_cart: {
+        Args: {
+          _coupon?: string
+          _create?: boolean
+          _key: string
+          _method: string
+          _profile: string
+        }
+        Returns: Json
       }
       shop_checkout_cart: {
         Args: { _create?: boolean; _input: Json }

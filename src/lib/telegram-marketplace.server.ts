@@ -18,7 +18,7 @@ import { upiQrVersion } from './upi-qr';
 type Button = TelegramButton;
 type Keyboard = Button[][];
 const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const home: Keyboard = [[{ text: '⬅️ Home', callback_data: 'menu' }]];
+const home: Keyboard = [[{ text: '🛒 Cart', callback_data: 'cart' }, { text: '⬅️ Home', callback_data: 'menu' }]];
 export async function walletBalance(profileId: string) {
   const balance = await db.from('wallets').select('balance_usd').eq('profile_id',profileId).maybeSingle();
   return Number(balance.data?.balance_usd ?? 0);
@@ -179,7 +179,7 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
       return true;
     }
     const limit=maxUnits(p);const min=found.row.min_per_order??1;
-    await sendCard(`${card}\n\n🛒 <b>Select Quantity</b>\n📦 Available: <b>${limit}</b>${min>1?` · Minimum: <b>${min}</b>`:''}`,[...quantityRows(limit,min).map(row=>row.map(n=>({text:`${n}×`,callback_data:withOrigin(`buy:${p.id}:${n}`,origin)}))),[{text:'✏️ Custom Quantity',callback_data:withOrigin(`customqty:${p.id}`,origin)}],[web],[support,back]],image);return true;
+    await sendCard(`${card}\n\n🛒 <b>Select Quantity</b>\n📦 Available: <b>${limit}</b>${min>1?` · Minimum: <b>${min}</b>`:''}`,[...quantityRows(limit,min).map(row=>row.map(n=>({text:`${n}×`,callback_data:withOrigin(`buy:${p.id}:${n}`,origin)}))),[{text:'✏️ Custom Quantity',callback_data:withOrigin(`customqty:${p.id}`,origin)}],[{text:`➕ Add ${min} to cart`,callback_data:`ca:${p.id}:${min}`},...(limit>=5&&min<=5?[{text:'➕ Add 5',callback_data:`ca:${p.id}:5`}]:[])],[web],[support,back]],image);return true;
   }
   if(action.startsWith('details:')) {
     const [detailId='',detailFrom]=action.slice(8).split(':');const origin=cleanOrigin(detailFrom);
@@ -209,7 +209,7 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     await send(on?`🔔 <b>You'll be notified</b>\nWe will message you as soon as ${esc(found.p.name)} is back in stock.`:'🔕 Notification cancelled.',[[on?{text:'🔕 Cancel notification',callback_data:withOrigin(`unnotify:${id}`,origin)}:{text:'🔔 Notify me',callback_data:withOrigin(`notify:${id}`,origin)}],[{text:'⬅ Back to product',callback_data:withOrigin(`prod:${id}`,origin)}],...home]);return true;
   }
   // Browsing and notifications are open to everyone; ordering needs the community tasks verified first.
-  const buying=/^(qty|customqty|buy|pay|buystars|coupon|couponrm):/.test(action)||(!!text&&!text.startsWith('/')&&(state?.state==='quantity'||state?.state==='coupon'));
+  const buying=/^(qty|customqty|buy|pay|buystars|coupon|couponrm|ca|cs|cartquote|cartpay):/.test(action)||['cartcheckout','cartcoupon','cartcouponrm'].includes(action)||(!!text&&!text.startsWith('/')&&(state?.state==='quantity'||state?.state==='coupon'||state?.state==='cartcoupon'));
   if(buying&&profile.status!=='active'){
     const [fresh,tasks]=await Promise.all([db.from('profiles').select('status').eq('id',profile.id).maybeSingle(),db.from('social_tasks').select('id',{count:'exact',head:true}).eq('enabled',true)]);
     if(!fresh.error&&!tasks.error&&fresh.data?.status!=='active'&&(tasks.count??0)>0){
@@ -218,6 +218,14 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
       return true;
     }
   }
+  const paymentInstructions=async(o:Awaited<ReturnType<typeof createOrder>>)=>{
+    if(o.payment_reference?.startsWith('WALLET-')||o.status!=='awaiting_payment'||paymentExpired(o)){await detail(o.id);return;}
+      const m=await db.from('payment_methods').select('*').eq('id',o.payment_method_id??'').maybeSingle();const config=m.data?.config as Record<string,unknown>|undefined;
+      await send(`💳 <b>${esc(m.data ? paymentDisplayName(m.data) : o.payment_method_name)}</b>\n━━━━━━━━━━━━━━\n🧾 Order: ${esc(o.order_number)}\n💰 Amount: <b>${o.total} ${esc(o.currency)}</b>\n${m.data ? `Network: ${esc(paymentDisplayNetwork(m.data) ?? '—')}\n` : ''}Recipient: <code>${esc(o.payment_recipient)}</code>\n${esc(config?.['account_name']||config?.['recipient_name']||'')}\n${esc(m.data?.instructions||`Send the exact amount, then submit your ${paymentReferenceLabel(m.data??{provider:'',currency:o.currency})} and payment screenshot.`)}\n${m.data?.provider === 'upi' ? '\n📷 Scan the code above with any UPI app — the amount is already filled in.\n' : ''}\n⏳ Payment remains under review until approved.`,[[{text:'📋 Copy recipient',copy_text:{text:o.payment_recipient||''}},{text:'📋 Copy amount',copy_text:{text:String(o.total)}}],[{text:`🧾 Send ${m.data?.provider==='upi'?'UTR number':'Order ID'}`,callback_data:`proof:${o.id}`}],[{text:'📸 Send payment screenshot',callback_data:`proof:${o.id}`}],[{text:'✖ Cancel order',callback_data:`cancelshop:${o.id}`}],[{text:'📦 Order details',callback_data:`order:${o.id}`}],...home],m.data?.provider==='upi'&&o.payment_recipient&&o.total?`/api/public/upi-qr?am=${o.total}&tn=${encodeURIComponent(o.order_number)}&v=${upiQrVersion(o.payment_recipient)}`:typeof config?.['qr_url']==='string'?config['qr_url']:null);
+
+  };
+  if(state?.state==='cartcoupon'&&text&&!text.startsWith('/')){await clear();const {setBotCouponChoice}=await import('./coupons.server');await setBotCouponChoice(profile.id,text.trim().slice(0,40));action='cartcheckout';}
+  if(await (await import('./telegram-cart.server')).telegramCart({profile,action,text,currency:botCurrency,getProduct:id=>productOnce(id,inrRate),send,saveState,finish:paymentInstructions,...(input.callbackId?{requestKey:input.callbackId}:{})})) return true;
   const confirm=async(id:string,qty:number,origin='')=>{
     const [found,methods,balance]=await Promise.all([productOnce(id, inrRate),db.from('payment_methods').select('*').eq('channel','telegram').eq('enabled',true).order('display_order'),walletBalance(profile.id)]);
     const p=found?.p;if(!p||!p.purchasable||!Number.isInteger(qty)||qty<(found.row.min_per_order??1)||qty>maxUnits(p)){await send('Quantity unavailable. Open the product again.');return;}
@@ -232,7 +240,7 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     const payTotal=cq?.ok?cq.total:total;
     const enough=payTotal!==null&&balance>=payTotal;
     const totalLabel=total===null?'—':totalInr!==null?`₹${Math.round(totalInr)} INR · $${total.toFixed(2)} USD`:`$${total.toFixed(2)} USD`;
-    await send(`🧾 <b>${esc(p.name)}</b> × ${qty}\n💵 Total: <b>${totalLabel}</b>${couponLine}\n👛 Your balance: <b>$${balance.toFixed(2)}</b>${total!==null&&!enough?'\n<i>Balance is not enough — choose another method below.</i>':''}\n<i>💳 Visa / Mastercard — coming soon</i>`,[...paymentMenu(p.id,qty,methods.data??[],p,balance,payTotal),[cq?.ok?{text:'✖ Remove coupon',callback_data:withOrigin(`couponrm:${p.id}:${qty}`,origin)}:{text:'🎟 Apply coupon',callback_data:withOrigin(`coupon:${p.id}:${qty}`,origin)}],...(p.price_stars?[[{text:`⭐ Telegram Stars · ${p.price_stars*qty}`,callback_data:`buystars:${p.id}:${qty}`}]]:[]),[{text:'⬅ Change quantity',callback_data:withOrigin(`qty:${p.id}`,origin)}],...home]);
+    await send(`🧾 <b>${esc(p.name)}</b> × ${qty}\n💵 Total: <b>${totalLabel}</b>${couponLine}\n👛 Your balance: <b>$${balance.toFixed(2)}</b>${total!==null&&!enough?'\n<i>Balance is not enough — choose another method below.</i>':''}\n<i>💳 Visa / Mastercard — coming soon</i>`,[[{text:`➕ Add ${qty} to cart`,callback_data:`ca:${p.id}:${qty}`}],...paymentMenu(p.id,qty,methods.data??[],p,balance,payTotal),[cq?.ok?{text:'✖ Remove coupon',callback_data:withOrigin(`couponrm:${p.id}:${qty}`,origin)}:{text:'🎟 Apply coupon',callback_data:withOrigin(`coupon:${p.id}:${qty}`,origin)}],...(p.price_stars?[[{text:`⭐ Telegram Stars · ${p.price_stars*qty}`,callback_data:`buystars:${p.id}:${qty}`}]]:[]),[{text:'⬅ Change quantity',callback_data:withOrigin(`qty:${p.id}`,origin)}],...home]);
   };
   if(action==='soon'){await send('Coming Soon — this payment method is not supported yet.');return true;}
   if(action.startsWith('qty:')) {
@@ -266,10 +274,7 @@ export async function marketplaceBot(input: { profile: Profile; chatId: number; 
     if(couponCode) await setBotCouponChoice(profile.id,null);
     if(o.currency==='XTR') { const p=await shopProductById(id??'','telegram');await tg('sendInvoice',{chat_id:chatId,title:(p?.name||'Order').slice(0,32),description:`Order ${o.order_number}`,payload:o.id,currency:'XTR',prices:[{label:'Order total',amount:o.stars_total}]}); }
     else if(o.payment_reference?.startsWith('WALLET-')) {await detail(o.id);return true;}
-    else {
-      const m=await db.from('payment_methods').select('*').eq('id',o.payment_method_id??'').maybeSingle();const config=m.data?.config as Record<string,unknown>|undefined;
-      await send(`💳 <b>${esc(m.data ? paymentDisplayName(m.data) : o.payment_method_name)}</b>\n━━━━━━━━━━━━━━\n🧾 Order: ${esc(o.order_number)}\n💰 Amount: <b>${o.total} ${esc(o.currency)}</b>\n${m.data ? `Network: ${esc(paymentDisplayNetwork(m.data) ?? '—')}\n` : ''}Recipient: <code>${esc(o.payment_recipient)}</code>\n${esc(config?.['account_name']||config?.['recipient_name']||'')}\n${esc(m.data?.instructions||`Send the exact amount, then submit your ${paymentReferenceLabel(m.data??{provider:'',currency:o.currency})} and payment screenshot.`)}\n${m.data?.provider === 'upi' ? '\n📷 Scan the code above with any UPI app — the amount is already filled in.\n' : ''}\n⏳ Payment remains under review until approved.`,[[{text:'📋 Copy recipient',copy_text:{text:o.payment_recipient||''}},{text:'📋 Copy amount',copy_text:{text:String(o.total)}}],[{text:`🧾 Send ${m.data?.provider==='upi'?'UTR number':'Order ID'}`,callback_data:`proof:${o.id}`}],[{text:'📸 Send payment screenshot',callback_data:`proof:${o.id}`}],[{text:'✖ Cancel order',callback_data:`cancelshop:${o.id}`}],[{text:'📦 Order details',callback_data:`order:${o.id}`}],...home],m.data?.provider==='upi'&&o.payment_recipient&&o.total?`/api/public/upi-qr?am=${o.total}&tn=${encodeURIComponent(o.order_number)}&v=${upiQrVersion(o.payment_recipient)}`:typeof config?.['qr_url']==='string'?config['qr_url']:null);
-    }return true;
+    else {await paymentInstructions(o);    }return true;
   }
   if(action.startsWith('proof:')){const o=await db.from('shop_orders').select('id,status,currency').eq('id',action.slice(6)).eq('profile_id',profile.id).eq('channel','telegram').maybeSingle();if(o.data?.status!=='awaiting_payment'){await send('This order is not awaiting payment.');return true;}const label=paymentReferenceLabel({provider:'',currency:o.data.currency});await saveState('reference',{orderId:o.data.id,label});await send(`📸 Send your payment screenshot or your ${label} first. Both are needed for payment review.`);return true;}
   const refLabel=String((state?.data as Record<string,unknown>|undefined)?.['label']??paymentReferenceLabel(null));

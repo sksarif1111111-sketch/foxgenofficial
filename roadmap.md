@@ -1,5 +1,11 @@
 # Roadmap
 
+## Telegram cart (Dec 19 2026)
+- [ ] Durable buyer cart, Add to cart and +/− controls.
+- [ ] One atomic Telegram order/payment; existing proof, wallet and delivery.
+- [ ] Quantity, isolation, retry and multi-item checkout tests.
+- [ ] Publish and check in Telegram — waits for owner.
+
 ## Smooth shopping and product information (Dec 19 2026)
 - [x] Phones: Shop draws 24 products at a time (was all 280 at once), lighter moving effects, one fixed background light with no colour seams, thin loading line at the top.
 - [x] Account/person icon replaces the receipt button; menu keeps My orders and gains Search products.
