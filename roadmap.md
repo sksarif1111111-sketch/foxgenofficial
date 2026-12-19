@@ -1,5 +1,12 @@
 # Roadmap
 
+## Compact shopping Home (Dec 19 2026)
+- [x] Why Foxy: four small tiles only; remove arrow-based how-to row.
+- [x] Compact support, FAQ questions/plus icons and closing block; keep answers expandable.
+- [x] Twenty products visible on phones and desktop; section order unchanged.
+- [x] 360px and 1280px checks: compact sections, FAQ expand/collapse, zero overflow or page errors.
+- [ ] Publish latest Home changes — waiting for owner to publish.
+
 ## Unified cart checkout (Dec 19 2026)
 - [x] Product-side +/−, combined total and one bottom Checkout.
 - [x] One atomic multi-product website order, one payment and existing delivery/CRM flow.
