@@ -12,6 +12,8 @@ export const getRouter = () => {
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
     defaultPendingComponent: BrandLoader,
+    defaultPendingMs: 700,
+    defaultPendingMinMs: 0,
   });
 
   return router;

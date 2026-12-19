@@ -440,20 +440,6 @@ function ShopFlow() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteNav
         hideCart={step !== "list"}
-        right={
-          <Button variant="ghost"
-            type="button"
-            aria-label="My orders"
-            onClick={() => {
-              setStep("orders");
-              void refreshOrders();
-            }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium shadow-soft transition hover:bg-muted"
-          >
-            <Receipt className="size-4" />
-            <span className="hidden sm:inline">My orders</span>
-          </Button>
-        }
       />
 
       {/* Page header */}

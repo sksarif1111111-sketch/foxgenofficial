@@ -1,5 +1,11 @@
 # Roadmap
 
+## Smooth shopping and product information (Dec 19 2026)
+- [ ] Lightweight phone effects, continuous backgrounds and stable top loading feedback.
+- [ ] Account/person shortcut instead of receipt; existing menu and order history retained.
+- [ ] Strip supplier emoji codes and internal fields; retain meaningful details.
+- [ ] Focused tests and mobile/desktop navigation, scrolling and detail checks.
+
 ## Compact shopping Home (Dec 19 2026)
 - [x] Why Foxy: four small tiles only; remove arrow-based how-to row.
 - [x] Compact support, FAQ questions/plus icons and closing block; keep answers expandable.

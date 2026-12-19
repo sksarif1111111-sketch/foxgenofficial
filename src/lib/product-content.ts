@@ -1,11 +1,23 @@
 /** Display-only formatting. Never writes cleaned text back into the catalogue. */
 export function cleanProductText(value: string | null | undefined): string {
   return (value ?? "")
+    .replace(/\{ce:\d+:[^}]*\}/gu, "")
+    .replace(/<tg-emoji\b[^>]*>(.*?)<\/tg-emoji>/giu, "$1")
     .replace(/([0-9])\uFE0F?\u20E3/gu, "$1.")
     .replace(/\p{Extended_Pictographic}|\p{Regional_Indicator}|[\uFE0E\uFE0F\u200D\u20E3\u{1F3FB}-\u{1F3FF}]/gu, "")
     .replace(/\r\n?/g, "\n")
     .split("\n").map((line) => line.replace(/[\t ]+/g, " ").trim()).join("\n")
     .replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/** Supplier configuration is not a buyer-facing product specification. */
+export function supplierDetails(value: string): string {
+  return cleanProductText(value).split("\n").filter(line => {
+    const colon = line.indexOf(":");
+    if (colon < 0) return true;
+    const key = line.slice(0, colon).trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+    return !/^(?:delivery type|min qty|max qty|min quantity|max quantity|units per item|order cooldown sec|preorder .+|emoji|custom emoji id)$/.test(key);
+  }).join("\n").trim();
 }
 
 export type SectionId = "overview" | "how" | "activation" | "delivery" | "warranty" | "terms";
@@ -60,7 +72,11 @@ export function productSections(input: {
   if (notes.length) append("terms", `## Important notes\n${notes.map((item) => `- ${item}`).join("\n")}`);
   if (cleanProductText(input.warranty_label)) append("warranty", `## Warranty duration\n${cleanProductText(input.warranty_label)}`);
   if (cleanProductText(input.replacement_policy)) append("warranty", `## Replacement policy\n${cleanProductText(input.replacement_policy)}`);
-  for (const section of input.extra_sections ?? []) append("overview", `## ${cleanProductText(section.title)}\n${cleanProductText(section.text)}`);
+  for (const section of input.extra_sections ?? []) {
+    const supplier = section.title.trim().toLowerCase() === "supplier details";
+    const text = supplier ? supplierDetails(section.text) : cleanProductText(section.text);
+    if (text) append("overview", `## ${supplier ? "Additional information" : cleanProductText(section.title)}\n${text}`);
+  }
   return (Object.keys(TITLES) as SectionId[]).flatMap((id) => {
     const lines = buckets.get(id) ?? [];
     // An isolated heading is not relevant content.

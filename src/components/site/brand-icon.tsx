@@ -28,9 +28,9 @@ export function BrandIcon({ size = 40, className = "", alt = "", priority }: Ico
 /** Calm loading screen with the brand logo. */
 export function BrandLoader({ label = "Loading" }: { label?: string }) {
   return (
-    <div role="status" className="flex min-h-[50dvh] flex-col items-center justify-center gap-4 bg-background text-muted-foreground">
-      <BrandIcon size={56} className="brand-loader-icon" priority />
-      <span className="caption-3">{label}…</span>
+    <div role="status" className="min-h-dvh bg-background text-muted-foreground">
+      <div className="route-loading-bar" aria-hidden="true" />
+      <span className="sr-only">{label}…</span>
     </div>
   );
 }

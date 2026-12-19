@@ -132,12 +132,11 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
             ))}
           </ul>
           <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
-            {!open && (isProduct || pathname === "/") && <SearchShortcut />}
+            {!open && (isProduct || pathname === "/") && <div className="hidden sm:block"><SearchShortcut /></div>}
             {right}
             {!hideCart && <CartButton />}
             <div className="hidden items-center sm:flex"><ThemeToggle /></div>
-            {user ? <Link to="/account" aria-label="My account" title="My account" className="hidden size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"><UserCircle size={22}/></Link>
-              : <SignInButton variant="ghost" size="icon" aria-label="Sign in" title="Sign in" className="hidden size-10 rounded-full text-muted-foreground sm:inline-flex"><UserCircle size={22}/></SignInButton>}
+            <Link to="/account" aria-label="My account" title="My account" className="inline-flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><UserCircle size={22}/></Link>
             {pathname !== "/shop" && <BuyNowLink tone="navy" className="button-sm whitespace-nowrap px-4 max-xl:hidden">
               <ShoppingBagOpen size={16} weight="bold" aria-hidden="true" /> {isProduct ? "Browse products" : "Buy now"}
             </BuyNowLink>}
