@@ -41,6 +41,7 @@ import { validDeliveryEmails, customerErrorMessage, canReviewCheckout } from "@/
 import { paymentDisplayName, paymentReferenceLabel } from "@/lib/payment-display";
 import { MAX_ORDER_UNITS, QUANTITY_PICKS } from "@/lib/telegram-marketplace.policy";
 import { UpiQr } from "@/components/site/upi-qr";
+import { BinanceQr } from "@/components/site/binance-qr";
 import { ReviewCountdown } from "@/components/site/review-countdown";
 import { CouponBox, type AppliedCoupon } from "@/components/site/coupon-box";
 import { useCurrency } from "@/components/site/currency-provider";
@@ -888,6 +889,9 @@ function ShopFlow() {
                   {method?.instructions && <p className="mt-4 text-sm text-muted-foreground">{method.instructions}</p>}
                   {method?.provider === "upi" && draft.payment_recipient && draft.total ? (
                     <UpiQr upiId={draft.payment_recipient} name={method.account_name} amount={draft.total} note={draft.order_number} />
+                  ) : null}
+                  {method?.provider === "binance_id" && draft.payment_recipient && draft.total ? (
+                    <BinanceQr recipient={draft.payment_recipient} amount={draft.total} currency={draft.currency} />
                   ) : null}
                   <div className="mt-6 grid gap-4">
                     <label className="block text-sm font-medium">

@@ -2,7 +2,8 @@
 
 ## Binance recipient and website QR (Dec 19 2026)
 - [x] Website and Telegram Binance UID 1243916662, recipient/account name FOXY AI HUB and payment instructions updated; both live rows verified.
-- [ ] Website Binance scanner — waiting for owner to upload the genuine Binance Pay Receive QR; do not invent a payment QR from the UID.
+- [x] Original owner-uploaded Binance Receive QR on single-product and cart payment screens; exact amount entry and Order ID/screenshot instructions.
+- [ ] Publish latest Binance scanner — waiting for owner.
 
 
 ## Telegram cart (Dec 19 2026)

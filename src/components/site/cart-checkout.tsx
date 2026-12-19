@@ -16,6 +16,7 @@ import { useCustomerSession } from "./customer-session";
 import { useCustomerSignIn } from "./customer-auth-dialog";
 import { useCurrency } from "./currency-provider";
 import { UpiQr } from "./upi-qr";
+import { BinanceQr } from "./binance-qr";
 import { ProofUpload, type ProofFile } from "./proof-upload";
 
 export type CartDraft = { order: CartOrder; lines: CartLine[]; method: ShopCatalog["methods"][number]; phase: "pay" | "email" | "done" };
@@ -73,6 +74,7 @@ export function CartCheckout({ catalog, lines, checking, draft, setDraft, close 
         <p className="body-6 break-all">{order.payment_recipient}</p>
         {paidMethod.instructions && <p className="body-6 text-muted-foreground">{paidMethod.instructions}</p>}
         {paidMethod.provider === "upi" && order.payment_recipient && order.total > 0 && <UpiQr upiId={order.payment_recipient} name={paidMethod.account_name} amount={order.total} note={order.order_number} />}
+        {paidMethod.provider === "binance_id" && order.payment_recipient && order.total > 0 && <BinanceQr recipient={order.payment_recipient} amount={order.total} currency={order.currency} />}
         <label className="block body-6">{label}<input className="mt-2 h-11 w-full rounded-lg border border-input bg-background px-3" value={reference} maxLength={200} onChange={e => setReference(e.target.value)} /></label>
         <ProofUpload value={proof} onChange={setProof} disabled={busy} />
         <p className="caption-3 text-muted-foreground">Payment is confirmed only after the owner reviews your proof.</p>
