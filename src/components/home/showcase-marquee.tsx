@@ -22,7 +22,7 @@ function ShowcaseTile({ product, tone, copy = false }: { product: AnimationProdu
     : <div className="showcase-chip" data-tone={tone}>{content}</div>;
 }
 
-/** Keep products still while the visitor reads, swipes or tabs through a row. */
+/** Rows keep sliding on hover and touch; they hold still only while a keyboard user tabs through a row. */
 function Row({ items, reverse = false, speed = 20, row }: { items: AnimationProduct[]; reverse?: boolean; speed?: number; row: number }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -36,7 +36,7 @@ function Row({ items, reverse = false, speed = 20, row }: { items: AnimationProd
     const loop = (now: number) => {
       const dt = Math.min(now - last, 50);
       last = now;
-      if (!el.matches(":hover, :focus-within, :active")) {
+      if (!el.matches(":focus-within")) {
         if (Math.abs(el.scrollLeft - position) > 2) position = el.scrollLeft;
         position = (position + (reverse ? -1 : 1) * dt * speed / 1000 + distance) % distance;
         el.scrollLeft = position;

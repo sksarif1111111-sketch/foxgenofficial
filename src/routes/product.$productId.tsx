@@ -78,7 +78,7 @@ function ProductPage() {
   const delivery = deliveryMethodLabel(p.delivery_method);
   if (delivery) {
     const configured = sections.find(s => s.id === "delivery");
-    const information = `## Delivery method\n${delivery}\n\nDelivery starts after payment is confirmed. Check the delivery policy for details.`;
+    const information = `## Delivery method\n${delivery}\n\nYour order is confirmed after the payment is checked.\n\nDelivery is guaranteed within 30 minutes after successful payment confirmation, subject to product availability and order verification.`;
     if (configured) configured.text += `\n\n${information}`;
     else sections.push({ id: "delivery", title: "Delivery information", text: information });
   }

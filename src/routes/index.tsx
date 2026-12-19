@@ -9,6 +9,7 @@ import {
   Lifebuoy,
   MagnifyingGlass,
   SealCheck,
+  ShieldCheck,
   Snowflake,
   Sparkle,
   SquaresFour,
@@ -59,7 +60,7 @@ export const Route = createFileRoute("/")({
       { title: "Foxy AI Hub — Digital products, subscriptions and software" },
       {
         name: "description",
-        content: "Browse AI tools, subscriptions, creator software and developer tools. Compare available plans, prices and delivery details.",
+        content: "Browse AI tools, subscriptions, creator software and developer tools with real prices and stock. Delivery is guaranteed within 30 minutes of payment confirmation.",
       },
       { property: "og:title", content: "Foxy AI Hub — Premium software access, better value, one place" },
       { property: "og:description", content: "Browse digital products, subscriptions and software. Check current availability and see delivery details before you order." },
@@ -123,7 +124,7 @@ function Home() {
     { q: FAQ_SCHEMA[0]!.q, a: <>{FAQ_SCHEMA[0]!.a} Right now {catalog.data ? `${live.length} products are in stock` : "the catalogue is loading"}. <Link to="/shop" className="text-primary underline">Explore all offers</Link>.</> },
     { q: FAQ_SCHEMA[1]!.q, a: <>{FAQ_SCHEMA[1]!.a}{methods.length > 0 && <> Current payment methods: {methods.join(", ")}.</>}</> },
     { q: FAQ_SCHEMA[2]!.q, a: FAQ_SCHEMA[2]!.a },
-    { q: "How long does delivery take?", a: <>Delivery starts after payment confirmation. Check the product page for its delivery method and timing. <Link to="/terms" hash="delivery" className="text-primary underline">Read the delivery policy</Link> or <Link to="/support" className="text-primary underline">contact support</Link> with your order number.</> },
+    { q: "How long does delivery take?", a: <>We guarantee delivery within 30 minutes after successful payment confirmation, subject to product availability and order verification. The 30 minutes start when the payment is confirmed, not when a screenshot or reference is submitted. If your order is late, our team contacts you personally and completes the delivery. <Link to="/terms" hash="delivery" className="text-primary underline">Read the delivery policy</Link> or <Link to="/support" className="text-primary underline">contact support</Link> with your order number.</> },
     { q: FAQ_SCHEMA[3]!.q, a: FAQ_SCHEMA[3]!.a },
     { q: FAQ_SCHEMA[4]!.q, a: FAQ_SCHEMA[4]!.a },
     { q: FAQ_SCHEMA[7]!.q, a: FAQ_SCHEMA[7]!.a },
@@ -161,9 +162,8 @@ function Home() {
                     </>
                   ) : (
                     <>
-                      Premium digital products.<br />
-                      Smarter prices.<br />
-                      Trusted service.
+                      <span className="sm:hidden">Premium software.<br />Better value.<br />One place.</span>
+                      <span className="hidden sm:inline">Premium software access,<br />better value in one place</span>
                     </>
                   )}
                 </h1>
@@ -200,6 +200,19 @@ function Home() {
             </div>
           </div>
 
+          {/* Moving showcase of real products, directly under the hero as before */}
+          <div className="mt-8 animate-fade-up [animation-delay:300ms] lg:mt-14">
+            <ShowcaseMarquee products={showcase} loading={catalog.isLoading} />
+            {catalog.data?.lastSupplierSync && (
+              <p className="caption-5 container-page mt-4 flex items-center gap-2 text-muted-foreground">
+                <span className="relative inline-flex size-2">
+                  <span className="absolute inset-0 rounded-full bg-success animate-glow-ping" />
+                  <span className="relative size-2 rounded-full bg-success" />
+                </span>
+                Stock checked {timeAgo(catalog.data.lastSupplierSync)}
+              </p>
+            )}
+          </div>
         </section>
 
         {/* Live store figures and links to the delivery terms */}
@@ -212,6 +225,15 @@ function Home() {
 
         {/* SEASONAL SALE — only while the season coupon really works */}
         <SeasonSale />
+
+        {/* ROTATING PRODUCT BANNER — real in-stock products with today's price */}
+        {(catalog.isLoading || live.length > 0) && (
+          <section aria-labelledby="banner-title" className="container-page py-5 lg:py-8">
+            <p className="caption-3 uppercase tracking-wider text-primary">In stock now</p>
+            <h2 id="banner-title" className="heading-6 mb-3 mt-1 sm:heading-5">Popular products, ready to order</h2>
+            <ProductBanner products={products} offers={promos} loading={catalog.isLoading} />
+          </section>
+        )}
 
         {/* AVAILABLE OFFERS */}
         <section id="offers" aria-labelledby="offers-title" className="scroll-mt-32 border-y border-border bg-card py-8 lg:py-12">
@@ -298,28 +320,37 @@ function Home() {
           </div>
         </section>
 
-        {/* ROTATING PRODUCT BANNER — real in-stock products with today's price */}
-        {(catalog.isLoading || live.length > 0) && (
-          <section aria-labelledby="banner-title" className="container-page py-6 lg:py-8">
-            <p className="caption-3 uppercase tracking-wider text-primary">In stock now</p>
-            <h2 id="banner-title" className="heading-6 mb-4 mt-1 sm:heading-5">Featured products</h2>
-            <ProductBanner products={products} offers={promos} loading={catalog.isLoading} />
-          </section>
-        )}
-
-          {/* Moving showcase of real products */}
-          <div className="py-6 lg:py-8">
-            <ShowcaseMarquee products={showcase} loading={catalog.isLoading} />
-            {catalog.data?.lastSupplierSync && (
-              <p className="caption-5 container-page mt-4 flex items-center gap-2 text-muted-foreground">
-                <span className="relative inline-flex size-2">
-                  <span className="absolute inset-0 rounded-full bg-success animate-glow-ping" />
-                  <span className="relative size-2 rounded-full bg-success" />
-                </span>
-                Stock checked {timeAgo(catalog.data.lastSupplierSync)}
-              </p>
-            )}
+        {/* WHY + HOW — one slim strip so the products stay the main thing */}
+        <section aria-labelledby="why-title" className="container-page py-8 lg:py-10">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <p className="caption-3 uppercase tracking-wider text-primary">Why Foxy</p>
+            <h2 id="why-title" className="title-1 font-semibold">Know the price before you pay</h2>
           </div>
+          <ul className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
+            {[
+              { Icon: SquaresFour, title: "Many tools, one place" },
+              { Icon: MagnifyingGlass, title: "Price and stock shown first" },
+              { Icon: ShieldCheck, title: "A person checks every payment" },
+              { Icon: Lifebuoy, title: "WhatsApp and Telegram help" },
+            ].map((b, i) => (
+              <li key={b.title} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 shadow-soft">
+                <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-foreground ${["bg-accent", "bg-tint-violet", "bg-tint-green", "bg-tint-amber"][i]}`}>
+                  <b.Icon size={16} weight="duotone" />
+                </span>
+                <span className="title-4 min-w-0">{b.title}</span>
+              </li>
+            ))}
+          </ul>
+          <ol aria-label="How it works" className="caption-1 mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-muted-foreground">
+            {["Explore offers", "Choose your product", "Press Buy now"].map((step, i, all) => (
+              <li key={step} className="inline-flex items-center gap-2">
+                <span className="caption-3 inline-flex size-5 items-center justify-center rounded-full bg-ink text-ink-foreground tabular-nums">{i + 1}</span>
+                <span className="text-foreground">{step}</span>
+                {i < all.length - 1 && <ArrowRight size={12} aria-hidden="true" />}
+              </li>
+            ))}
+          </ol>
+        </section>
 
         {/* FESTIVE OFFER (config driven, hidden outside its dates) */}
         {festive.live && <FestiveOfferSection product={festiveProduct} loading={catalog.isLoading} />}
@@ -366,7 +397,7 @@ function Home() {
         {/* FINAL CTA */}
         <section aria-labelledby="final-title" className="container-page pb-8 pt-4">
           <Reveal className="surface-ink tile-night relative overflow-hidden rounded-3xl px-6 py-10 text-center shadow-lift sm:px-12 lg:py-12">
-            <h2 id="final-title" className="heading-5 mx-auto max-w-[680px] sm:heading-4">Find your next digital product.</h2>
+            <h2 id="final-title" className="heading-5 mx-auto max-w-[680px] sm:heading-4">Find the software you need.</h2>
             <p className="body-6 mx-auto mt-2 max-w-[680px] text-muted-foreground">Explore the available {BRAND.name} offers and start your order when you are ready.</p>
             <div className="mt-5 flex flex-col items-center gap-3">
               <PrimaryCta live={festive.live} className="button-md" />

@@ -9,9 +9,12 @@ import { SeasonAmbience, SeasonCode, SeasonCountdown, SeasonScenery, Snowfall, u
 
 const seenKey = (code: string) => `foxy-season-poster:${code}`;
 
-/** Show the configured campaign once on Home, without interrupting a product or order. */
+/**
+ * Seasonal entry poster: opens once per browser session on whichever page the visitor enters and must be
+ * closed before the site can be used. It waits while an order is being placed so it never covers checkout.
+ */
 export function SeasonOfferPoster() {
-  const home = useLocation({ select: location => location.pathname === "/" && !location.hash });
+  const home = useLocation({ select: location => !(location.pathname === "/shop" && /[?&]buy=/.test(location.searchStr)) && !location.pathname.startsWith("/admin") });
   const offer = useSeasonOffer();
   const [open, setOpen] = useState(false);
 

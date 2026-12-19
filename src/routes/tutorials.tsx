@@ -26,7 +26,7 @@ const STEPS = [
   { icon: MagnifyingGlass, title: "Choose a product and quantity", text: "Check the plan, price and availability. Buy now takes you to the quantity selector. Add to cart saves products in this tab so you can check out each one separately." },
   { icon: CreditCard, title: "Pay", text: "Choose a payment method available for your product. Check the final amount and currency, then follow the instructions shown at checkout." },
   { icon: UploadSimple, title: "Upload the screenshot and UTR number / Order ID", text: "After paying, upload a clear screenshot and paste the UTR / reference number (UPI) or the Order ID (Binance Pay and USDT) exactly as your payment app shows it. Both are needed." },
-  { icon: Clock, title: "What happens next", text: "After your payment is confirmed, check your delivery email and My orders for updates. Contact support with your order number if you need help." },
+  { icon: Clock, title: "What happens next", text: "A real person checks that your payment arrived. Uploading proof is not confirmation yet. Once the payment is confirmed, delivery is guaranteed within 30 minutes, by email and on My orders. Contact support with your order number if you need help." },
   { icon: Ticket, title: "Use a coupon", text: "At checkout, type your code in “Apply coupon” and tap Apply. The discount and new total appear before you pay." },
 ];
 
@@ -38,7 +38,7 @@ const SAFETY = [
 ];
 
 const FAQ = [
-  { q: "How long does delivery take?", a: "Delivery time starts after payment confirmation. Check the delivery details for your product and our delivery policy." },
+  { q: "How long does delivery take?", a: "Delivery is guaranteed within 30 minutes after your payment is confirmed, subject to product availability and order verification. The time does not start when you upload proof." },
   { q: "Where do I find my product?", a: "In the email we send, on the My Orders page of your account and in Telegram if your account is linked." },
   { q: "I paid but forgot to upload the screenshot.", a: "Open My Orders, select the order and upload the screenshot and your UTR number or Order ID there." },
   { q: "Can I get a refund?", a: "If we cannot deliver your order, you get a refund. Contact support with your order number." },
