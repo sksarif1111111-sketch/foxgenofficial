@@ -82,7 +82,7 @@ export function telegramHomeKeyboard(active: boolean, icon: (key: string, fallba
   return [
     [{ text: '🛍️ Shop', callback_data: 'shop' }, { text: '🗂 Category', callback_data: 'categories' }],
     [{ text: '👛 Wallet', callback_data: 'wallet' }, { text: '📦 My Orders', callback_data: 'myorders' }],
-    [{ text: '👤 My Profile', callback_data: 'storeprofile' }],
+    [{ text: '👤 My Profile', callback_data: 'storeprofile' }, { text: '🛒 Cart', callback_data: 'cart' }],
     [{ text: `${icon('invite', '👥')} ${active ? 'Refer & Earn' : 'Complete tasks'}`, callback_data: active ? 'invite' : 'tasks' }, { text: `${icon('rewards', '🎁')} Free Rewards`, callback_data: 'rewards' }],
     [{ text: `${icon('support', '💬')} Support`, callback_data: 'support' }, { text: `${icon('help', 'ℹ️')} Help`, callback_data: 'help' }],
   ];
@@ -90,7 +90,7 @@ export function telegramHomeKeyboard(active: boolean, icon: (key: string, fallba
 /** Persistent menu under the chat; each label maps to an existing bot action. */
 export const REPLY_MENU: Array<Array<{ text: string; action: string }>> = [
   [{ text: '🎁 Free Products', action: 'rewards' }, { text: '🗂 Category', action: 'categories' }, { text: '🛍 Shop All', action: 'shop' }],
-  [{ text: '👛 Wallet', action: 'wallet' }, { text: '📜 Order History', action: 'myorders' }],
+  [{ text: '👛 Wallet', action: 'wallet' }, { text: '📜 Order History', action: 'myorders' }, { text: '🛒 Cart', action: 'cart' }],
   [{ text: '👤 My Profile', action: 'storeprofile' }, { text: '💬 Support', action: 'support' }],
 ];
 export const replyMenuMarkup = () => ({ keyboard: REPLY_MENU.map(r => r.map(b => ({ text: b.text }))), resize_keyboard: true, is_persistent: true });

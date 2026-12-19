@@ -42,8 +42,10 @@ export async function telegramCart(input: {
    if(r.error) throw new Error('Could not load payment methods');
    const methods=(r.data??[]).filter(m=>['wallet','upi','binance_id','usdt_bep20'].includes(m.provider)&&(m.provider==='wallet'||!!m.recipient));
    const code=await botCouponChoice(profile.id);
+   const wallet=await db.from('wallets').select('balance_usd').eq('profile_id',profile.id).maybeSingle();
+   if(wallet.error) throw new Error('Could not read wallet balance');
    const quote=async(k:string,id:string,create=false)=>{
-    const r=await db.rpc('shop_checkout_bot_cart',{_profile:profile.id,_key:k,_method:id,_coupon:code??undefined,_create:create});
+    const r=await db.rpc('shop_checkout_bot_cart',{_profile:profile.id,_key:k,_method:id,...(code?{_coupon:code}:{}),_create:create});
     if(r.error||!r.data) throw new Error(r.error?.message??'Could not check out cart');return r.data;
    };
    if(key&&token) {
@@ -65,6 +67,7 @@ export async function telegramCart(input: {
    for(const m of methods) {
     try {
      const q=await quote(cart.checkout_key,m.id) as unknown as {total:number;currency:string};
+     if(m.provider==='wallet'&&Number(wallet.data?.balance_usd??0)<q.total) continue;
      // An eight-character method token is offered only when it uniquely identifies a method.
      if(methods.filter(x=>x.id.slice(0,8)===m.id.slice(0,8)).length!==1) continue;
      keys.push([{text:`${paymentDisplayName(m)} · ${q.total} ${q.currency}`,callback_data:`cartquote:${cart.checkout_key}:${m.id.slice(0,8)}`}]);
@@ -85,7 +88,7 @@ export async function telegramCart(input: {
    if(p?.price_inr==null) hasInr=false;else inr+=Math.round(p.price_inr*i.quantity*100)/100;
    if(index<(page-1)*5||index>=page*5)return;
    lines.push(`${index+1}. <b>${esc((p?.name??'Unavailable product').slice(0,100))}</b>\nQuantity: ${i.quantity}${p?` · ${esc(dualPrice(p,input.currency))} each`:''}${available?'':'\n⚠ Unavailable quantity — remove or adjust.'}`);
-   rows.push([{text:`${index+1}. −`,callback_data:`cs:${i.id}:${Math.max(0,i.quantity-1)}`},{text:`${i.quantity}×`,callback_data:`prod:${i.id}`},...(p&&i.quantity<maxUnits(p)?[{text:'+',callback_data:`cs:${i.id}:${i.quantity+1}`}]:[]),{text:'✖ Remove',callback_data:`cs:${i.id}:0`}]);
+   rows.push([{text:`${index+1}. −`,callback_data:`cs:${i.id}:${i.quantity-1<(found?.row.min_per_order??1)?0:i.quantity-1}`},{text:`${i.quantity}×`,callback_data:`prod:${i.id}`},...(p&&i.quantity<maxUnits(p)?[{text:'+',callback_data:`cs:${i.id}:${i.quantity+1}`}]:[]),{text:'✖ Remove',callback_data:`cs:${i.id}:0`}]);
   });
   const pager=[...(page>1?[{text:'◀ Previous',callback_data:`cart:${page-1}`}]:[]),...(page*5<cart.items.length?[{text:'Next ▶',callback_data:`cart:${page+1}`}]:[])];
   const totals=[...(hasInr?[`₹${inr.toFixed(2)}`]:[]),...(hasUsd?[`$${usd.toFixed(2)}`]:[])].join(' · ');

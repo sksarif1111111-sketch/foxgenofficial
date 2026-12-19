@@ -40,3 +40,4 @@
 - UPI scanners come only from `upi-qr.ts` (link + SVG for the site, PNG via `/api/public/upi-qr` for Telegram); the recipient is read from `payment_methods`, never from the request, so the picture cannot point at another account. Buyer-facing proof wording comes from `paymentReferenceLabel`.
 
 - Website cart uses service-only `shop_checkout_cart`: UUID-ordered product locks, buyer-scoped retry identity, one order/multiple items; existing proof, cancellation, delivery and CRM handlers remain shared.
+- Telegram carts live in `shop_bot_carts` and are mutated/checked out only by service-only locking RPCs behind the verified webhook profile; callback request IDs fence Add retries, cart revisions fence payment retries, and multi-item orders reuse payment/proof/delivery handlers to preserve channel isolation.

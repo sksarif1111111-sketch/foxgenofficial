@@ -1,9 +1,9 @@
 # Roadmap
 
 ## Telegram cart (Dec 19 2026)
-- [ ] Durable buyer cart, Add to cart and +/− controls.
-- [ ] One atomic Telegram order/payment; existing proof, wallet and delivery.
-- [ ] Quantity, isolation, retry and multi-item checkout tests.
+- [x] Durable buyer cart, Add 1/Add 5 and selected/custom quantity, +/− and Remove; cart in Home and persistent menu.
+- [x] One atomic Telegram order/payment, method-specific coupon quote, cart revision retries and existing proof/wallet/delivery handlers.
+- [x] Mocked bot quantity → Add → cart → one Checkout; totals, isolation, duplicate Add and callbacks ≤64 bytes. Live rollback-only SQL: one order/two items, total 572 INR, retry, no email, cancellation and atomic invalid-stock rollback.
 - [ ] Publish and check in Telegram — waits for owner.
 
 ## Smooth shopping and product information (Dec 19 2026)
