@@ -359,17 +359,17 @@ function ShopFlow() {
     }
     return list;
   }, [catalog, category, query, sort]);
-  const total = visible.length;
+  const listTotal = visible.length;
   useEffect(() => {
     const el = moreRef.current;
-    if (!el || shown >= total) return;
+    if (!el || shown >= listTotal) return;
     const io = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
-      setShown((n) => { const next = Math.min(n + LIST_STEP, total); shownMemory.count = next; return next; });
+      setShown((n) => { const next = Math.min(n + LIST_STEP, listTotal); shownMemory.count = next; return next; });
     }, { rootMargin: "1200px 0px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [shown, total, step]);
+  }, [shown, listTotal, step]);
 
   const run = async (fn: () => Promise<void>) => {
     if(actionLock.current)return;actionLock.current=true;

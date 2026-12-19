@@ -1,10 +1,11 @@
 # Roadmap
 
 ## Smooth shopping and product information (Dec 19 2026)
-- [ ] Lightweight phone effects, continuous backgrounds and stable top loading feedback.
-- [ ] Account/person shortcut instead of receipt; existing menu and order history retained.
-- [ ] Strip supplier emoji codes and internal fields; retain meaningful details.
-- [ ] Focused tests and mobile/desktop navigation, scrolling and detail checks.
+- [x] Phones: Shop draws 24 products at a time (was all 280 at once), lighter moving effects, one fixed background light with no colour seams, thin loading line at the top.
+- [x] Account/person icon replaces the receipt button; menu keeps My orders and gains Search products.
+- [x] Supplier emoji codes and internal settings hidden on the website; bot shows the plain emoji; real details kept.
+- [x] Unit tests and 360px checks: scrolling adds products, Back returns to the same place, search, clean details.
+- [ ] Publish — waiting for the owner; not measured on a real phone.
 
 ## Compact shopping Home (Dec 19 2026)
 - [x] Why Foxy: four small tiles only; remove arrow-based how-to row.
