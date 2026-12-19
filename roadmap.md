@@ -1,5 +1,10 @@
 # Roadmap
 
+## Binance recipient and website QR (Dec 19 2026)
+- [x] Website and Telegram Binance UID 1243916662, recipient/account name FOXY AI HUB and payment instructions updated; both live rows verified.
+- [ ] Website Binance scanner — waiting for owner to upload the genuine Binance Pay Receive QR; do not invent a payment QR from the UID.
+
+
 ## Telegram cart (Dec 19 2026)
 - [x] Durable buyer cart, Add 1/Add 5 and selected/custom quantity, +/− and Remove; cart in Home and persistent menu.
 - [x] One atomic Telegram order/payment, method-specific coupon quote, cart revision retries and existing proof/wallet/delivery handlers.
