@@ -3516,6 +3516,10 @@ export type Database = {
         Args: { _actor: string; _id: string; _reason: string; _status: string }
         Returns: boolean
       }
+      shop_checkout_cart: {
+        Args: { _create?: boolean; _input: Json }
+        Returns: Json
+      }
       shop_claim_crm_entities: {
         Args: { _token: string }
         Returns: {
