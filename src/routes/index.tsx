@@ -86,9 +86,9 @@ export const Route = createFileRoute("/")({
 });
 
 const GROUPS = [...STORE_CATEGORIES, MORE_CATEGORY];
-/** Products listed on Home: the whole set on larger screens, the first 12 on phones. */
+/** Keep the full Home selection visible on phones as well as larger screens. */
 const HOME_PRODUCTS = 20;
-const HOME_GRID = "grid grid-cols-2 gap-2 [&>*:nth-child(n+13)]:hidden sm:gap-4 sm:[&>*:nth-child(n+13)]:flex md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+const HOME_GRID = "grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 
 function Home() {
   const loadCatalog = useServerFn(shopCatalog);
@@ -309,8 +309,8 @@ function Home() {
                 ))}
               </div>
             )}
-            {!catalog.isLoading && filtered.length > 12 && (
-              <div className={"mt-8 flex justify-center " + (filtered.length <= HOME_PRODUCTS ? "sm:hidden" : "")}>
+            {!catalog.isLoading && filtered.length > HOME_PRODUCTS && (
+              <div className="mt-4 flex justify-center">
                 <Link to="/shop" search={{ category: group === "all" ? undefined : group }}
                   className="button-sm inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-3 transition-colors hover:bg-muted">
                   {group === "all" ? "View all products" : "View category"} <ArrowRight size={14} />
@@ -321,44 +321,35 @@ function Home() {
         </section>
 
         {/* WHY + HOW — one slim strip so the products stay the main thing */}
-        <section aria-labelledby="why-title" className="container-page py-8 lg:py-10">
+        <section aria-labelledby="why-title" className="container-page py-4">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <p className="caption-3 uppercase tracking-wider text-primary">Why Foxy</p>
-            <h2 id="why-title" className="title-1 font-semibold">Know the price before you pay</h2>
+            <h2 id="why-title" className="body-6 text-muted-foreground">Know the price before you pay</h2>
           </div>
-          <ul className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
+          <ul className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
             {[
-              { Icon: SquaresFour, title: "Many tools, one place" },
-              { Icon: MagnifyingGlass, title: "Price and stock shown first" },
-              { Icon: ShieldCheck, title: "A person checks every payment" },
-              { Icon: Lifebuoy, title: "WhatsApp and Telegram help" },
+              { Icon: SquaresFour, title: "All tools in one place" },
+              { Icon: MagnifyingGlass, title: "Clear price and stock" },
+              { Icon: ShieldCheck, title: "Payments checked by us" },
+              { Icon: Lifebuoy, title: "WhatsApp / Telegram help" },
             ].map((b, i) => (
-              <li key={b.title} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 shadow-soft">
-                <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-foreground ${["bg-accent", "bg-tint-violet", "bg-tint-green", "bg-tint-amber"][i]}`}>
-                  <b.Icon size={16} weight="duotone" />
+              <li key={b.title} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-card p-2">
+                <span className={`inline-flex size-6 shrink-0 items-center justify-center rounded-md text-foreground ${["bg-accent", "bg-tint-violet", "bg-tint-green", "bg-tint-amber"][i]}`}>
+                  <b.Icon size={14} weight="duotone" />
                 </span>
-                <span className="title-4 min-w-0">{b.title}</span>
+                <span className="caption-3 min-w-0 leading-4">{b.title}</span>
               </li>
             ))}
           </ul>
-          <ol aria-label="How it works" className="caption-1 mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-muted-foreground">
-            {["Explore offers", "Choose your product", "Press Buy now"].map((step, i, all) => (
-              <li key={step} className="inline-flex items-center gap-2">
-                <span className="caption-3 inline-flex size-5 items-center justify-center rounded-full bg-ink text-ink-foreground tabular-nums">{i + 1}</span>
-                <span className="text-foreground">{step}</span>
-                {i < all.length - 1 && <ArrowRight size={12} aria-hidden="true" />}
-              </li>
-            ))}
-          </ol>
         </section>
 
         {/* FESTIVE OFFER (config driven, hidden outside its dates) */}
         {festive.live && <FestiveOfferSection product={festiveProduct} loading={catalog.isLoading} />}
 
         {/* SUPPORT — small buttons, full details on the Support page */}
-        <section aria-labelledby="support-title" className="container-page pb-8 lg:pb-10">
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3 sm:gap-3 sm:p-4">
-            <h2 id="support-title" className="title-3 mr-auto flex items-center gap-2"><Lifebuoy size={18} weight="duotone" className="text-primary" /> Need help?</h2>
+        <section aria-labelledby="support-title" className="container-page pb-4">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2 [&_a]:caption-3 [&_a]:px-2 [&_button]:caption-3 [&_button]:px-2">
+            <h2 id="support-title" className="caption-3 mr-auto flex items-center gap-2"><Lifebuoy size={14} weight="duotone" className="text-primary" /> Need help?</h2>
             {links.whatsapp_support_url && (
               <a href={links.whatsapp_support_url} target="_blank" rel="noreferrer" className="button-sm inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-2 transition duration-300 hover:bg-muted">
                 <WhatsappLogo size={16} weight="fill" className="text-primary" /> WhatsApp
@@ -379,14 +370,11 @@ function Home() {
         </section>
 
         {/* FAQ */}
-        <section id="faq" aria-labelledby="faq-title" className="container-page scroll-mt-32 py-8 lg:py-10">
-          <div className="grid gap-5 lg:grid-cols-[1fr_2fr] lg:gap-10">
+        <section id="faq" aria-labelledby="faq-title" className="container-page scroll-mt-32 py-4">
+          <div className="grid gap-2 lg:grid-cols-[1fr_2fr] lg:gap-4">
             <Reveal>
               <p className="caption-3 uppercase tracking-wider text-primary">FAQ</p>
-              <h2 id="faq-title" className="heading-5 mt-1 sm:heading-4">Answers before you buy</h2>
-              <Link to="/support" className="button-sm mt-4 inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 transition duration-300 hover:bg-muted">
-                <Lifebuoy size={16} /> Contact support
-              </Link>
+              <h2 id="faq-title" className="body-6 text-muted-foreground">Answers before you buy</h2>
             </Reveal>
             <Reveal delay={60}>
               <Faq items={faqs} />
@@ -395,13 +383,13 @@ function Home() {
         </section>
 
         {/* FINAL CTA */}
-        <section aria-labelledby="final-title" className="container-page pb-8 pt-4">
-          <Reveal className="surface-ink tile-night relative overflow-hidden rounded-3xl px-6 py-10 text-center shadow-lift sm:px-12 lg:py-12">
-            <h2 id="final-title" className="heading-5 mx-auto max-w-[680px] sm:heading-4">Find the software you need.</h2>
+        <section aria-labelledby="final-title" className="container-page pb-4 pt-2">
+          <Reveal className="surface-ink tile-night relative overflow-hidden rounded-xl p-4 text-center">
+            <h2 id="final-title" className="title-3 mx-auto max-w-[680px]">Find the software you need.</h2>
             <p className="body-6 mx-auto mt-2 max-w-[680px] text-muted-foreground">Explore the available {BRAND.name} offers and start your order when you are ready.</p>
-            <div className="mt-5 flex flex-col items-center gap-3">
-              <PrimaryCta live={festive.live} className="button-md" />
-              <p className="caption-2 inline-flex items-center gap-2 text-muted-foreground">
+            <div className="mt-3 flex flex-col items-center gap-2">
+              <PrimaryCta live={festive.live} className="button-sm" />
+              <p className="caption-3 inline-flex items-center gap-2 text-muted-foreground">
                 <CheckCircle size={16} /> You pay only the amount shown on your order, checked by a person.
               </p>
             </div>
