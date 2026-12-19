@@ -102,6 +102,10 @@ export function CartCheckout({ catalog, lines, checking, draft, setDraft, close 
       const previousMethod = catalog.methods.find(m => m.id === pending.paymentMethodId);
       if (!result.order || !previousMethod) throw new Error("Open My orders to continue this checkout.");
       if (["cancelled", "expired", "rejected"].includes(result.order.status)) { clearPending(); return; }
+      if (!["awaiting_payment", "awaiting_email"].includes(result.order.status)) {
+        for (const line of pending.items) consumeCartLine(line.id, line.quantity);
+        clearPending();
+      }
       setDraft({ order: result.order, lines: pending.items, method: previousMethod,
         phase: result.order.status === "awaiting_payment" ? "pay" : result.order.status === "awaiting_email" ? "email" : "done" });
     })}>{busy ? "Resuming…" : "Resume checkout"}</Button>

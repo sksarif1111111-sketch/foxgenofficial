@@ -54,7 +54,7 @@ export function CartButton() {
       <DialogContent className="store-dialog z-[151] gap-3" overlayClassName="store-dialog-overlay z-[150]">
         <DialogTitle className="heading-6 pr-10">Your cart</DialogTitle>
         <DialogDescription className="body-6">
-          {count ? "Adjust quantities, then check out all products together with one payment." : "Your cart is empty."}
+          {draft ? "All products share this order and one payment." : count ? "Adjust quantities, then check out all products together with one payment." : "Your cart is empty."}
         </DialogDescription>
         {(count > 0 || draft) && <CartContents close={() => setOpen(false)} draft={draft} setDraft={setDraft} />}
         <Button variant="outline" className="h-11" onClick={() => setOpen(false)}>Continue shopping</Button>

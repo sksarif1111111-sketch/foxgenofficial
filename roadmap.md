@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Unified cart checkout (Dec 19 2026)
-- [ ] Product-side +/−, combined total and one bottom Checkout.
-- [ ] One atomic multi-product website order, one payment and existing delivery/CRM flow.
-- [ ] Test totals, invalid stock, repeat checkout and mobile/desktop cart.
+- [x] Product-side +/−, combined total and one bottom Checkout.
+- [x] One atomic multi-product website order, one payment and existing delivery/CRM flow.
+- [x] Totals, invalid-stock rollback, retry, cancellation stock restoration, mobile/desktop cart and signed-in combined quote checked; six unit tests pass.
+- [ ] Publish latest cart changes — waiting for the owner to publish; no real payment submitted.
 
 ## UPI scanner, UTR / Order ID, quantity (Dec 19 2026)
 - [x] UPI ID foxyaihub.com@ybl on website and bot; PhonePe wording removed.

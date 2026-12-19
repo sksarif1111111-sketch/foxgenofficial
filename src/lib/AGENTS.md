@@ -38,3 +38,5 @@
 - Bot notices are sent in groups of `ALERT_BATCH`, at most one group a second, by up to two senders side by side (the minute job and the supplier check); non-announcement notices due for more than `ALERT_MAX_AGE_HOURS` are expired by `bot_alert_expire_stale` instead of sent late.
 - Request-owned background work takes its lifetime extension from the request (`request.waitUntil`, how the hosting runtime provides it) before `ctx`; without it cron replies are held until cut off and the sender lock is stranded.
 - UPI scanners come only from `upi-qr.ts` (link + SVG for the site, PNG via `/api/public/upi-qr` for Telegram); the recipient is read from `payment_methods`, never from the request, so the picture cannot point at another account. Buyer-facing proof wording comes from `paymentReferenceLabel`.
+
+- Website cart uses service-only `shop_checkout_cart`: UUID-ordered product locks, buyer-scoped retry identity, one order/multiple items; existing proof, cancellation, delivery and CRM handlers remain shared.
