@@ -508,6 +508,7 @@ function ShopFlow() {
         {/* LIST */}
         {step === "list" && (
           <div className="space-y-6">
+            {catalog && !query && category === "all" && <ProductBanner products={catalog.products} label="Products available now" />}
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
               <label className="relative flex-1">
                 <span className="sr-only">Search products</span>
@@ -560,7 +561,6 @@ function ShopFlow() {
                 </Button>
               ))}
             </div>
-            {catalog && !query && category === "all" && <ProductBanner products={catalog.products} label="Products available now" />}
             {!catalog ? (
               <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
                 {Array.from({ length: 8 }).map((_, i) => (

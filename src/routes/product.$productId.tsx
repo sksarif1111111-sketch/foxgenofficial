@@ -128,13 +128,13 @@ function ProductPage() {
               {p.duration_label && <span className="body-6 text-muted-foreground">{cleanProductText(p.duration_label)}</span>}
             </div>
             {summary && summary !== name && <p className="body-5 mt-3 whitespace-pre-line [overflow-wrap:anywhere] text-muted-foreground">{summary}</p>}
+            <QuickFacts facts={[["Warranty", p.warranty_label], ["Activation", p.activation_method?.replace(/_/g, " ")], ["Delivery", delivery], ["Delivery time", p.delivery_time]]} />
             <div className="mt-5 hidden gap-3 sm:grid sm:grid-cols-2" data-robot-avoid="">
               {p.purchasable && <AddToCart product={p} />}
               {purchase}
             </div>
             {p.purchasable && <BuyOnTelegram productId={p.id} />}
             {p.purchasable && <SeasonNote />}
-            <QuickFacts facts={[["Warranty", p.warranty_label], ["Activation", p.activation_method?.replace(/_/g, " ")], ["Delivery", delivery], ["Delivery time", p.delivery_time]]} />
             <p className="body-6 mt-4 flex items-start gap-2 text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Payment is checked before delivery.</p>
             {methods.length > 0 && <p className="body-6 mt-2 text-muted-foreground">Pay with {methods.map(cleanProductText).join(", ")}</p>}
             {reviewMinutes > 0 && <p className="body-6 mt-1 text-muted-foreground">Payment review usually takes {reviewMinutes} {reviewMinutes === 1 ? "minute" : "minutes"}.</p>}

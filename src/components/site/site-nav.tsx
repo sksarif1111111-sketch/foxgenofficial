@@ -35,7 +35,7 @@ export function BrandMark({ compact = false, tone = "default" }: { compact?: boo
     <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${BRAND.name} home`}>
       <BrandIcon size={40} priority />
       {!compact && (
-        <span className={`min-w-0 truncate whitespace-nowrap text-base font-bold uppercase leading-none tracking-tight max-[359px]:text-sm sm:text-lg xl:text-xl`}>{BRAND.name}</span>
+        <span className={`min-w-0 truncate whitespace-nowrap text-lg font-semibold uppercase leading-none tracking-tight max-[359px]:text-base xl:text-xl`}>{BRAND.name}</span>
       )}
     </Link>
   );

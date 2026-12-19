@@ -20,7 +20,7 @@ const COLUMNS = [
     ],
   },
   {
-    title: "Account",
+    title: "Members",
     links: [
       { to: "/hub", label: "Free rewards" },
       { to: "/account", label: "My account" },
@@ -29,7 +29,7 @@ const COLUMNS = [
     ],
   },
   {
-    title: "Help",
+    title: "Shopping help",
     links: [
       { to: "/", hash: "faq", label: "FAQs" },
       { to: "/tutorials", label: "Buying guide" },
@@ -60,14 +60,17 @@ export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] 
   const l = data?.links ?? {};
   const season = useSeasonOffer();
   const methods = [...new Set(paymentMethods.map(name => name.trim()).filter(Boolean))];
+  // Only the owner's saved links are shown; each one is named for what it opens.
+  const bot = l.bot_username?.replace(/^@/, "");
   const social = [
-    { href: l.telegram_channel_1 || "https://t.me/lovableunlimitedfoxgen", label: l.telegram_channel_1_name || "Telegram group", Icon: TelegramLogo },
-    { href: l.telegram_channel_2, label: l.telegram_channel_2_name || "Telegram updates", Icon: TelegramLogo },
-    { href: l.whatsapp_url || l.whatsapp_official_url || "https://whatsapp.com/channel/0029VbDK6SHKLaHn5vxOQa0v", label: "WhatsApp channel", Icon: WhatsappLogo },
-    { href: l.community_url || "https://chat.whatsapp.com/KvOy0Fw8IWL0NGwc5zVTxf", label: "Community", Icon: WhatsappLogo },
-    { href: l.facebook_url || "https://www.facebook.com/share/18PfyFqPJ3/", label: "Facebook", Icon: FacebookLogo },
+    { href: bot && /^[A-Za-z0-9_]{5,32}$/.test(bot) ? `https://t.me/${bot}` : undefined, label: "Order bot on Telegram", Icon: TelegramLogo },
+    { href: l.telegram_channel_1, label: l.telegram_channel_1_name || "Telegram channel", Icon: TelegramLogo },
+    { href: l.telegram_channel_2, label: l.telegram_channel_2_name || "Telegram group", Icon: TelegramLogo },
+    { href: l.whatsapp_url || l.whatsapp_official_url, label: "WhatsApp channel", Icon: WhatsappLogo },
+    { href: l.community_url, label: "WhatsApp community", Icon: WhatsappLogo },
+    { href: l.facebook_url, label: "Facebook", Icon: FacebookLogo },
     { href: l.youtube_url, label: "YouTube", Icon: YoutubeLogo },
-  ].filter(({ href }, i, list) => href && /^https:\/\//i.test(href) && list.findIndex(item => item.href === href) === i);
+  ].filter((item, i, list): item is { href: string; label: string; Icon: typeof TelegramLogo } => !!item.href && /^https:\/\//i.test(item.href) && list.findIndex(other => other.href === item.href) === i);
 
   return (
     <footer className="site-footer surface-ink relative mt-12 sm:mt-16">
@@ -85,6 +88,7 @@ export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] 
       <div className="container-page grid grid-cols-2 gap-x-5 gap-y-8 py-10 sm:grid-cols-4 lg:grid-cols-[1.7fr_1fr_1fr_1fr_1fr] lg:gap-8 lg:py-12">
         <div className="col-span-full max-w-sm space-y-4 lg:col-span-1">
           <BrandMark tone="inverse" />
+          <img src={BRAND.logo} alt={`${BRAND.name} premium digital store`} width={112} height={112} loading="lazy" decoding="async" className="size-28 object-contain" />
           <p className="body-6 text-muted-foreground">
             AI tools, streaming subscriptions, creative software and developer tools in one digital store.
           </p>
@@ -117,7 +121,7 @@ export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] 
         )}
         {social.length > 0 && (
           <section className="min-w-0">
-            <h2 className="title-4">Connect with us</h2>
+            <h2 className="title-4">Community</h2>
             <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1" aria-label="Social links">
               {social.map(({ href, label, Icon }) => (
                 <li key={href} className="min-w-0">
@@ -133,7 +137,8 @@ export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] 
       <div className="border-t border-border">
         <div className="container-page flex flex-col gap-2 py-6 sm:flex-row sm:items-center sm:justify-between">
           <span className="caption-5 text-muted-foreground">© {new Date().getFullYear()} {BRAND.name}</span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="caption-5 text-muted-foreground">A typed payment reference never marks an order as paid.</span>
             <Link to="/support" className="caption-4 hover:underline">Contact support</Link>
             <AdminAccessDialog trigger={<button type="button" className="caption-5 text-muted-foreground hover:text-foreground">Admin</button>} />
           </div>
