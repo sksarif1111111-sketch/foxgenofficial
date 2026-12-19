@@ -1,5 +1,4 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Minus, Plus, ShoppingCart, Trash } from "@phosphor-icons/react/dist/ssr";
@@ -11,6 +10,7 @@ import { cartItems, removeCartLine, serverCart, setCartUnits, subscribeCart, val
 import { MAX_ORDER_UNITS } from "@/lib/telegram-marketplace.policy";
 import { useCurrency } from "./currency-provider";
 import { ProductLogo } from "./product-logo";
+import { CartCheckout, type CartDraft } from "./cart-checkout";
 
 type Product = ShopCatalog["products"][number];
 const openCart = "foxy:open-cart";
@@ -34,6 +34,7 @@ export function AddToCart({ product, compact = false }: { product: Product; comp
 
 export function CartButton() {
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<CartDraft | null>(null);
   const lines = useSyncExternalStore(subscribeCart, cartItems, serverCart);
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   useEffect(() => {
@@ -53,16 +54,16 @@ export function CartButton() {
       <DialogContent className="store-dialog z-[151] gap-3" overlayClassName="store-dialog-overlay z-[150]">
         <DialogTitle className="heading-6 pr-10">Your cart</DialogTitle>
         <DialogDescription className="body-6">
-          {count ? "Saved in this tab. Check out one product at a time. Each order has a separate payment." : "Your cart is empty."}
+          {count ? "Adjust quantities, then check out all products together with one payment." : "Your cart is empty."}
         </DialogDescription>
-        {count > 0 && <CartContents close={() => setOpen(false)} />}
+        {(count > 0 || draft) && <CartContents close={() => setOpen(false)} draft={draft} setDraft={setDraft} />}
         <Button variant="outline" className="h-11" onClick={() => setOpen(false)}>Continue shopping</Button>
       </DialogContent>
     </Dialog>
   );
 }
 
-function CartContents({ close }: { close: () => void }) {
+function CartContents({ close, draft, setDraft }: { close: () => void; draft: CartDraft | null; setDraft: (value: CartDraft | null) => void }) {
   const lines = useSyncExternalStore(subscribeCart, cartItems, serverCart);
   const load = useServerFn(shopCatalog);
   const { data, isFetching, isError, refetch } = useQuery({
@@ -72,26 +73,31 @@ function CartContents({ close }: { close: () => void }) {
   if (isError) return <div role="alert" className="body-6">Could not check availability. <Button variant="link" onClick={() => void refetch()}>Retry</Button></div>;
   if (!data) return <p role="status" className="body-6 py-4">Checking prices and stock…</p>;
   return (
-    <ul className="divide-y divide-border border-y border-border">
+    <div className="space-y-4">
+    {!draft && <ul className="divide-y divide-border border-y border-border">
       {lines.map(line => {
         const product = data.products.find(p => p.id === line.id);
         const name = product ? cleanProductText(product.name) : "Product no longer listed";
-        return <li key={line.id} className="space-y-3 py-4">
-          <div className="flex items-center gap-3">
+        return <li key={line.id} className="py-4" data-testid="cart-line">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+          <div className="flex min-w-0 items-start gap-2">
             {product && <ProductLogo name={name} logoUrl={product.logo_url} emoji={null} size="sm" />}
-            <h3 className="title-3 min-w-0 flex-1 break-words">{name}</h3>
+            <div className="min-w-0 flex-1"><h3 className="title-3 break-words">{name}</h3>
+            {product?.purchasable && validUnits(product.min_units, product)
+              ? <CartOrder product={product} quantity={line.quantity} />
+              : <p className="body-6 text-muted-foreground">Quantity {line.quantity} · Unavailable</p>}
+            </div></div>
             <Button variant="ghost" className="size-11 shrink-0 p-0" aria-label={"Remove " + name} onClick={() => removeCartLine(line.id)}><Trash size={18} /></Button>
           </div>
-          {product?.purchasable && validUnits(product.min_units, product)
-            ? <CartOrder product={product} quantity={line.quantity} close={close} checking={isFetching} />
-            : <p className="body-6 text-muted-foreground">Quantity {line.quantity} · Unavailable</p>}
         </li>;
       })}
-    </ul>
+    </ul>}
+    <CartCheckout catalog={data} lines={lines} checking={isFetching} draft={draft} setDraft={setDraft} close={close} />
+    </div>
   );
 }
 
-function CartOrder({ product, quantity, checking, close }: { product: Product; quantity: number; checking: boolean; close: () => void }) {
+function CartOrder({ product, quantity }: { product: Product; quantity: number }) {
   const { currency, priceParts } = useCurrency();
   const unit = priceParts(product, currency)?.primary;
   const valid = validUnits(quantity, product);
@@ -104,7 +110,7 @@ function CartOrder({ product, quantity, checking, close }: { product: Product; q
   }, currency)?.primary;
   const name = cleanProductText(product.name);
   return <>
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
       <div role="group" aria-label={"Quantity for " + name} className="inline-flex items-center rounded-lg border border-border">
         <Button variant="ghost" className="size-11 p-0" disabled={quantity <= min} aria-label={"Decrease " + name} onClick={() => setCartUnits(product, Math.min(max, quantity - 1))}><Minus size={16} /></Button>
         <output className="title-3 min-w-8 text-center tabular-nums">{quantity}</output>
@@ -116,8 +122,6 @@ function CartOrder({ product, quantity, checking, close }: { product: Product; q
       </div>
     </div>
     {!valid && <p role="alert" className="body-6 text-destructive">Availability changed. Choose {min}–{max} units.</p>}
-    {valid && !checking
-      ? <Button asChild className="h-11 w-full"><Link to="/shop" search={{ product: product.id, buy: true, cart: true }} onClick={close} aria-label={"Checkout · " + name}>Checkout</Link></Button>
-      : <Button disabled className="h-11 w-full">{checking ? "Checking stock…" : "Adjust quantity"}</Button>}
+
   </>;
 }
