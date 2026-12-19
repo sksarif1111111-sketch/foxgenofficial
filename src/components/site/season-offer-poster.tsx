@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { ShoppingBagOpen, Snowflake } from "@phosphor-icons/react/dist/ssr";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SEASON_OFFER } from "@/config/season-offer";
@@ -9,22 +9,20 @@ import { SeasonAmbience, SeasonCode, SeasonCountdown, SeasonScenery, Snowfall, u
 
 const seenKey = (code: string) => `foxy-season-poster:${code}`;
 
-/**
- * Seasonal entry poster: opens once per browser session, as soon as the store loads, and must be
- * closed before the site can be used. It only exists while the configured coupon really works.
- */
+/** Show the configured campaign once on Home, without interrupting a product or order. */
 export function SeasonOfferPoster() {
+  const home = useLocation({ select: location => location.pathname === "/" && !location.hash });
   const offer = useSeasonOffer();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!offer) return setOpen(false);
+    if (!home || !offer) return setOpen(false);
     let seen = false;
     try { seen = window.sessionStorage.getItem(seenKey(offer.code)) === "1"; } catch { /* private mode: show it */ }
     if (!seen) setOpen(true);
-  }, [offer]);
+  }, [home, offer]);
 
-  if (!offer) return <SeasonAmbience />;
+  if (!home || !offer) return <SeasonAmbience />;
 
   const close = () => {
     setOpen(false);

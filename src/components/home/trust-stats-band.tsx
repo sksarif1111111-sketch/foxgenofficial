@@ -105,7 +105,7 @@ function StatTile({ Icon, label, children }: { Icon: typeof Package; label: stri
 }
 
 const PROMISE = [
-  { Icon: Timer, text: "Delivered in 30 minutes" },
+  { Icon: Timer, text: "After payment confirmation" },
   { Icon: Headset, text: "Personal follow up if late" },
   { Icon: ReceiptX, text: "Full refund if we cannot deliver" },
 ];
@@ -151,7 +151,7 @@ export function TrustStatsBand({
 
         <div className="trust-card trust-card-accent mt-2 flex flex-col gap-2 px-3 py-2.5 sm:mt-3 sm:px-4 lg:flex-row lg:items-center lg:gap-5">
           <h2 id="delivery-title" className="title-4 flex shrink-0 items-center gap-2">
-            <DeliveryClock /> Guaranteed delivery within 30 minutes
+            <DeliveryClock /> Delivery and support
           </h2>
           <ul className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1">
             {PROMISE.map(({ Icon, text }) => (
@@ -160,7 +160,7 @@ export function TrustStatsBand({
               </li>
             ))}
           </ul>
-          <Link to="/terms" className="caption-4 shrink-0 text-primary underline">Refund policy</Link>
+          <Link to="/terms" hash="delivery" className="caption-4 shrink-0 text-primary underline">Delivery and refund policy</Link>
         </div>
       </div>
     </section>

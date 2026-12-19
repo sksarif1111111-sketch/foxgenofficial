@@ -2042,3 +2042,28 @@ html[data-season="winter"] .pb-season.pb-tone-4 { --pb-c1: oklch(0.42 0.17 22); 
 @keyframes brand-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.92); opacity: 0.75; } }
 .brand-loader-icon { animation: brand-breathe 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 @media (prefers-reduced-motion: reduce) { .brand-loader-icon { animation: none; } }
+
+/* Shared store controls in both themes. Keep actions reachable around the mobile safe area. */
+.store-dialog > button.absolute {
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+}
+.store-dialog > button.absolute svg { width: 1.25rem; height: 1.25rem; }
+body:has(.store-dialog) .robot-root { visibility: hidden; }
+.product-detail-image:has(> img) { padding: 0; border-radius: 1rem; background: var(--muted); }
+.product-coupon.winter-code { background: var(--muted); color: var(--foreground); border-color: var(--border); }
+.catalog-card { border-radius: 0.875rem; }
+.catalog-card-image { border-radius: 0.625rem; }
+.catalog-card:has(a:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+.showcase-copy[hidden] { display: none; }
+@media (width < 640px) {
+  body:has(.product-mobile-purchase) :is(a, button, input, [tabindex]) { scroll-margin-block: 8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .store-dialog, .store-dialog-overlay, .catalog-card, .catalog-card-image > * { animation: none !important; transition: none !important; }
+  .catalog-card:hover, .catalog-card:active, .catalog-card:hover .catalog-card-image > * { transform: none; }
+}

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { FacebookLogo, TelegramLogo, WhatsappLogo, YoutubeLogo } from "@phosphor-icons/react/dist/ssr";
+import { CreditCard, FacebookLogo, Headset, Package, TelegramLogo, WhatsappLogo, YoutubeLogo } from "@phosphor-icons/react/dist/ssr";
 import { BrandMark } from "@/components/site/site-nav";
 import { AdminAccessDialog } from "@/components/admin/admin-access-form";
 import { publicSiteInfo } from "@/lib/site.functions";
@@ -14,77 +14,90 @@ const COLUMNS = [
   {
     title: "Store",
     links: [
-      { to: "/shop", label: "Explore offers" },
+      { to: "/shop", label: "All products" },
       { to: "/offers", label: "Latest offers" },
       { to: "/extension", label: "FoxGEN Pro extension" },
     ],
   },
   {
-    title: "Members",
+    title: "Account",
     links: [
       { to: "/hub", label: "Free rewards" },
       { to: "/account", label: "My account" },
+      { to: "/shop", label: "My orders", search: { view: "orders" } },
       { to: "/chat", label: "Ask Foxy AI" },
     ],
   },
   {
     title: "Help",
     links: [
-      { to: "/tutorials", label: "Tutorials" },
+      { to: "/", hash: "faq", label: "FAQs" },
+      { to: "/tutorials", label: "Buying guide" },
       { to: "/support", label: "Customer support" },
+    ],
+  },
+  {
+    title: "Policies",
+    links: [
+      { to: "/terms", hash: "payments", label: "Payments" },
+      { to: "/terms", hash: "delivery", label: "Delivery" },
+      { to: "/terms", hash: "refunds", label: "Refunds" },
       { to: "/privacy", label: "Privacy policy" },
       { to: "/terms", label: "Terms and conditions" },
     ],
   },
 ] as const;
 
-export function SiteFooter() {
+const SERVICE_LINKS = [
+  { Icon: CreditCard, title: "Payment methods", text: "See how payments are checked", to: "/terms", hash: "payments" },
+  { Icon: Package, title: "Digital delivery", text: "What happens after confirmation", to: "/terms", hash: "delivery" },
+  { Icon: Headset, title: "Order support", text: "Get help with a purchase", to: "/support", hash: undefined },
+] as const;
+
+export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] }) {
   const load = useServerFn(publicSiteInfo);
   const { data } = useQuery({ queryKey: ["site-info"], queryFn: () => load() });
   const l = data?.links ?? {};
   const season = useSeasonOffer();
+  const methods = [...new Set(paymentMethods.map(name => name.trim()).filter(Boolean))];
   const social = [
-    l.telegram_channel_1 && { href: l.telegram_channel_1, label: l.telegram_channel_1_name ?? "Telegram", Icon: TelegramLogo },
-    l.whatsapp_url && { href: l.whatsapp_url, label: "WhatsApp channel", Icon: WhatsappLogo },
-    l.youtube_url && { href: l.youtube_url, label: "YouTube", Icon: YoutubeLogo },
-    l.facebook_url && { href: l.facebook_url, label: "Facebook", Icon: FacebookLogo },
-  ].filter(Boolean) as Array<{ href: string; label: string; Icon: typeof TelegramLogo }>;
+    { href: l.telegram_channel_1 || "https://t.me/lovableunlimitedfoxgen", label: l.telegram_channel_1_name || "Telegram group", Icon: TelegramLogo },
+    { href: l.telegram_channel_2, label: l.telegram_channel_2_name || "Telegram updates", Icon: TelegramLogo },
+    { href: l.whatsapp_url || l.whatsapp_official_url || "https://whatsapp.com/channel/0029VbDK6SHKLaHn5vxOQa0v", label: "WhatsApp channel", Icon: WhatsappLogo },
+    { href: l.community_url || "https://chat.whatsapp.com/KvOy0Fw8IWL0NGwc5zVTxf", label: "Community", Icon: WhatsappLogo },
+    { href: l.facebook_url || "https://www.facebook.com/share/18PfyFqPJ3/", label: "Facebook", Icon: FacebookLogo },
+    { href: l.youtube_url, label: "YouTube", Icon: YoutubeLogo },
+  ].filter(({ href }, i, list) => href && /^https:\/\//i.test(href) && list.findIndex(item => item.href === href) === i);
 
   return (
-    <footer className="site-footer surface-ink relative mt-24">
-      <div className="container-page grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-        <div className="max-w-sm space-y-4">
+    <footer className="site-footer surface-ink relative mt-12 sm:mt-16">
+      <div className="border-y border-border bg-navy text-navy-foreground">
+        <div className="container-page grid divide-y divide-current/15 py-2 md:grid-cols-3 md:divide-x md:divide-y-0 md:py-5">
+          {SERVICE_LINKS.map(({ Icon, title, text, to, hash }) => (
+            <Link key={title} to={to} hash={hash} className="group flex items-center gap-3 py-3 md:px-4 lg:gap-4 lg:px-6">
+              <Icon size={28} weight="duotone" className="shrink-0" aria-hidden="true" />
+              <span><strong className="title-3 block group-hover:underline">{title}</strong>
+                <span className="body-6 opacity-85">{text}</span></span>
+            </Link>
+          ))}
+        </div>
+      </div>
+      <div className="container-page grid grid-cols-2 gap-x-5 gap-y-8 py-10 sm:grid-cols-4 lg:grid-cols-[1.7fr_1fr_1fr_1fr_1fr] lg:gap-8 lg:py-12">
+        <div className="col-span-full max-w-sm space-y-4 lg:col-span-1">
           <BrandMark tone="inverse" />
-          <img src={BRAND.logo} alt={`${BRAND.name} premium digital store`} width={176} height={176} loading="lazy" decoding="async" className="size-36 object-contain sm:size-44" />
-          {season && <p className="title-4 flex items-center gap-2 text-primary"><Snowflake size={16} weight="bold" className="winter-twinkle shrink-0" aria-hidden="true" /> {SEASON_OFFER.footerGreeting}</p>}
           <p className="body-6 text-muted-foreground">
-            Software offers for Lovable, ChatGPT, Gemini and other tools. Order on the website or in our Telegram bot; every payment is checked by a person before delivery.
+            AI tools, streaming subscriptions, creative software and developer tools in one digital store.
           </p>
-          {social.length > 0 && (
-            <ul className="flex gap-2" aria-label="Social links">
-              {social.map((s) => (
-                <li key={s.href}>
-                  <a
-                    href={s.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={s.label}
-                    className="inline-flex size-10 items-center justify-center rounded-full border border-border text-muted-foreground transition duration-300 hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <s.Icon size={18} />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+          {season && <p className="title-4 flex items-center gap-2 text-primary"><Snowflake size={16} weight="bold" aria-hidden="true" /> {SEASON_OFFER.footerGreeting}</p>}
         </div>
         {COLUMNS.map((c) => (
           <div key={c.title} className="space-y-3">
             <p className="caption-3 uppercase tracking-wider text-muted-foreground">{c.title}</p>
             <ul className="space-y-2">
               {c.links.map((link) => (
-                <li key={link.to}>
-                  <Link to={link.to} className="body-6 text-foreground/90 transition duration-300 hover:text-primary">
+                <li key={link.label}>
+                  <Link to={link.to} hash={"hash" in link ? link.hash : undefined} search={"search" in link ? link.search : undefined}
+                    className="body-6 inline-flex min-h-8 items-center text-foreground/90 transition-colors hover:text-primary hover:underline">
                     {link.label}
                   </Link>
                 </li>
@@ -93,11 +106,35 @@ export function SiteFooter() {
           </div>
         ))}
       </div>
+      <div className="container-page flex flex-wrap justify-between gap-6 border-t border-border py-6" data-robot-avoid="">
+        {methods.length > 0 && (
+          <section>
+            <h2 className="title-4">Payment methods</h2>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {methods.map(name => <li key={name} className="caption-3 rounded-md border border-border bg-card px-3 py-2 [overflow-wrap:anywhere]">{name}</li>)}
+            </ul>
+          </section>
+        )}
+        {social.length > 0 && (
+          <section className="min-w-0">
+            <h2 className="title-4">Connect with us</h2>
+            <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1" aria-label="Social links">
+              {social.map(({ href, label, Icon }) => (
+                <li key={href} className="min-w-0">
+                  <a href={href} target="_blank" rel="noopener noreferrer" className="body-6 inline-flex min-h-11 items-center gap-2 [overflow-wrap:anywhere] hover:text-primary hover:underline">
+                    <Icon size={20} aria-hidden="true" className="shrink-0" />{label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
       <div className="border-t border-border">
         <div className="container-page flex flex-col gap-2 py-6 sm:flex-row sm:items-center sm:justify-between">
           <span className="caption-5 text-muted-foreground">© {new Date().getFullYear()} {BRAND.name}</span>
           <div className="flex items-center gap-4">
-            <span className="caption-5 text-muted-foreground">A typed payment reference never marks an order as paid.</span>
+            <Link to="/support" className="caption-4 hover:underline">Contact support</Link>
             <AdminAccessDialog trigger={<button type="button" className="caption-5 text-muted-foreground hover:text-foreground">Admin</button>} />
           </div>
         </div>

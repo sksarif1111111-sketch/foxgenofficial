@@ -14,6 +14,7 @@ import foxyFootRight from "@/assets/foxy-rig-foot-right.webp.asset.json";
 import foxyEyeLeft from "@/assets/foxy-eye-left.webp.asset.json";
 import foxyEyeRight from "@/assets/foxy-eye-right.webp.asset.json";
 
+import { BRAND } from "@/lib/brand";
 import { SEASON_OFFER } from "@/config/season-offer";
 import { useSeasonOffer } from "@/components/site/season";
 
@@ -22,8 +23,8 @@ const AssistantChatPopup = lazy(() => import("@/components/site/assistant-chat-p
 
 const HOVER_LINE = "Hi! Need help? 💙";
 const HELLO = "Hi, I'm Foxy! What can I help you with?";
-const BASE_LINES = [HELLO, "Need help choosing? 💙", "Ask me anything!", "Instant delivery after approval ⚡"];
-const POINT_LINE = "This one is popular! 👀";
+const BASE_LINES = [HELLO, "Need help choosing? 💙", "Ask me anything!", "How can I help you?"];
+const POINT_LINE = "Need details on this one?";
 const PRODUCT_LINE = "Want to know more about this? Ask me!";
 const CHECKOUT_LINE = "After payment, upload your screenshot + UTR number or Order ID. I'll keep it safe! 📸";
 const SPLASH_LINE = "Oops! I'm okay 😄 How can I help you?";
@@ -52,7 +53,8 @@ function readNum(storage: Storage, key: string) {
 
 /** Horizontal spans of buttons near the bottom of the screen that Foxy must never cover. */
 function blockedSpans(): Array<[number, number]> {
-  const vh = window.innerHeight;
+  const bar = document.querySelector("[data-robot-floor]")?.getBoundingClientRect();
+  const vh = bar && bar.height > 0 && bar.bottom >= window.innerHeight - 2 ? bar.top : window.innerHeight;
   const out: Array<[number, number]> = [];
   document.querySelectorAll(AVOID_SELECTOR).forEach((el) => {
     if (el.closest(".robot-root, .assistant-pop, [data-robot-floor]")) return;
@@ -64,7 +66,7 @@ function blockedSpans(): Array<[number, number]> {
 }
 
 /**
- * Foxy, FOXGEN's baby fox-robot. It waddles along the bottom of the screen, blinks, follows the cursor
+ * Foxy, the store's fox assistant. It waddles along the bottom of the screen, blinks, follows the cursor
  * with its eyes, points at products, sometimes drops in from the top and splashes into jelly-water before
  * popping back. Clicking it opens the chat pop-up; motion pauses while the chat is open, the tab is hidden,
  * the pointer rests on it or it is asleep. Reduced motion (and low-end devices for the drop) keep it calm.
@@ -751,7 +753,7 @@ export function AssistantRobot() {
               ? "curious"
               : "normal");
 
-  const showBubble = !chatOpen && !mini && (bubble !== null || hover);
+  const showBubble = !clearance && !chatOpen && !mini && (bubble !== null || hover);
   const bubbleText = bubble ?? HOVER_LINE;
   const bubblePos =
     align === "left" ? "left-[22%] foxy-bubble-left" : align === "right" ? "right-[22%] foxy-bubble-right" : "left-1/2 -translate-x-1/2 foxy-bubble-center";
@@ -761,7 +763,7 @@ export function AssistantRobot() {
       <button
         type="button"
         onClick={() => minimise(false)}
-        aria-label="Show Foxy, the FOXGEN assistant"
+        aria-label={`Show ${BRAND.short} assistant`}
         title="Show Foxy"
         className="foxy-mini pointer-events-auto fixed bottom-3 right-3 z-30 flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -815,7 +817,7 @@ export function AssistantRobot() {
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            aria-label={chatOpen ? "Close FOXGEN assistant" : "Open FOXGEN assistant"}
+            aria-label={`${chatOpen ? "Close" : "Open"} ${BRAND.short} assistant`}
             aria-expanded={chatOpen}
             title="Ask Foxy"
             className="robot-hit pointer-events-auto block touch-none select-none rounded-[40%] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

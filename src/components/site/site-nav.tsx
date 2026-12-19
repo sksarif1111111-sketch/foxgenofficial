@@ -11,9 +11,12 @@ import { ThemeToggle } from "@/components/site/theme-toggle";
 import { SignInButton } from "@/components/site/customer-auth-dialog";
 import { SeasonBar, useSeasonOffer } from "@/components/site/season";
 
+import { CartButton } from "./store-cart";
+import { SearchShortcut, StoreSearch } from "./store-search";
+
 const LINKS = [
   { to: "/", label: "Home" },
-  { to: "/shop", label: "Explore offers" },
+  { to: "/shop", label: "Shop" },
   { to: "/hub", label: "Free rewards" },
   { to: "/tutorials", label: "Tutorials" },
   { to: "/support", label: "Support" },
@@ -32,7 +35,7 @@ export function BrandMark({ compact = false, tone = "default" }: { compact?: boo
     <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${BRAND.name} home`}>
       <BrandIcon size={40} priority />
       {!compact && (
-        <span className={`min-w-0 truncate whitespace-nowrap text-xl font-semibold leading-none tracking-tight max-[339px]:text-lg lg:text-lg xl:text-xl`}>{BRAND.name}</span>
+        <span className={`min-w-0 truncate whitespace-nowrap text-base font-bold uppercase leading-none tracking-tight max-[359px]:text-sm sm:text-lg xl:text-xl`}>{BRAND.name}</span>
       )}
     </Link>
   );
@@ -75,7 +78,7 @@ function MenuToggle({ open, onClick }: { open: boolean; onClick: () => void }) {
 }
 
 /** Compact floating navigation (skill B7) with a full height mobile panel. */
-export function SiteNav({ right, announcement: pageAnnouncement }: { right?: ReactNode; announcement?: ReactNode }) {
+export function SiteNav({ right, announcement: pageAnnouncement, hideCart = false }: { hideCart?: boolean; right?: ReactNode; announcement?: ReactNode }) {
   // One bar at most: a page's own campaign bar wins over the seasonal one.
   const season = useSeasonOffer();
   const announcement = pageAnnouncement ?? (season ? <SeasonBar offer={season} /> : undefined);
@@ -97,6 +100,7 @@ export function SiteNav({ right, announcement: pageAnnouncement }: { right?: Rea
     };
   }, [open]);
 
+  const isProduct = pathname.startsWith("/product/");
   const mobileItems = [...LINKS, ...MORE];
 
   return (
@@ -106,13 +110,13 @@ export function SiteNav({ right, announcement: pageAnnouncement }: { right?: Rea
       </a>
       <header className="pointer-events-none fixed inset-x-0 top-0 z-50">
         {announcement && <div className="pointer-events-auto">{announcement}</div>}
-        <div className="flex justify-center px-4 pt-4">
+        <div className="flex justify-center px-2 pt-4 min-[375px]:px-4">
         <nav
           aria-label="Main"
-          className="site-nav-bar pointer-events-auto relative grid w-full max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-border/80 bg-card/85 py-2 pl-3 pr-2 shadow-lift backdrop-blur-xl animate-fade-up sm:flex sm:gap-4 sm:pl-4"
+          className="site-nav-bar pointer-events-auto relative grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-border/80 bg-card/85 py-2 pl-3 pr-2 shadow-lift backdrop-blur-xl animate-fade-up sm:flex sm:gap-2 sm:pl-4 xl:gap-4"
         >
           <BrandMark />
-          <ul className="mx-auto hidden items-center gap-1 lg:flex">
+          <ul className="mx-auto hidden items-center gap-0.5 lg:flex">
             {LINKS.map((l) => (
               <li key={l.to}>
                 <Link
@@ -128,14 +132,15 @@ export function SiteNav({ right, announcement: pageAnnouncement }: { right?: Rea
             ))}
           </ul>
           <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
+            {!open && (isProduct || pathname === "/") && <SearchShortcut />}
             {right}
-            {/* Phones keep the bar to the name and the menu; the theme switch lives inside the menu there. */}
+            {!hideCart && <CartButton />}
             <div className="hidden items-center sm:flex"><ThemeToggle /></div>
             {user ? <Link to="/account" aria-label="My account" title="My account" className="hidden size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:inline-flex"><UserCircle size={22}/></Link>
               : <SignInButton variant="ghost" size="icon" aria-label="Sign in" title="Sign in" className="hidden size-10 rounded-full text-muted-foreground sm:inline-flex"><UserCircle size={22}/></SignInButton>}
-            <BuyNowLink tone="navy" className="button-sm whitespace-nowrap px-4 max-sm:hidden">
-              <ShoppingBagOpen size={16} weight="bold" aria-hidden="true" /> Buy now
-            </BuyNowLink>
+            {pathname !== "/shop" && <BuyNowLink tone="navy" className="button-sm whitespace-nowrap px-4 max-xl:hidden">
+              <ShoppingBagOpen size={16} weight="bold" aria-hidden="true" /> {isProduct ? "Browse products" : "Buy now"}
+            </BuyNowLink>}
             <MenuToggle open={open} onClick={() => setOpen((v) => !v)} />
           </div>
         </nav>
@@ -144,9 +149,13 @@ export function SiteNav({ right, announcement: pageAnnouncement }: { right?: Rea
       {announcement && <div aria-hidden="true" className="h-9" />}
       <div aria-hidden="true" className="h-20" />
 
+      {(isProduct || pathname === "/") && <StoreSearch />}
+
       {/* Full height mobile panel */}
       <div
         id="mobile-menu"
+        aria-hidden={!open}
+        inert={!open}
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
@@ -200,7 +209,7 @@ export function SiteNav({ right, announcement: pageAnnouncement }: { right?: Rea
           <div className="mt-auto flex flex-col gap-3 pt-8">
             {!user && <SignInButton variant="outline" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}><UserCircle size={18}/>Sign in / Create account</SignInButton>}
             <BuyNowLink className="button-md w-full py-3" onClick={() => setOpen(false)}>
-              <ShoppingBagOpen size={18} weight="bold" /> Buy now
+              <ShoppingBagOpen size={18} weight="bold" /> {isProduct ? "Browse products" : "Buy now"}
             </BuyNowLink>
             <AdminAccessDialog
               trigger={

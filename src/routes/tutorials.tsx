@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ChatCircleDots, Clock, CreditCard, Lock, MagnifyingGlass, Question, ShieldCheck, TelegramLogo, Ticket, UploadSimple, UserCircle, WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
 import { publicSiteInfo } from "@/lib/site.functions";
+import { BRAND } from "@/lib/brand";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 
@@ -10,9 +11,9 @@ export const Route = createFileRoute("/tutorials")({
   head: () => ({
     meta: [
       { title: "How to buy — Foxy AI Hub" },
-      { name: "description", content: "Step-by-step guide to buying AI products on Foxy AI Hub: choosing a product, paying, delivery and keeping your account safe." },
+      { name: "description", content: "Step-by-step guide to buying digital products on Foxy AI Hub, including choosing a product, paying, delivery and keeping your account safe." },
       { property: "og:title", content: "How to buy — Foxy AI Hub" },
-      { property: "og:description", content: "Choose, pay, receive and stay secure — the Foxgen buying guide." },
+      { property: "og:description", content: `How to order digital products from ${BRAND.name}.` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -21,12 +22,12 @@ export const Route = createFileRoute("/tutorials")({
 });
 
 const STEPS = [
-  { icon: UserCircle, title: "Create an account and log in", text: "Tap Log in at the top, choose Sign up and enter your name, country, email and a password. Confirm the email we send you, then log in with the same email and password." },
-  { icon: MagnifyingGlass, title: "Choose a product and quantity", text: "Open Shop and pick a product. Check the price, stock and what is included — green “In stock” means it can be delivered now. Tap Buy and choose how many units you need." },
-  { icon: CreditCard, title: "Pay", text: "Choose UPI (India), Binance Pay, USDT on BNB Smart Chain (BEP-20) or your wallet balance. Send the exact amount shown to the address or ID at checkout." },
+  { icon: UserCircle, title: "Create an account and log in", text: "Open the account menu, choose Sign up and enter your name, country, email and a password. Confirm the email we send you, then log in with the same email and password." },
+  { icon: MagnifyingGlass, title: "Choose a product and quantity", text: "Check the plan, price and availability. Buy now takes you to the quantity selector. Add to cart saves products in this tab so you can check out each one separately." },
+  { icon: CreditCard, title: "Pay", text: "Choose a payment method available for your product. Check the final amount and currency, then follow the instructions shown at checkout." },
   { icon: UploadSimple, title: "Upload the screenshot and UTR number / Order ID", text: "After paying, upload a clear screenshot and paste the UTR / reference number (UPI) or the Order ID (Binance Pay and USDT) exactly as your payment app shows it. Both are needed." },
-  { icon: Clock, title: "What happens next", text: "A real person reviews your payment — usually within 30 minutes. After approval you receive the product by email, on your My Orders page and in Telegram if your account is linked." },
-  { icon: Ticket, title: "Use a coupon", text: "At checkout, type your code in “Apply coupon” and tap Apply. The discount and new total appear before you pay. Students can find their student coupon on the My account page." },
+  { icon: Clock, title: "What happens next", text: "After your payment is confirmed, check your delivery email and My orders for updates. Contact support with your order number if you need help." },
+  { icon: Ticket, title: "Use a coupon", text: "At checkout, type your code in “Apply coupon” and tap Apply. The discount and new total appear before you pay." },
 ];
 
 const SAFETY = [
@@ -37,7 +38,7 @@ const SAFETY = [
 ];
 
 const FAQ = [
-  { q: "How long does delivery take?", a: "Most orders are reviewed and delivered within 30 minutes after you upload your payment proof." },
+  { q: "How long does delivery take?", a: "Delivery time starts after payment confirmation. Check the delivery details for your product and our delivery policy." },
   { q: "Where do I find my product?", a: "In the email we send, on the My Orders page of your account and in Telegram if your account is linked." },
   { q: "I paid but forgot to upload the screenshot.", a: "Open My Orders, select the order and upload the screenshot and your UTR number or Order ID there." },
   { q: "Can I get a refund?", a: "If we cannot deliver your order, you get a refund. Contact support with your order number." },
@@ -57,7 +58,7 @@ function TutorialsPage() {
       <header className="border-b border-border bg-card">
         <div className="container-page py-10 sm:py-14">
           <p className="eyebrow text-primary">Buying guide</p>
-          <h1 className="mt-2 text-3xl font-bold sm:text-5xl">How to buy on Foxgen</h1>
+          <h1 className="mt-2 text-3xl font-bold sm:text-5xl">How to buy on {BRAND.name}</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">From choosing an AI product to receiving it safely — everything step by step.</p>
         </div>
       </header>

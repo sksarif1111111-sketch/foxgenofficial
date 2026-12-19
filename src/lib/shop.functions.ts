@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { paymentDisplayName } from "./payment-display";
 
 const token = z.string().min(10).max(200);
 
@@ -119,7 +120,10 @@ export const shopProductDetail = createServerFn({ method: "GET" })
     return {
       product: { ...toCatalogProduct(full), installation_instructions: full.installation_instructions, tutorial_url: full.tutorial_url, warranty_label: full.warranty_label ?? null, activation_method: full.activation_method, delivery_time: full.delivery_time },
       related,
-      methods: (methods as Array<Record<string, unknown>>).map((m) => String(m["name"])),
+      // Match the public method labels to the options offered for this product in /shop.
+      methods: (methods as Array<Record<string, unknown>>)
+        .filter(m => m.provider !== "wallet" && (m.currency !== "INR" || full.price_inr !== null))
+        .map(m => paymentDisplayName({ provider: String(m.provider), name: String(m.name) })),
       reviewMinutes: minutes,
       lastSupplierSync: lastSync,
       stats,

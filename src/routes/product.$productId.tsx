@@ -1,10 +1,11 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, CaretRight, Package, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, CaretRight, Package, ShieldCheck, Star } from "@phosphor-icons/react/dist/ssr";
 import { shopProductDetail } from "@/lib/shop.functions";
 import { SiteNav } from "@/components/site/site-nav";
-import { SeasonStrip, useSeasonOffer } from "@/components/site/season";
+import { SeasonCode, useSeasonOffer } from "@/components/site/season";
 import { SiteFooter } from "@/components/site/site-footer";
-import { ProductLogo } from "@/components/site/product-logo";
+import { ProductImage, ProductShare } from "@/components/site/product-media";
+import { AddToCart } from "@/components/site/store-cart";
 import { PriceTag, ProductCard, StockPill } from "@/components/site/product-card";
 import { categoryLabel, categoryOf } from "@/lib/store-categories";
 import { Button } from "@/components/ui/button";
@@ -72,11 +73,12 @@ function ProductPage() {
   const category = categoryOf(p.name);
   const name = cleanProductText(p.name);
   const summary = cleanProductText(p.short_description);
-  const sections = productSections(p);
+  // These fields already appear next to the price. Preserve every authored section.
+  const sections = productSections({ ...p, duration_label: null, delivery_time: null, warranty_label: null });
   const delivery = deliveryMethodLabel(p.delivery_method);
   if (delivery) {
     const configured = sections.find(s => s.id === "delivery");
-    const information = `## Delivery method\n${delivery}\n\nYour order is confirmed after the payment is checked.\n\nDelivery is guaranteed within 30 minutes after successful payment confirmation, subject to product availability and order verification.`;
+    const information = `## Delivery method\n${delivery}\n\nDelivery starts after payment is confirmed. Check the delivery policy for details.`;
     if (configured) configured.text += `\n\n${information}`;
     else sections.push({ id: "delivery", title: "Delivery information", text: information });
   }
@@ -98,38 +100,68 @@ function ProductPage() {
       <div className="border-b border-border bg-card">
         <nav aria-label="Breadcrumb" className="container-page flex min-w-0 items-center gap-2 py-4 caption-4 text-muted-foreground">
           <Link to="/shop" className="shrink-0 hover:text-primary">Shop</Link><CaretRight className="size-3 shrink-0" />
-          <Link to="/shop" search={{ category }} className="hidden shrink-0 hover:text-primary sm:inline">{categoryLabel(category)}</Link>
-          <CaretRight className="hidden size-3 shrink-0 sm:block" /><span className="min-w-0 truncate text-foreground">{name}</span>
+          <Link to="/shop" search={{ category }} className="shrink-0 hover:text-primary">{categoryLabel(category)}</Link>
+          <CaretRight className="size-3 shrink-0" /><span className="min-w-0 truncate text-foreground">{name}</span>
         </nav>
       </div>
-      <main id="main" className="container-page py-6 pb-28 sm:py-10 sm:pb-10">
+      <main id="main" className="container-page py-4 sm:py-8">
         <div className="grid min-w-0 items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10 lg:gap-12">
-          <div className="product-detail-image">
-            {p.image_url ? <img src={p.image_url} alt={name} className="h-full w-full object-contain" /> : <ProductLogo name={name} logoUrl={p.logo_url} emoji={null} size="showcase" />}
+          <div className="min-w-0 md:sticky md:top-32">
+            <ProductImage key={p.id} name={name} image={p.image_url} logo={p.logo_url} />
           </div>
           <div className="min-w-0" data-robot-point="">
-            <div className="flex flex-wrap items-center gap-3"><span className="caption-3 text-primary">{categoryLabel(category)}</span><StockPill product={p} /></div>
-            <h1 className="heading-5 mt-4 break-words sm:heading-4">{name}</h1>
-            {summary && <p className="body-5 mt-4 whitespace-pre-line text-muted-foreground">{summary}</p>}
-            <div className="my-6 border-y border-border py-5"><PriceTag product={p} size="lg" />
-              {p.duration_label && <p className="body-6 mt-2 text-muted-foreground">{cleanProductText(p.duration_label)}</p>}
-              {p.stock_label.includes("available") && <p className="caption-3 mt-2 text-muted-foreground">{cleanProductText(p.stock_label)}</p>}
-              {stats && (stats.sold > 0 || stats.ratingCount > 0) && <p className="caption-3 mt-2 text-foreground">{[stats.sold > 0 ? `🔥 ${stats.sold} sold` : "", stats.ratingCount > 0 && stats.ratingAvg !== null ? `⭐ ${stats.ratingAvg.toFixed(1)} (${stats.ratingCount} ratings)` : ""].filter(Boolean).join(" · ")}</p>}
+            <div data-robot-avoid="" className="flex flex-wrap items-center gap-2">
+              <StockPill product={p} />
+              {p.purchasable && p.stock_label.includes("available") && <span className="caption-3 text-muted-foreground">{cleanProductText(p.stock_label).replace(/^In stock\s*—\s*/i, "")}</span>}
+              <ProductShare key={p.id} id={p.id} name={name} />
             </div>
-            <SeasonNote />
-            <QuickFacts facts={[["Duration", p.duration_label], ["Warranty", p.warranty_label ?? null], ["Delivery format", p.activation_method ? p.activation_method.replace(/_/g, " ") : null], ["Delivery type", delivery || null], ["Delivery time", p.delivery_time]]} />
-            <div className="grid gap-3 sm:grid-cols-2">{purchase}<Button asChild variant="outline" className="h-12 rounded-lg"><Link to="/support">Contact support</Link></Button></div>
-            <BuyOnTelegram productId={p.id} />
-            <p className="caption-3 mt-4 flex items-start gap-2 text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Every payment is checked before your order is confirmed.</p>
-            {methods.length > 0 && <p className="caption-4 mt-3 text-muted-foreground">Payment: {methods.map(cleanProductText).join(", ")}</p>}
-            {reviewMinutes > 0 && <p className="caption-4 mt-2 text-muted-foreground">Typical payment review: {reviewMinutes} minutes</p>}
+            <h1 data-robot-avoid="" className="heading-5 mt-2 [overflow-wrap:anywhere] sm:heading-4">{name}</h1>
+            {stats && (stats.sold > 0 || stats.ratingCount > 0) && (
+              <div className="body-6 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
+                {stats.ratingCount > 0 && stats.ratingAvg !== null && Number.isFinite(stats.ratingAvg) &&
+                  <span className="inline-flex items-center gap-1.5"><Star weight="fill" className="text-warning" aria-hidden="true" /><strong className="text-foreground">{stats.ratingAvg.toFixed(1)}/5</strong> {stats.ratingCount} {stats.ratingCount === 1 ? "rating" : "ratings"}</span>}
+                {stats.sold > 0 && <span>{stats.sold} sold</span>}
+              </div>
+            )}
+            <div data-robot-avoid="" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <PriceTag product={p} size="lg" />
+              {p.duration_label && <span className="body-6 text-muted-foreground">{cleanProductText(p.duration_label)}</span>}
+            </div>
+            {summary && summary !== name && <p className="body-5 mt-3 whitespace-pre-line [overflow-wrap:anywhere] text-muted-foreground">{summary}</p>}
+            <div className="mt-5 hidden gap-3 sm:grid sm:grid-cols-2" data-robot-avoid="">
+              {p.purchasable && <AddToCart product={p} />}
+              {purchase}
+            </div>
+            {p.purchasable && <BuyOnTelegram productId={p.id} />}
+            {p.purchasable && <SeasonNote />}
+            <QuickFacts facts={[["Warranty", p.warranty_label], ["Activation", p.activation_method?.replace(/_/g, " ")], ["Delivery", delivery], ["Delivery time", p.delivery_time]]} />
+            <p className="body-6 mt-4 flex items-start gap-2 text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Payment is checked before delivery.</p>
+            {methods.length > 0 && <p className="body-6 mt-2 text-muted-foreground">Pay with {methods.map(cleanProductText).join(", ")}</p>}
+            {reviewMinutes > 0 && <p className="body-6 mt-1 text-muted-foreground">Payment review usually takes {reviewMinutes} {reviewMinutes === 1 ? "minute" : "minutes"}.</p>}
+            <div data-robot-avoid="" className="button-sm mt-3 flex flex-wrap gap-x-5 text-primary">
+              <Link to="/support" className="inline-flex min-h-11 items-center hover:underline">Contact support</Link>
+              <Link to="/" hash="faq" className="inline-flex min-h-11 items-center hover:underline">FAQs</Link>
+              <Link to="/terms" hash="delivery" className="inline-flex min-h-11 items-center hover:underline">Delivery policy</Link>
+              <Link to="/terms" hash="refunds" className="inline-flex min-h-11 items-center hover:underline">Refund policy</Link>
+            </div>
           </div>
         </div>
         <ProductDocumentation sections={sections} tutorialUrl={p.tutorial_url} />
         {related.length > 0 && <section className="mt-10 border-t border-border pt-8 sm:mt-16"><div className="mb-6 flex items-center justify-between gap-4"><h2 className="heading-6">You may also like</h2><Button asChild variant="ghost" size="sm"><Link to="/shop" search={{ category }}>View all</Link></Button></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">{related.map(r => <ProductCard key={r.id} product={r} />)}</div></section>}
       </main>
-      <div className="product-mobile-purchase" data-robot-floor=""><div className="container-page grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-4"><div className="min-w-0"><span className="caption-4 block truncate text-muted-foreground">{name}</span><PriceTag product={p} /></div>{purchase}</div></div>
-      <SiteFooter />
+      <div className="product-mobile-purchase" data-robot-floor="" data-robot-avoid="">
+        <div className="container-page">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <span className="caption-3 min-w-0 truncate text-muted-foreground">{name}</span>
+            <div className="shrink-0"><PriceTag product={p} /></div>
+          </div>
+          <div className={p.purchasable ? "grid grid-cols-2 gap-2" : ""}>
+            {p.purchasable && <AddToCart product={p} />}
+            {purchase}
+          </div>
+        </div>
+      </div>
+      <div className="pb-[calc(8rem+env(safe-area-inset-bottom))] sm:pb-0"><SiteFooter paymentMethods={methods} /></div>
     </div>
   );
 }
@@ -140,18 +172,32 @@ function BuyOnTelegram({ productId }: { productId: string }) {
   const { data } = useQuery({ queryKey: ["site-info"], queryFn: () => load() });
   const bot = data?.links.bot_username?.replace(/^@/, "");
   if (!bot || !/^[A-Za-z0-9_]{5,32}$/.test(bot)) return null;
-  return <a href={`https://t.me/${bot}?start=prod_${productId}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border text-sm font-semibold hover:bg-card"><TelegramLogo size={18} className="text-primary" />Buy on Telegram</a>;
+  return <a data-robot-avoid="" href={`https://t.me/${bot}?start=prod_${productId}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border text-sm font-semibold hover:bg-card"><TelegramLogo size={18} className="text-primary" />Buy on Telegram</a>;
 }
 
-/** Small fact cards (duration, warranty, delivery) shown only when the product has the value. */
+/** Product details (duration, warranty, delivery) shown only when the product has the value. */
 function QuickFacts({ facts }: { facts: Array<[string, string | null | undefined]> }) {
   const shown = facts.filter((f): f is [string, string] => !!f[1] && !!cleanProductText(f[1]));
   if (!shown.length) return null;
-  return <dl className="mb-6 grid grid-cols-2 gap-2">{shown.map(([label, value]) => <div key={label} className="min-w-0 rounded-lg border border-border bg-card px-3 py-2.5"><dt className="caption-4 text-muted-foreground">{label}</dt><dd className="body-6 mt-0.5 break-words font-semibold capitalize">{cleanProductText(value)}</dd></div>)}</dl>;
+  return (
+    <dl className="body-6 mt-5 space-y-2.5 border-y border-border py-4">
+      {shown.map(([label, value]) => (
+        <div key={label} className="grid grid-cols-[minmax(6rem,32%)_1fr] gap-3">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="min-w-0 font-medium [overflow-wrap:anywhere]">{cleanProductText(value)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 /** Seasonal coupon reminder; shown only when the coupon covers every product, so this product is surely included. */
 function SeasonNote() {
   const offer = useSeasonOffer();
-  return offer?.allProducts ? <SeasonStrip cta={false} className="mb-6" /> : null;
+  return offer?.allProducts ? (
+    <aside className="mt-4">
+      <p className="body-6 mb-2">Save {offer.percent}% with this coupon at checkout</p>
+      <SeasonCode code={offer.code} className="product-coupon" />
+    </aside>
+  ) : null;
 }

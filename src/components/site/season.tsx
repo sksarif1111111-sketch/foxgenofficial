@@ -129,7 +129,7 @@ export function SeasonCode({ code, className = "" }: { code: string; className?:
   };
   return (
     <div className={`winter-code grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl py-2 pl-4 pr-2 ${className}`}>
-      <span className="title-2 min-w-0 truncate font-mono tracking-wider" data-testid="season-code">{code}</span>
+      <span className="title-2 min-w-0 [overflow-wrap:anywhere] font-mono tracking-wider" data-testid="season-code">{code}</span>
       <button type="button" onClick={copy} className="button-sm winter-copy inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {copied ? <Check size={16} weight="bold" /> : <Copy size={16} weight="bold" />} {copied ? "Copied" : "Copy coupon"}
       </button>
@@ -244,10 +244,10 @@ export function SeasonSale() {
           </p>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h2 id="season-sale-title" className="heading-6 uppercase tracking-tight sm:heading-5">{SEASON_OFFER.saleTitle}</h2>
-            <p className="winter-percent winter-percent-sm font-mono tabular-nums" data-testid="season-sale-savings">{seasonSavingsLabel(offer.percent, SEASON_OFFER.saleRange)}</p>
+            <p className="winter-percent winter-percent-sm font-mono tabular-nums" data-testid="season-sale-savings">{seasonSavingsLabel(offer.percent, null)}</p>
           </div>
           <p className="caption-2 winter-muted mt-1.5">
-            Savings depend on your coupon. {offer.code}: {offer.percent}% off.
+            Use this coupon at checkout on {scope(offer)}.
             {offer.endsAt && <span className="hidden whitespace-nowrap sm:inline"> Ends in <SeasonCountdown endsAt={offer.endsAt} className="text-[inherit]" />.</span>}
           </p>
         </div>

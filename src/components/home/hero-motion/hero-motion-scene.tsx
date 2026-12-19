@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HERO_GROUPS, heroGroupOf, type HeroSceneProduct } from "@/lib/hero-scene";
 import { GlassPlatform } from "./glass-platform";
 import { FloatingProductTile, LogoMark, ORBIT_SECONDS } from "./floating-product-tile";
-import { fullAnimationCatalogue, catalogueWindow, liveFeaturedProducts, showcaseName } from "@/lib/animation-catalogue";
+import { animationCatalogue, catalogueWindow, liveFeaturedProducts, showcaseName } from "@/lib/animation-catalogue";
 
 const CYCLE_MS = 6500;
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
@@ -15,7 +15,7 @@ const clamp = (v: number) => Math.max(-1, Math.min(1, v));
  */
 export function HeroMotionScene<T extends HeroSceneProduct>({ products, loading, children }: { products: T[]; loading: boolean; children?: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const catalogue = useMemo(() => fullAnimationCatalogue(products), [products]);
+  const catalogue = useMemo(() => animationCatalogue(products), [products]);
   const [index, setIndex] = useState(0);
   const [ringIndex, setRingIndex] = useState(0);
   const featured = useMemo(() => liveFeaturedProducts(products), [products]);

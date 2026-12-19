@@ -29,7 +29,7 @@ import {
   type ShopCatalog,
 } from "@/lib/shop.functions";
 import { ProductBanner } from "@/components/site/product-banner";
-import { SeasonStrip } from "@/components/site/season";
+import { cartItems, consumeCartLine, validUnits } from "@/lib/store-cart";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ProductLogo } from "@/components/site/product-logo";
@@ -39,13 +39,13 @@ import { cleanProductText } from "@/lib/product-content";
 import { ProofUpload, type ProofFile } from "@/components/site/proof-upload";
 import { validDeliveryEmails, customerErrorMessage, canReviewCheckout } from "@/lib/store-order.policy";
 import { paymentDisplayName, paymentReferenceLabel } from "@/lib/payment-display";
-import { QUANTITY_PICKS } from "@/lib/telegram-marketplace.policy";
+import { MAX_ORDER_UNITS, QUANTITY_PICKS } from "@/lib/telegram-marketplace.policy";
 import { UpiQr } from "@/components/site/upi-qr";
 import { ReviewCountdown } from "@/components/site/review-countdown";
 import { CouponBox, type AppliedCoupon } from "@/components/site/coupon-box";
 import { useCurrency } from "@/components/site/currency-provider";
 
-type ShopSearch = { product?: string; category?: string; q?: string; buy?: boolean; view?: "orders" };
+type ShopSearch = { product?: string; category?: string; q?: string; buy?: boolean; cart?: boolean; view?: "orders" };
 
 export const Route = createFileRoute("/shop")({
   validateSearch: (s: Record<string, unknown>): ShopSearch => ({
@@ -53,6 +53,7 @@ export const Route = createFileRoute("/shop")({
     category: typeof s.category === "string" ? s.category : undefined,
     q: typeof s.q === "string" && s.q.trim() ? s.q.trim().slice(0, 80) : undefined,
     buy: s.buy === true || s.buy === "true" || s.buy === "1" || s.buy === 1 ? true : undefined,
+    cart: s.cart === true || s.cart === "true" ? true : undefined,
     view: s.view === "orders" ? "orders" : undefined,
   }),
   head: () => ({
@@ -176,6 +177,12 @@ function Stepper({ step }: { step: Step }) {
 }
 
 function ShopPage() {
+  const { product, cart, buy, view } = Route.useSearch();
+  // Re-read the catalogue and isolate payment state when a new product is opened from /shop.
+  return <ShopFlow key={JSON.stringify([product, cart, buy, view])} />;
+}
+
+function ShopFlow() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/shop" });
   const loadCatalog = useServerFn(shopCatalog);
@@ -243,18 +250,23 @@ function ShopPage() {
     const match = catalog.products.find((p) => p.id === search.product);
     if (match) {
       setProduct(match);
-      setQuantity(match.min_units);
-      setCustomQty(null);
+      const saved = search.cart && search.buy ? cartItems().find(item => item.id === match.id) : undefined;
+      const units = saved?.quantity ?? match.min_units;
+      setQuantity(units);
+      const preset = QUANTITY_PICKS.some(n => n === units) && validUnits(units, match);
+      setCustomQty(preset ? null : String(units));
       if (search.buy && match.purchasable && !signedIn) {
         setStep("detail");
         pendingStep.current = "quantity";
         if (promptedProduct.current !== match.id) {
           promptedProduct.current = match.id;
-          openSignIn(`/shop?product=${match.id}&buy=true`);
+          openSignIn(`/shop?product=${match.id}&buy=true${search.cart ? "&cart=true" : ""}`);
         }
       } else setStep(search.buy && match.purchasable ? "quantity" : "detail");
+    } else {
+      setError("This product is no longer listed. Please select another product.");
     }
-  }, [catalog, search.product, search.buy, ready, signedIn, openSignIn]);
+  }, [catalog, search.product, search.buy, search.cart, ready, signedIn, openSignIn]);
 
   useEffect(() => {
     if (signedIn && pendingStep.current) {
@@ -267,7 +279,7 @@ function ShopPage() {
     if (!product || !ready) return;
     if (!signedIn) {
       pendingStep.current = next;
-      openSignIn(`/shop?product=${product.id}&buy=true`);
+      openSignIn(`/shop?product=${product.id}&buy=true${search.cart ? "&cart=true" : ""}`);
       return;
     }
     setStep(next);
@@ -351,7 +363,10 @@ function ShopPage() {
     setStep("list");
     setProduct(null);
     setDraft(null);checkoutKey.current='';setCoupon(null);
-    if (search.product) void navigate({ search: (prev) => ({ ...prev, product: undefined }) });
+    pendingStep.current = null;
+    setMethod(null);
+    setError(null);
+    if (search.product || search.view) void navigate({ search: { category: search.category, q: search.q } });
   };
 
   const unitPrice = method
@@ -360,8 +375,16 @@ function ShopPage() {
   const totalCurrency: "INR" | "USDT" = method ? (method.currency === "INR" ? "INR" : "USDT") : currency === "INR" ? "INR" : "USDT";
   const total = unitPrice === null ? null : coupon && coupon.currency === totalCurrency ? coupon.total : unitPrice * quantity;
   const refLabel = method?.reference_label && !/transaction/i.test(method.reference_label) ? method.reference_label : paymentReferenceLabel(method);
-  const typedQty = Number(customQty);
-  const qtyValid = customQty === null || (customQty.trim() !== "" && Number.isInteger(typedQty) && !!product && typedQty >= product.min_units && typedQty <= product.max_units);
+  const maxUnits = Math.min(product?.max_units ?? 0, MAX_ORDER_UNITS);
+  const qtyValid = !!product && validUnits(quantity, product)
+    && (customQty === null || (/^\d+$/.test(customQty) && Number(customQty) === quantity));
+  const changeQuantity = (next: number) => {
+    if (quantity !== next) {
+      setCoupon(null);
+      checkoutKey.current = "";
+      setQuantity(next);
+    }
+  };
   const walletShort = method?.provider === "wallet" && total !== null && (wallet?.balance ?? 0) < total;
   const fmtMoney = (value: number) => (totalCurrency === "INR" ? `₹${value.toFixed(2)}` : `${value.toFixed(2)} USDT`);
   const inCheckout = ["quantity", "review", "pay", "email", "done"].includes(step);
@@ -416,9 +439,11 @@ function ShopPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SiteNav
+        hideCart={step !== "list"}
         right={
           <Button variant="ghost"
             type="button"
+            aria-label="My orders"
             onClick={() => {
               setStep("orders");
               void refreshOrders();
@@ -478,22 +503,22 @@ function ShopPage() {
           </p>
         )}
 
-        {!user && ready && step !== "list" && step !== "detail" && <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"><p className="text-sm">Sign in to place or track your website order.</p><SignInButton redirect={product ? `/shop?product=${product.id}&buy=true` : "/shop?view=orders"}>Sign in / Create account</SignInButton></div>}
+        {!user && ready && step !== "list" && step !== "detail" && <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4"><p className="text-sm">Sign in to place or track your website order.</p><SignInButton redirect={product ? `/shop?product=${product.id}&buy=true${search.cart ? "&cart=true" : ""}` : "/shop?view=orders"}>Sign in / Create account</SignInButton></div>}
 
         {/* LIST */}
         {step === "list" && (
           <div className="space-y-6">
-            {!query && category === "all" && <SeasonStrip cta={false} />}
-            {catalog && !query && category === "all" && <ProductBanner products={catalog.products} label="Products available now" />}
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
               <label className="relative flex-1">
                 <span className="sr-only">Search products</span>
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
+                  type="search"
+                  maxLength={80}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search Gemini, Lovable, Office…"
-                  className="h-11 w-full rounded-xl border border-input bg-card pl-10 pr-4 text-sm shadow-soft outline-none focus:border-primary focus:ring-2 focus:ring-ring/20"
+                  placeholder="Search products"
+                  className="h-11 w-full rounded-xl border border-input bg-card pl-10 pr-4 text-base shadow-soft outline-none focus:border-primary focus:ring-2 focus:ring-ring/20"
                 />
               </label>
               <div className="flex gap-2">
@@ -519,13 +544,14 @@ function ShopPage() {
                 </Button>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div role="group" aria-label="Filter products by category" className="flex gap-2 overflow-x-auto pb-2 sm:flex-wrap">
               {[{ id: "all", label: "All", count: catalog?.products.length ?? 0 }, ...categories].map((c) => (
                 <Button variant="ghost"
                   key={c.id}
+                  aria-pressed={category === c.id}
                   type="button"
                   onClick={() => void navigate({ search: (prev) => ({ ...prev, category: c.id === "all" ? undefined : c.id }) })}
-                  className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition ${
+                  className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition ${
                     category === c.id ? "border-ink bg-ink text-ink-foreground" : "border-border bg-card hover:border-foreground/20"
                   }`}
                 >
@@ -534,6 +560,7 @@ function ShopPage() {
                 </Button>
               ))}
             </div>
+            {catalog && !query && category === "all" && <ProductBanner products={catalog.products} label="Products available now" />}
             {!catalog ? (
               <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
                 {Array.from({ length: 8 }).map((_, i) => (
@@ -634,10 +661,10 @@ function ShopPage() {
                     <Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                     <span className="text-muted-foreground">Access details are emailed after the owner confirms your payment.</span>
                   </li>
-                  {catalog && catalog.methods.length > 0 && (
+                  {availableMethods.length > 0 && (
                     <li className="flex items-start gap-3">
                       <Wallet className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                      <span className="text-muted-foreground">Pay with {catalog.methods.map(paymentDisplayName).join(", ")}.</span>
+                      <span className="text-muted-foreground">Pay with {availableMethods.map(paymentDisplayName).join(", ")}.</span>
                     </li>
                   )}
                 </ul>
@@ -672,16 +699,16 @@ function ShopPage() {
                       <dd className="font-medium tabular-nums">{unitPrice === null ? product.price_label : fmtMoney(unitPrice)}</dd>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <dt className="text-muted-foreground">Available</dt>
+                      <dt className="text-muted-foreground">Order limit</dt>
                       <dd className="font-semibold tabular-nums">
-                        {product.max_units}
+                        {maxUnits}
                         {product.min_units > 1 ? <span className="font-normal text-muted-foreground"> · minimum {product.min_units}</span> : null}
                       </dd>
                     </div>
                   </dl>
                   <div className="mt-5 grid grid-cols-3 gap-2">
                     {QUANTITY_PICKS.map((n) => {
-                      const allowed = n >= product.min_units && n <= product.max_units;
+                      const allowed = validUnits(n, product);
                       const picked = customQty === null && quantity === n;
                       return (
                         <Button variant="ghost"
@@ -689,7 +716,7 @@ function ShopPage() {
                           type="button"
                           disabled={!allowed}
                           aria-pressed={picked}
-                          onClick={() => { setQuantity(n); setCustomQty(null); }}
+                          onClick={() => { changeQuantity(n); setCustomQty(null); }}
                           className={`h-12 rounded-lg border text-base font-semibold tabular-nums ${picked ? "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground" : "border-border hover:bg-muted"}`}
                         >
                           {n}×
@@ -707,24 +734,24 @@ function ShopPage() {
                   </div>
                   {customQty !== null && (
                     <label className="mt-4 block text-sm font-medium">
-                      Type your quantity ({product.min_units}–{product.max_units})
+                      Type your quantity ({product.min_units}–{maxUnits})
                       <input
                         type="number"
                         inputMode="numeric"
                         aria-label="Quantity"
                         autoFocus
                         min={product.min_units}
-                        max={product.max_units}
+                        max={maxUnits}
                         value={customQty}
                         onChange={(event) => {
                           setCustomQty(event.target.value);
                           const next = Number(event.target.value);
-                          if (event.target.value.trim() !== "" && Number.isInteger(next) && next >= product.min_units && next <= product.max_units) setQuantity(next);
+                          if (/^\d+$/.test(event.target.value) && validUnits(next, product)) changeQuantity(next);
                         }}
                         onKeyDown={(event) => { if (event.key === "Enter" && qtyValid) enterCheckout("review"); }}
                         className="mt-1.5 h-12 w-full rounded-xl border border-input bg-card text-center font-display text-xl font-bold tabular-nums"
                       />
-                      {!qtyValid && <span role="alert" className="mt-1.5 block text-xs font-normal text-destructive">Only {product.max_units} available. Enter a whole number from {product.min_units} to {product.max_units}.</span>}
+                      {!qtyValid && <span role="alert" className="mt-1.5 block text-xs font-normal text-destructive">Enter a whole number from {product.min_units} to {maxUnits}.</span>}
                     </label>
                   )}
                   <dl className="mt-5 space-y-2 border-t border-border pt-4 text-sm">
@@ -756,7 +783,7 @@ function ShopPage() {
                       <Button variant="ghost"
                         key={m.id}
                         type="button"
-                        onClick={() => setMethod(m)}
+                        onClick={() => { if (method?.id !== m.id) { checkoutKey.current = ""; setCoupon(null); } setMethod(m); }}
                         className={`flex h-auto w-full min-w-0 items-start justify-between gap-3 whitespace-normal rounded-xl border px-4 py-3.5 text-left text-sm transition ${
                           method?.id === m.id ? "border-primary bg-accent ring-1 ring-primary" : "border-border hover:bg-muted"
                         }`}
@@ -784,7 +811,7 @@ function ShopPage() {
                   <div data-robot-avoid="order" className="mt-8 flex flex-wrap gap-2">
                     <Button variant="ghost"
                       type="button"
-                      disabled={busy || !method || !user || walletShort || !product.purchasable || quantity<product.min_units || quantity>product.max_units}
+                      disabled={busy || !method || !user || walletShort || !product.purchasable || !qtyValid}
                       onClick={() =>
                         void run(async () => {
                           if (!method) return;
@@ -792,6 +819,7 @@ function ShopPage() {
                           const order = await place({
                             data: { productId: product.id, quantity, paymentMethodId: method.id, checkoutKey:checkoutKey.current, ...(coupon ? { couponCode: coupon.code } : {}) },
                           });
+                          if (search.cart) consumeCartLine(product.id, quantity);
                           setDraft(order);
                           if (method?.provider === "wallet") {
                             await refreshWallet();
@@ -1016,7 +1044,7 @@ function ShopPage() {
           </div>
         )}
       </main>
-      <SiteFooter />
+      <SiteFooter paymentMethods={(product ? availableMethods : catalog?.methods)?.filter(m => m.provider !== "wallet").map(paymentDisplayName)} />
     </div>
   );
 }

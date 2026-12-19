@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { AddToCart } from "./store-cart";
 import { Link } from "@tanstack/react-router";
 import type { ShopCatalog } from "@/lib/shop.functions";
 import { ProductLogo } from "@/components/site/product-logo";
@@ -14,7 +16,7 @@ export function StockPill({ product }: { product: CatalogProduct }) {
       ? "bg-warning/15 text-warning-foreground"
       : "bg-muted text-muted-foreground";
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-medium sm:gap-1.5 sm:px-2 sm:text-[11px] ${tone}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium sm:gap-1.5 sm:px-2 sm:text-[11px] ${tone}`}>
       <span className="size-1 rounded-full bg-current sm:size-1.5" />
       {product.purchasable ? "In stock" : product.availability === "coming_soon" ? "Coming soon" : "Sold out"}
     </span>
@@ -40,16 +42,18 @@ export function PriceTag({ product, size = "md" }: { product: CatalogProduct; si
 export function ProductCard({ product, onOpen }: { product: CatalogProduct; onOpen?: () => void; footnote?: string; ribbon?: string }) {
   const { currency, priceParts } = useCurrency();
   const parts = priceParts(product, currency);
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const body = (
     <>
       <div className="catalog-card-image">
-        {product.image_url ? (
-          <img src={product.image_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
+        {product.image_url && failedImage !== product.image_url ? (
+          <img src={product.image_url} alt="" onError={() => setFailedImage(product.image_url)} loading="lazy" decoding="async" className="h-full w-full object-contain" />
         ) : (
           <ProductLogo name={cleanProductText(product.name)} logoUrl={product.logo_url} emoji={null} size="lg" />
         )}
       </div>
       <div className="catalog-card-content">
+        <div><StockPill product={product} /></div>
         <h3 className="catalog-card-name">{cleanProductText(product.name)}</h3>
         <div className="catalog-card-price">
           {!parts ? <span className="caption-3 text-muted-foreground">Price on request</span> : (
@@ -64,9 +68,11 @@ export function ProductCard({ product, onOpen }: { product: CatalogProduct; onOp
   );
   return <article className="catalog-card" data-robot-point="">
     {onOpen ? <Button variant="ghost" onClick={onOpen} className="contents">{body}</Button> : <Link to="/product/$productId" params={{ productId: product.id }} className="contents">{body}</Link>}
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-3">
-      <StockPill product={product} />
-      {product.purchasable ? <Button asChild size="sm"><Link to="/shop" search={{product:product.id,buy:true}}>Buy</Link></Button> : <Button size="sm" variant="outline" disabled>{product.availability==='coming_soon'?'Coming soon':'Out of stock'}</Button>}
-    </div>
+    {product.purchasable && (
+      <div data-robot-avoid="" className="flex items-center gap-1.5 px-0.5 pb-1 sm:gap-2 sm:px-2 sm:pb-2">
+        <AddToCart product={product} compact />
+        <Button asChild className="h-11 min-w-0 flex-1 px-2"><Link to="/shop" search={{ product: product.id, buy: true }} aria-label={"Buy " + cleanProductText(product.name)}>Buy</Link></Button>
+      </div>
+    )}
   </article>;
 }
