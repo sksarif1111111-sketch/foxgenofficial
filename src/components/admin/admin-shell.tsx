@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
+  ArrowLeft,
   AlertTriangle,
   BadgeCheck,
   BarChart3,
@@ -372,6 +373,19 @@ export function AdminShell({
             <ThemeToggle />
           </div>
         </div>
+        {active !== "Dashboard" && (
+          <div className="px-4 pb-3 sm:px-6 lg:px-10">
+            {onSelect ? (
+              <button type="button" onClick={() => onSelect("Dashboard")} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-accent">
+                <ArrowLeft className="size-4" aria-hidden="true" /> Back to dashboard
+              </button>
+            ) : (
+              <Link to="/hub-admin" search={{ section: "Dashboard" }} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-accent">
+                <ArrowLeft className="size-4" aria-hidden="true" /> Back to dashboard
+              </Link>
+            )}
+          </div>
+        )}
       </header>
       <main className={`min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-10 ${tone === "violet" ? "surface-violet min-h-[calc(100vh-4rem)]" : ""}`}>
         <div className="mb-8 flex items-start gap-3 animate-fade-up">
