@@ -2128,24 +2128,73 @@ body::before {
 .hm-restored { height: 380px; --orbit-r: 33cqi; --orbit-y: 66%; --featured-y: 9%; }
 .hm-restored .hm-plane { width: 66%; top: 75%; }
 .hm-restored .hm-orbit-inner { --orbit-r: 22cqi; --orbit-y: 62%; }
-.hm-robot { position: absolute; left: 50%; top: 58%; width: min(58cqi, 26rem); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
-.hm-robot-float { position: absolute; inset: 0; transform-origin: 50% 80%; animation: hm-robot-float 7s ease-in-out infinite; will-change: transform; }
+.hm-robot { position: absolute; left: 50%; top: 58%; width: min(58cqi, 26rem); aspect-ratio: 1; pointer-events: none;
+  translate: calc(-50% + var(--hm-px, 0) * 10px) calc(-50% + var(--hm-py, 0) * 6px); }
+/* The robot moves in layers (slow sideways drift, float, a short giggle) so the loop never looks mechanical. */
+.hm-robot-layer { position: absolute; inset: 0; }
+.hm-robot-enter { animation: hm-robot-enter 1200ms cubic-bezier(0.22, 1, 0.36, 1) 150ms backwards; }
+.hm-robot-drift { animation: hm-robot-drift 13s ease-in-out infinite; will-change: transform; }
+.hm-robot-float { transform-origin: 50% 80%; animation: hm-robot-float 7s ease-in-out infinite; will-change: transform; }
+.hm-robot-giggle { transform-origin: 45% 72%; animation: hm-robot-giggle 10s linear infinite; }
 .hm-robot-img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 18px 26px color-mix(in oklch, var(--brand-violet) 35%, transparent)); user-select: none; }
-.hm-robot-face { position: absolute; left: 33%; top: 18%; width: 26%; height: 20%; border-radius: 9999px; mix-blend-mode: screen;
-  background: radial-gradient(closest-side, color-mix(in oklch, var(--primary) 55%, oklch(0.9 0.12 200)), transparent);
-  opacity: 0.15; animation: hm-robot-smile 3.5s ease-in-out infinite; }
-@keyframes hm-robot-float {
-  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
-  38% { transform: translateY(-10px) rotate(1.5deg); }
-  44% { transform: translateY(-14px) rotate(1.5deg); }
-  48% { transform: translateY(-9px) rotate(1deg); }
-  52% { transform: translateY(-14px) rotate(1.5deg); }
-  56% { transform: translateY(-9px) rotate(1deg); }
-  70% { transform: translateY(-4px) rotate(-0.5deg); }
+.hm-robot-shadow { position: absolute; left: 50%; top: 97%; width: 62%; height: 7%; translate: -50% -50%; border-radius: 9999px;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--brand-violet) 45%, transparent), transparent); opacity: 0.6;
+  animation: hm-robot-shadow 7s ease-in-out infinite; }
+.hm-robot-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hm-face-line { fill: none; stroke: var(--robot-glow); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.hm-face-halo { fill: none; stroke: var(--robot-glow); stroke-width: 18; stroke-linecap: round; stroke-opacity: 0.22; }
+.hm-face-eye, .hm-face-laugh { fill: var(--robot-glow); transform-box: fill-box; transform-origin: center; }
+.hm-face-squeeze { transform-box: fill-box; transform-origin: center; animation: hm-face-squeeze 10s linear infinite; }
+.hm-face-bob { animation: hm-face-bob 3.2s ease-in-out infinite; }
+.hm-face-happy { animation: hm-face-happy 10s linear infinite; }
+.hm-face-open { opacity: 0; animation: hm-face-open 10s linear infinite; }
+.hm-face-look { animation: hm-face-look 10s ease-in-out infinite; }
+.hm-face-eye { animation: hm-face-blink 10s linear infinite; }
+.hm-face-laugh { opacity: 0; transform-origin: 50% 0%; animation: hm-face-laugh 10s linear infinite; }
+.hm-robot-glow { position: absolute; left: var(--x); top: var(--y); width: var(--s); aspect-ratio: 1; translate: -50% -50%; border-radius: 9999px;
+  background: radial-gradient(closest-side, color-mix(in oklch, var(--robot-glow) 75%, transparent), transparent); opacity: 0.18;
+  animation: hm-robot-pulse var(--d, 3s) ease-in-out var(--delay, 0s) infinite; }
+.hm-robot-glow.is-violet { background: radial-gradient(closest-side, color-mix(in oklch, var(--brand-violet) 80%, transparent), transparent); }
+.hm-robot-visor { position: absolute; left: 35.2%; top: 19.2%; width: 19.2%; height: 16.2%; border-radius: 9999px; overflow: hidden; }
+.hm-robot-sheen { position: absolute; top: -20%; left: 0; width: 34%; height: 140%;
+  background: linear-gradient(90deg, transparent, var(--robot-sheen), transparent);
+  transform: translateX(-170%) skewX(-18deg); animation: hm-robot-sheen 6.5s ease-in-out infinite; }
+.hm-robot-pop, .hm-robot-spark { position: absolute; aspect-ratio: 1; opacity: 0;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.hm-robot-pop { left: 61%; top: 24%; width: 3.6%; background: var(--robot-glow);
+  animation: hm-robot-pop 4.7s ease-out var(--delay, 0s) infinite; }
+.hm-robot-spark { left: var(--x); top: var(--y); width: var(--s); translate: -50% -50%; background: var(--robot-spark);
+  animation: hm-robot-spark 3.8s ease-in-out var(--delay, 0s) infinite; }
+.hm-robot-comet { position: absolute; left: -22%; top: 2%; width: 16%; height: 2px; border-radius: 9999px; rotate: 24deg; opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--robot-spark)); animation: hm-robot-comet 9s ease-in infinite; }
+:root { --robot-glow: oklch(0.86 0.13 200); --robot-sheen: oklch(1 0 0 / 22%); --robot-spark: var(--primary); }
+.dark { --robot-spark: oklch(0.95 0.05 215); }
+@keyframes hm-robot-enter { from { opacity: 0; transform: translateY(36px) scale(0.86); } to { opacity: 1; transform: none; } }
+@keyframes hm-robot-drift { 0%, 100% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
+@keyframes hm-robot-float { 0%, 100% { transform: translateY(0) rotate(-1.6deg); } 50% { transform: translateY(-13px) rotate(1.4deg); } }
+@keyframes hm-robot-shadow { 0%, 100% { opacity: 0.6; transform: scaleX(1); } 50% { opacity: 0.35; transform: scaleX(0.84); } }
+@keyframes hm-robot-giggle {
+  0%, 85%, 99%, 100% { transform: none; }
+  87% { transform: translateY(-4px) rotate(-0.8deg); } 89% { transform: translateY(1px) rotate(0.4deg); }
+  91% { transform: translateY(-4px) rotate(-0.8deg); } 93% { transform: translateY(1px) rotate(0.4deg); }
+  95% { transform: translateY(-3px) rotate(-0.5deg); } 97% { transform: translateY(0); }
 }
-@keyframes hm-robot-smile { 0%, 100% { opacity: 0.12; } 50% { opacity: 0.6; } }
+/* Face cycle, 10s: happy eyes, a blink, round eyes glance at the phone and blink, then a laugh. */
+@keyframes hm-face-happy { 0%, 50%, 83%, 100% { opacity: 1; } 53%, 80% { opacity: 0; } }
+@keyframes hm-face-open { 0%, 50%, 83%, 100% { opacity: 0; } 53%, 80% { opacity: 1; } }
+@keyframes hm-face-squeeze { 0%, 23%, 27%, 100% { transform: scaleY(1); } 25% { transform: scaleY(0.15); } }
+@keyframes hm-face-look { 0%, 56%, 80%, 100% { transform: translateX(0); } 61%, 76% { transform: translateX(7px); } }
+@keyframes hm-face-blink { 0%, 64%, 67%, 72%, 75%, 100% { transform: scaleY(1); } 65.5%, 73.5% { transform: scaleY(0.1); } }
+@keyframes hm-face-laugh { 0%, 85%, 99%, 100% { opacity: 0; transform: scaleY(0.6); } 87%, 91%, 95% { opacity: 1; transform: scaleY(1); } 89%, 93% { opacity: 1; transform: scaleY(0.75); } 97% { opacity: 0.6; transform: scaleY(0.6); } }
+@keyframes hm-face-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+@keyframes hm-robot-pulse { 0%, 100% { opacity: 0.15; transform: scale(0.9); } 50% { opacity: 0.75; transform: scale(1.12); } }
+@keyframes hm-robot-sheen { 0%, 55% { transform: translateX(-170%) skewX(-18deg); } 78%, 100% { transform: translateX(420%) skewX(-18deg); } }
+@keyframes hm-robot-pop { 0% { opacity: 0; transform: translate(0, 0) scale(0.3) rotate(0deg); } 18% { opacity: 1; } 70% { opacity: 0.8; } 100% { opacity: 0; transform: translate(var(--pop-x, 0%), -620%) scale(1.1) rotate(90deg); } }
+@keyframes hm-robot-spark { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+@keyframes hm-robot-comet { 0%, 72% { opacity: 0; transform: translateX(0); } 76% { opacity: 1; } 88%, 100% { opacity: 0; transform: translateX(520%); } }
 @media (width < 640px) { .hm-restored { height: 360px; } .hm-robot { width: 68cqi; top: 60%; } }
 @media (width >= 640px) { .hm-restored { height: 520px; --orbit-r: 34cqi; } }
 @media (width >= 1024px) { .hm-restored { height: 40rem; --orbit-r: 36cqi; } }
-.hm-root[data-lite] .hm-robot-float, .hm-root[data-lite] .hm-robot-face { animation: none; }
-@media (prefers-reduced-motion: reduce) { .hm-robot-float, .hm-robot-face { animation: none; } }
+/* Slow phones keep the still robot with its happy face; small phones drop the extra stars and the comet. */
+.hm-root[data-lite] .hm-robot .hm-anim { animation: none; }
+@media (width < 640px) { .hm-robot-spark.is-extra, .hm-robot-comet { display: none; } }

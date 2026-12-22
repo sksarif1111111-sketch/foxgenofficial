@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HERO_GROUPS, heroGroupOf, type HeroSceneProduct } from "@/lib/hero-scene";
 import { GlassPlatform } from "./glass-platform";
 import { FloatingProductTile, LogoMark, ORBIT_SECONDS } from "./floating-product-tile";
-import robot from "@/assets/hero-robot.webp.asset.json";
+import { HeroRobot } from "./hero-robot";
 import { animationCatalogue, catalogueWindow, liveFeaturedProducts, showcaseName } from "@/lib/animation-catalogue";
 
 const CYCLE_MS = 6500;
@@ -98,12 +98,7 @@ export function HeroMotionScene<T extends HeroSceneProduct>({ products, loading,
           <div className="hm-world">
             <GlassPlatform />
             {/* Smiling robot on its moon, in the brand blue and violet; the product tiles circle it. */}
-            <div className="hm-robot" data-testid="hero-robot">
-              <div className="hm-robot-float hm-anim">
-                <img src={robot.url} alt="" width={800} height={800} decoding="async" fetchPriority="high" draggable={false} className="hm-robot-img" />
-                <span className="hm-robot-face hm-anim" />
-              </div>
-            </div>
+            <HeroRobot />
             {floating.length > 0 && (
               <div className="hm-orbit" style={{ ["--orbit-dur" as string]: `${ORBIT_SECONDS}s` }}>
                 <div className="hm-orbit-spin hm-anim">
