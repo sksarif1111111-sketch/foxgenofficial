@@ -2200,7 +2200,7 @@ body::before {
 .dark { --robot-spark: oklch(0.95 0.05 215); }
 @keyframes hm-robot-enter { from { opacity: 0; transform: translateY(36px) scale(0.86); } to { opacity: 1; transform: none; } }
 @keyframes hm-robot-drift { 0%, 100% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
-@keyframes hm-robot-float { 0%, 100% { transform: translateY(6px) rotate(-1.6deg); } 50% { transform: translateY(-16px) rotate(1.4deg); } }
+@keyframes hm-robot-float { 0%, 100% { transform: translateY(4px) rotate(-1.4deg); } 50% { transform: translateY(-9px) rotate(1.2deg); } }
 @keyframes hm-robot-shadow { 0%, 100% { opacity: 0.6; transform: scaleX(1); } 50% { opacity: 0.35; transform: scaleX(0.84); } }
 @keyframes hm-robot-giggle {
   0%, 85%, 99%, 100% { transform: none; }
@@ -2227,3 +2227,17 @@ body::before {
 /* Slow phones keep the still robot with its happy face; small phones drop the extra stars and the comet. */
 .hm-root[data-lite] .hm-robot .hm-anim { animation: none; }
 @media (width < 640px) { .hm-robot-spark.is-extra, .hm-robot-comet { display: none; } }
+
+/* Hero spacing (owner, Dec 23 2026): nothing may touch. Everything is sized from one unit (--u, 1% of the
+   stage) so the robot, the inner circle and the outer circle always keep a clear gap, on every screen.
+   Robot reaches 24u from the centre, inner logos sit at 33u, outer at 45u, a logo tile is 9.8u wide.
+   The product box above the circle is removed. */
+.hm-restored { --u: 1cqi; --orbit-r: calc(var(--u) * 45); --orbit-y: 50%; }
+.hm-restored .hm-orbit-inner { --orbit-r: calc(var(--u) * 33); --orbit-y: 50%; }
+@media (width >= 640px) { .hm-restored { --u: min(1cqi, 5.1px); } }
+@media (width >= 1024px) { .hm-restored { --u: min(1cqi, 0.4rem); } }
+.hm-restored .hm-robot { width: calc(var(--u) * 50); top: 50%; }
+.hm-restored .hm-orbit-tile { width: calc(var(--u) * 9.8); height: calc(var(--u) * 9.8); border-radius: calc(var(--u) * 2.6); }
+.hm-restored .hm-orbit-logo { width: calc(var(--u) * 6.2); height: calc(var(--u) * 6.2); }
+.hm-restored .hm-floor-glow { top: 72%; }
+.hm-restored .hm-slot { display: none; }
