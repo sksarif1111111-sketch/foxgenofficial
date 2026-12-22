@@ -2134,8 +2134,9 @@ body::before {
 .hm-restored .hm-orbit-spin::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--orbit-r) * 2); aspect-ratio: 1; translate: -50% -50%;
   border-radius: 9999px; border: 1.5px dashed color-mix(in oklch, var(--primary) 34%, transparent); }
 .hm-restored .hm-orbit-inner .hm-orbit-spin::before { border-style: solid; border-color: color-mix(in oklch, var(--brand-violet) 26%, transparent); }
-.hm-restored .hm-orbit-slot { transform: rotate(var(--a)) translateY(calc(var(--orbit-r) * -1)) rotate(calc(var(--a) * -1)); }
-.hm-restored .hm-orbit-counter { animation-name: hm-orbit; }
+/* Both turn around the ring centre (0 0), not their own box, so the path is a true circle. */
+.hm-restored .hm-orbit-slot { transform-origin: 0 0; transform: rotate(var(--a)) translateY(calc(var(--orbit-r) * -1)) rotate(calc(var(--a) * -1)); }
+.hm-restored .hm-orbit-counter { transform-origin: 0 0; animation-name: hm-orbit; }
 .hm-restored .hm-orbit-inner .hm-orbit-spin { animation-direction: reverse; }
 .hm-restored .hm-orbit-inner .hm-orbit-counter { animation-direction: normal; }
 .hm-restored .hm-orbit-untilt { transform: none; }
@@ -2220,7 +2221,7 @@ body::before {
 @keyframes hm-robot-pop { 0% { opacity: 0; transform: translate(0, 0) scale(0.3) rotate(0deg); } 18% { opacity: 1; } 70% { opacity: 0.8; } 100% { opacity: 0; transform: translate(var(--pop-x, 0%), -620%) scale(1.1) rotate(90deg); } }
 @keyframes hm-robot-spark { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
 @keyframes hm-robot-comet { 0%, 72% { opacity: 0; transform: translateX(0); } 76% { opacity: 1; } 88%, 100% { opacity: 0; transform: translateX(520%); } }
-@media (width < 640px) { .hm-restored { height: 360px; --orbit-y: 60%; } .hm-restored .hm-orbit-inner { --orbit-y: 60%; } .hm-robot { width: 62cqi; top: 60%; } }
+@media (width < 640px) { .hm-restored { height: 360px; --orbit-y: 60%; --orbit-max: 116px; --featured-y: 12%; } .hm-restored .hm-orbit-inner { --orbit-y: 60%; } .hm-robot { width: 62cqi; top: 60%; } }
 @media (width >= 640px) { .hm-restored { height: 520px; --orbit-max: 190px; } }
 @media (width >= 1024px) { .hm-restored { height: 40rem; --orbit-max: 15rem; } }
 /* Slow phones keep the still robot with its happy face; small phones drop the extra stars and the comet. */
