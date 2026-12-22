@@ -30,6 +30,7 @@ import { MembersPanel, TasksPanel, type TaskFilter } from "@/components/admin/bo
 import { ExtensionAccessForm, ExtensionAccessHeader } from "@/components/admin/extension-access";
 import { ExtensionRelease } from "@/components/admin/extension-release";
 import { BuyingPanel, ShopProductsPanel, WalletPanel } from "@/components/admin/shop-panels";
+import { InstallApp } from "@/components/admin/install-app";
 import { ManagementDashboard } from "@/components/admin/management-dashboard";
 import { BroadcastPanel } from "@/components/admin/broadcast-panel";
 import { Button } from "@/components/ui/button";
@@ -279,7 +280,7 @@ function HubAdmin() {
         </div>
       )}
 
-      {section === "Dashboard" && <BotDashboardPanel onOpen={openSection} />}
+      {section === "Dashboard" && <><InstallApp /><BotDashboardPanel onOpen={openSection} /></>}
       {section === "Analytics" && <ManagementDashboard onOpen={openSection} />}
       {section === "Offers" && <OffersPanel notify={setFlash} />}
       {section === "Coupons" && <CouponsPanel notify={setFlash} onAnnounce={(text) => { setBroadcast(text); openSection("Broadcast"); }} />}

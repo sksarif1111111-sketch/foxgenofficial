@@ -49,7 +49,7 @@ export function InstallApp() {
   };
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5 shadow-soft" aria-labelledby="install-title" data-testid="install-app">
+    <section className="mb-6 rounded-xl border border-border bg-card p-5 shadow-soft" aria-labelledby="install-title" data-testid="install-app">
       <div className="flex items-center gap-3">
         <Smartphone className="size-5 text-primary" />
         <h3 id="install-title" className="font-semibold">Install the dashboard app</h3>

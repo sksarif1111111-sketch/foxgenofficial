@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { InstallApp } from "@/components/admin/install-app";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUpRight, CircleCheck, Database, Download, KeyRound, PackageCheck, RefreshCw, ShoppingBag, Users } from "lucide-react";
@@ -114,7 +113,6 @@ export function ManagementDashboard({ onOpen }: { onOpen: (section: Target) => v
           </button>
         ))}
       </section>
-      <InstallApp />
       <section className="rounded-xl border border-border bg-card p-5 shadow-soft" aria-labelledby="downloads-title">
         <div className="flex items-center gap-3">
           <Download className="size-5 text-primary" />
