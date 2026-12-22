@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { HERO_GROUPS, heroGroupOf, type HeroSceneProduct } from "@/lib/hero-scene";
 import { GlassPlatform } from "./glass-platform";
 import { FloatingProductTile, LogoMark, ORBIT_SECONDS } from "./floating-product-tile";
+import robot from "@/assets/hero-robot.webp.asset.json";
 import { animationCatalogue, catalogueWindow, liveFeaturedProducts, showcaseName } from "@/lib/animation-catalogue";
 
 const CYCLE_MS = 6500;
@@ -96,6 +97,13 @@ export function HeroMotionScene<T extends HeroSceneProduct>({ products, loading,
         <div className="hm-stage">
           <div className="hm-world">
             <GlassPlatform />
+            {/* Smiling robot on its moon, in the brand blue and violet; the product tiles circle it. */}
+            <div className="hm-robot" data-testid="hero-robot">
+              <div className="hm-robot-float hm-anim">
+                <img src={robot.url} alt="" width={800} height={800} decoding="async" fetchPriority="high" draggable={false} className="hm-robot-img" />
+                <span className="hm-robot-face hm-anim" />
+              </div>
+            </div>
             {floating.length > 0 && (
               <div className="hm-orbit" style={{ ["--orbit-dur" as string]: `${ORBIT_SECONDS}s` }}>
                 <div className="hm-orbit-spin hm-anim">
@@ -106,7 +114,7 @@ export function HeroMotionScene<T extends HeroSceneProduct>({ products, loading,
             {inner.length > 0 && <div className="hm-orbit hm-orbit-inner" style={{ ["--orbit-dur" as string]: "63s" }}><div className="hm-orbit-spin hm-anim">{inner.map((p, i) => <FloatingProductTile key={`inner-${i}`} product={p} index={i} total={inner.length} seconds={63} />)}</div></div>}
 
             {!children && (current || loading) && (
-              <div className="hm-slot" style={{ left: "50%", top: "30%", ["--z" as string]: "0px", ["--dur" as string]: "12s", ["--delay" as string]: "-2s", ["--amp" as string]: "6px", ["--rot" as string]: "1deg", ["--enter-delay" as string]: "800ms", ["--enter-dur" as string]: "1200ms", ["--from-y" as string]: "60px", ["--from-z" as string]: "-60px" }}>
+              <div className="hm-slot" style={{ left: "50%", top: "var(--featured-y, 12%)", ["--z" as string]: "0px", ["--dur" as string]: "12s", ["--delay" as string]: "-2s", ["--amp" as string]: "6px", ["--rot" as string]: "1deg", ["--enter-delay" as string]: "800ms", ["--enter-dur" as string]: "1200ms", ["--from-y" as string]: "60px", ["--from-z" as string]: "-60px" }}>
                 <div className="hm-enter hm-anim">
                   <div className="hm-shadow hm-anim" style={{ ["--shadow-gap" as string]: "26px" }} />
                   <div className="hm-idle hm-anim">

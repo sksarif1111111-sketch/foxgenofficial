@@ -113,7 +113,7 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
         <div className="flex justify-center px-2 pt-4 min-[375px]:px-4">
         <nav
           aria-label="Main"
-          className="site-nav-bar pointer-events-auto relative grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-border/80 bg-card/85 py-2 pl-3 pr-2 shadow-lift backdrop-blur-xl animate-fade-up sm:flex sm:gap-2 sm:pl-4 xl:gap-4"
+          className="site-nav-bar pointer-events-auto relative grid w-full max-w-6xl 2xl:max-w-[calc(var(--page-max)_-_4rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-border/80 bg-card/85 py-2 pl-3 pr-2 shadow-lift backdrop-blur-xl animate-fade-up sm:flex sm:gap-2 sm:pl-4 xl:gap-4"
         >
           {season && (
             <svg aria-hidden="true" data-testid="nav-santa-hat" className="nav-santa-hat" viewBox="0 0 72 54">

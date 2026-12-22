@@ -1,4 +1,4 @@
-/** Layered glass pedestal on the studio floor with two slow orbit rings, running light arcs, ripples and a soft light beam (decorative). */
+/** Galaxy floor under the hero robot: two slow orbit rings, a running light arc, ripples, stars and rising light (decorative). */
 export function GlassPlatform() {
   return (
     <div className="hm-platform-layer">
@@ -22,26 +22,12 @@ export function GlassPlatform() {
               <span className="hm-node" style={{ right: "4%", top: "28%" }} />
             </div>
           </div>
-          <div className="hm-disc hm-disc-edge" style={{ width: "80%", height: "80%", transform: "translateZ(-8px)" }} />
-          <div className="hm-disc" style={{ width: "80%", height: "80%" }} />
-          <div className="hm-disc hm-disc-edge" style={{ width: "62%", height: "62%", transform: "translateZ(8px)" }} />
-          <div className="hm-disc" style={{ width: "62%", height: "62%", transform: "translateZ(16px)" }} />
-          <div className="hm-disc hm-disc-edge" style={{ width: "42%", height: "42%", transform: "translateZ(24px)" }} />
-          <div className="hm-disc" style={{ width: "42%", height: "42%", transform: "translateZ(32px)" }} />
-          <div className="hm-sheen hm-anim" style={{ width: "80%", height: "80%", transform: "translateZ(1px)" }} />
-          <div className="hm-sheen is-reverse hm-anim" style={{ width: "62%", height: "62%", transform: "translateZ(17px)" }} />
-          <div className="hm-sheen hm-anim" style={{ width: "42%", height: "42%", transform: "translateZ(33px)" }} />
           <div className="hm-light-arc is-outer hm-anim" style={{ width: "118%", height: "118%", transform: "translateZ(0px)" }} />
           <div className="hm-pulse hm-anim" style={{ transform: "translateZ(1px)" }} />
           <div className="hm-pulse hm-anim [animation-delay:-3s]" style={{ transform: "translateZ(1px)" }} />
-          <div className="hm-light-arc hm-anim" style={{ width: "84%", height: "84%", transform: "translateZ(2px)" }} />
-          <div className="hm-light-arc is-reverse hm-anim" style={{ width: "66%", height: "66%", transform: "translateZ(18px)" }} />
-          <div className="hm-light-arc is-slow hm-anim" style={{ width: "46%", height: "46%", transform: "translateZ(34px)" }} />
-          <div className="hm-core hm-anim" style={{ transform: "translateZ(33px)" }} />
         </div>
         </div>
       </div>
-      <div className="hm-beam hm-anim" />
       {MOTES.map((m, i) => (
         <span key={i} className="hm-mote hm-anim" style={{ left: m.left, ["--mote-dur" as string]: m.dur, ["--mote-delay" as string]: m.delay, ["--mote-x" as string]: m.x }} />
       ))}

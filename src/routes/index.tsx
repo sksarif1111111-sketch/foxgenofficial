@@ -86,9 +86,9 @@ export const Route = createFileRoute("/")({
 });
 
 const GROUPS = [...STORE_CATEGORIES, MORE_CATEGORY];
-/** Keep the full Home selection visible on phones as well as larger screens. */
-const HOME_PRODUCTS = 20;
-const HOME_GRID = "grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+/** Keep the full Home selection visible on phones as well as larger screens. Wide PC screens show six per row, so they get four more to keep the rows full. */
+const HOME_PRODUCTS = 24;
+const HOME_GRID = "grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1800px]:grid-cols-6 max-[1799px]:[&>*:nth-child(n+21)]:hidden";
 
 function Home() {
   const loadCatalog = useServerFn(shopCatalog);
@@ -309,7 +309,7 @@ function Home() {
                 ))}
               </div>
             )}
-            {!catalog.isLoading && filtered.length > HOME_PRODUCTS && (
+            {!catalog.isLoading && filtered.length > 20 && (
               <div className="mt-4 flex justify-center">
                 <Link to="/shop" search={{ category: group === "all" ? undefined : group }}
                   className="button-sm inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-3 transition-colors hover:bg-muted">
