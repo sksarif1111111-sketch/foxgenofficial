@@ -3477,6 +3477,10 @@ export type Database = {
           referral_awarded: boolean
         }[]
       }
+      admin_product_order_sources: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       award_referral: { Args: { _referred_user_id: string }; Returns: boolean }
       bot_alert_claim: {
         Args: { _limit: number }

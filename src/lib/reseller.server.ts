@@ -38,6 +38,8 @@ export type SupplierProduct = {
 
 const RESELLER_URL = "https://eygkdpfjrjwwbiackfpr.supabase.co/functions/v1/reseller-api";
 const DIGIHUP_URL = "https://shorky-new-production.up.railway.app/api/reseller/v1";
+/** Addresses of the built-in suppliers, for display in Admin (host only). */
+export const SUPPLIER_ADDRESSES: Record<string, string> = { reseller: RESELLER_URL, digihup: DIGIHUP_URL };
 /** DIGIHUP ids are namespaced so they never collide with the first supplier's ids. */
 export const DIGIHUP_PREFIX = "digihup:";
 

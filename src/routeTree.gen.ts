@@ -29,6 +29,7 @@ import { Route as TutorialsRouteImport } from './routes/tutorials'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ProductProductIdRouteImport } from './routes/product.$productId'
 import { Route as ApiPublicUpiQrRouteImport } from './routes/api/public/upi-qr'
+import { Route as ApiAdminExportKindRouteImport } from './routes/api/admin/export/$kind'
 import { Route as ApiAdminPaymentProofIdRouteImport } from './routes/api/admin/payment-proof/$id'
 import { Route as ApiPublicCronBroadcastsRouteImport } from './routes/api/public/cron/broadcasts'
 import { Route as ApiPublicCronCrmSyncRouteImport } from './routes/api/public/cron/crm-sync'
@@ -148,6 +149,11 @@ const ProductProductIdRoute = ProductProductIdRouteImport.update({
 const ApiPublicUpiQrRoute = ApiPublicUpiQrRouteImport.update({
   id: '/api/public/upi-qr',
   path: '/api/public/upi-qr',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminExportKindRoute = ApiAdminExportKindRouteImport.update({
+  id: '/api/admin/export/$kind',
+  path: '/api/admin/export/$kind',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminPaymentProofIdRoute = ApiAdminPaymentProofIdRouteImport.update({
@@ -280,6 +286,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/product/$productId': typeof ProductProductIdRoute
   '/api/public/upi-qr': typeof ApiPublicUpiQrRoute
+  '/api/admin/export/$kind': typeof ApiAdminExportKindRoute
   '/api/admin/payment-proof/$id': typeof ApiAdminPaymentProofIdRoute
   '/api/public/cron/broadcasts': typeof ApiPublicCronBroadcastsRoute
   '/api/public/cron/crm-sync': typeof ApiPublicCronCrmSyncRoute
@@ -322,6 +329,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/product/$productId': typeof ProductProductIdRoute
   '/api/public/upi-qr': typeof ApiPublicUpiQrRoute
+  '/api/admin/export/$kind': typeof ApiAdminExportKindRoute
   '/api/admin/payment-proof/$id': typeof ApiAdminPaymentProofIdRoute
   '/api/public/cron/broadcasts': typeof ApiPublicCronBroadcastsRoute
   '/api/public/cron/crm-sync': typeof ApiPublicCronCrmSyncRoute
@@ -365,6 +373,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/product/$productId': typeof ProductProductIdRoute
   '/api/public/upi-qr': typeof ApiPublicUpiQrRoute
+  '/api/admin/export/$kind': typeof ApiAdminExportKindRoute
   '/api/admin/payment-proof/$id': typeof ApiAdminPaymentProofIdRoute
   '/api/public/cron/broadcasts': typeof ApiPublicCronBroadcastsRoute
   '/api/public/cron/crm-sync': typeof ApiPublicCronCrmSyncRoute
@@ -409,6 +418,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/product/$productId'
     | '/api/public/upi-qr'
+    | '/api/admin/export/$kind'
     | '/api/admin/payment-proof/$id'
     | '/api/public/cron/broadcasts'
     | '/api/public/cron/crm-sync'
@@ -451,6 +461,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/product/$productId'
     | '/api/public/upi-qr'
+    | '/api/admin/export/$kind'
     | '/api/admin/payment-proof/$id'
     | '/api/public/cron/broadcasts'
     | '/api/public/cron/crm-sync'
@@ -493,6 +504,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/product/$productId'
     | '/api/public/upi-qr'
+    | '/api/admin/export/$kind'
     | '/api/admin/payment-proof/$id'
     | '/api/public/cron/broadcasts'
     | '/api/public/cron/crm-sync'
@@ -536,6 +548,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRoute
   ProductProductIdRoute: typeof ProductProductIdRoute
   ApiPublicUpiQrRoute: typeof ApiPublicUpiQrRoute
+  ApiAdminExportKindRoute: typeof ApiAdminExportKindRoute
   ApiAdminPaymentProofIdRoute: typeof ApiAdminPaymentProofIdRoute
   ApiPublicCronBroadcastsRoute: typeof ApiPublicCronBroadcastsRoute
   ApiPublicCronCrmSyncRoute: typeof ApiPublicCronCrmSyncRoute
@@ -698,6 +711,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/upi-qr'
       fullPath: '/api/public/upi-qr'
       preLoaderRoute: typeof ApiPublicUpiQrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/export/$kind': {
+      id: '/api/admin/export/$kind'
+      path: '/api/admin/export/$kind'
+      fullPath: '/api/admin/export/$kind'
+      preLoaderRoute: typeof ApiAdminExportKindRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/payment-proof/$id': {
@@ -864,6 +884,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRoute,
   ProductProductIdRoute: ProductProductIdRoute,
   ApiPublicUpiQrRoute: ApiPublicUpiQrRoute,
+  ApiAdminExportKindRoute: ApiAdminExportKindRoute,
   ApiAdminPaymentProofIdRoute: ApiAdminPaymentProofIdRoute,
   ApiPublicCronBroadcastsRoute: ApiPublicCronBroadcastsRoute,
   ApiPublicCronCrmSyncRoute: ApiPublicCronCrmSyncRoute,

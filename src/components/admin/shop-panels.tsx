@@ -2,6 +2,7 @@ import { walletUsd } from "@/lib/wallet-rate";
 import { orderAdminProducts } from "@/lib/admin-product-order";
 import { ProductPasteSetup } from "@/components/admin/product-setup";
 import { buildProductPayload, publishedStatus, type ProductIssue } from "@/lib/product-form";
+import { orderSourceLabel, supplierLabel } from "@/lib/product-source";
 import type { ProductSetupResult } from "@/lib/product-setup";
 import { InventoryManager } from "@/components/admin/inventory-manager";
 import { marketplaceAssignInventory } from "@/lib/marketplace-admin.functions";
@@ -87,6 +88,17 @@ const DELIVERY_REASONS: Record<string, string> = {
   sent: "Delivery email sent.",
   pending: "Payment approved. Add delivery material, then send.",
 };
+
+/** Which supplier API a product comes from and which channel its orders came from. */
+function ProductSource({ row }: { row: Row }) {
+  const name = row["supplier_name"] ? String(row["supplier_name"]) : null;
+  return (
+    <span className="mt-0.5 block space-y-0.5 text-xs text-muted-foreground" data-testid="product-source">
+      <span className="block truncate"><span className="font-medium text-foreground">Source:</span> {supplierLabel(name, String(row["supplier_host"] ?? ""))}</span>
+      <span className="block truncate"><span className="font-medium text-foreground">Orders:</span> {orderSourceLabel({ website: Number(row["orders_website"] ?? 0), telegram: Number(row["orders_telegram"] ?? 0) })}</span>
+    </span>
+  );
+}
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -876,6 +888,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                 <div className="min-w-0">
                   <p className="line-clamp-2 text-sm font-semibold leading-snug">{row["featured"] === true && <span className="text-warning" aria-label="Featured">★ </span>}{String(row["name"])}</p>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">{api ? (row["own_stock"] === true ? "Supplier API · my stock" : "Supplier API") : "Store managed"} · {String(row["status"])}{row["duration_label"] ? ` · ${String(row["duration_label"])}` : ""}</p>
+                  <ProductSource row={row} />
                 </div>
                 <Button variant="ghost" type="button" disabled={busy}
                   className={`h-8 shrink-0 rounded-full px-3 text-xs font-medium ${published ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
@@ -927,7 +940,8 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate font-semibold">{row["featured"] === true && <span className="text-warning" aria-label="Featured">★ </span>}{String(row["name"])}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{api ? (String(row["reseller_product_id"]).startsWith("digihup:") ? "DIGIHUP API" : "Reseller API") : "Store managed"}{row["own_stock"] === true ? " · my stock" : ""} · {String(row["status"])}{row["duration_label"] ? ` · ${String(row["duration_label"])}` : ""}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{api ? "Supplier API" : "Store managed"}{row["own_stock"] === true ? " · my stock" : ""} · {String(row["status"])}{row["duration_label"] ? ` · ${String(row["duration_label"])}` : ""}</span>
+                        <ProductSource row={row} />
                       </span>
                     </button>
                   </td>
@@ -1091,7 +1105,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
               </div>
               {draft.reseller_product_id && (
                 <p className="rounded-lg bg-accent px-3 py-2 text-xs text-accent-foreground">
-                  Connected to supplier product <span className="font-mono">{draft.reseller_product_id}</span>. Name and stock are refreshed on each sync (stock is left alone while "I have my own stock" is on); selling prices stay unchanged; everything else you edit here is kept.
+                  Connected to <strong>{supplierLabel(String(rows.find((r) => String(r["id"]) === draft.id)?.["supplier_name"] ?? "Supplier API"), String(rows.find((r) => String(r["id"]) === draft.id)?.["supplier_host"] ?? ""))}</strong>, supplier product <span className="font-mono">{draft.reseller_product_id}</span>. Name and stock are refreshed on each sync (stock is left alone while "I have my own stock" is on); selling prices stay unchanged; everything else you edit here is kept.
                 </p>
               )}
             </EditorSection>

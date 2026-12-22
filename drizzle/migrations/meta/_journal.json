@@ -435,6 +435,13 @@
       "when": 1797673274476,
       "tag": "0061_telegram_cart_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797972085301,
+      "tag": "0062_admin_product_order_sources",
+      "breakpoints": true
     }
   ]
 }

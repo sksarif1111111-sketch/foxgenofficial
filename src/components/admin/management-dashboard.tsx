@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowUpRight, CircleCheck, Database, KeyRound, PackageCheck, RefreshCw, ShoppingBag, Users } from "lucide-react";
+import { ArrowUpRight, CircleCheck, Database, Download, KeyRound, PackageCheck, RefreshCw, ShoppingBag, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { shopSummary } from "@/lib/shopadmin.functions";
@@ -112,6 +112,21 @@ export function ManagementDashboard({ onOpen }: { onOpen: (section: Target) => v
             <p className="mt-1 text-sm text-muted-foreground">{item.label}</p>
           </button>
         ))}
+      </section>
+      <section className="rounded-xl border border-border bg-card p-5 shadow-soft" aria-labelledby="downloads-title">
+        <div className="flex items-center gap-3">
+          <Download className="size-5 text-primary" />
+          <h3 id="downloads-title" className="font-semibold">Download lists</h3>
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">Spreadsheet files (CSV) with the complete, current list. Opens in Excel or Google Sheets.</p>
+        <div className="mt-4 grid gap-2 sm:grid-cols-3">
+          {([["products", "Product list", "Supplier API, prices, stock, order sources"], ["orders", "Order list", "Website and Telegram bot orders"], ["members", "Member list", "Telegram bot members"]] as const).map(([kind, label, hint]) => (
+            <a key={kind} href={`/api/admin/export/${kind}`} download className="flex min-h-11 items-center gap-3 rounded-lg border border-border bg-background px-4 py-3 text-sm transition hover:bg-muted">
+              <Download className="size-4 shrink-0 text-primary" />
+              <span className="min-w-0"><span className="block font-semibold">{label}</span><span className="block truncate text-xs text-muted-foreground">{hint}</span></span>
+            </a>
+          ))}
+        </div>
       </section>
       <section className="rounded-xl border border-border bg-card p-5 shadow-soft">
         <div className="flex items-center gap-3">

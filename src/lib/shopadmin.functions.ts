@@ -226,14 +226,15 @@ const blank = (value: string | undefined | null) => {
 export const shopAdminProducts = createServerFn({ method: "POST" }).middleware([requireAdminPassword]).handler(async () => {
   const { db, getSettings } = await import("@/lib/hub.server");
   const { shapeProduct } = await import("@/lib/shop.server");
-  const settings = await getSettings();
+  const { productSources } = await import("@/lib/admin-product-sources.server");
+  const [settings, sources] = await Promise.all([getSettings(), productSources()]);
   const configuredRate = Number(settings["inr_per_usd"] ?? 100);
   const rate = Number.isFinite(configuredRate) && configuredRate >= 1 && configuredRate <= 10000 ? configuredRate : 100;
   const rows = [];
   for (let offset = 0; ; offset += 1000) {
     const { data, error } = await db.from("products").select("*").order("shop_order").order("created_at").order("id").range(offset, offset + 999);
     if (error) throw new Error("Could not load products. Please retry.");
-    rows.push(...(data ?? []).map(row => ({ ...row, display_price_inr: shapeProduct(row, "website", rate).price_inr })));
+    rows.push(...(data ?? []).map(row => ({ ...row, ...sources.of(row), display_price_inr: shapeProduct(row, "website", rate).price_inr })));
     if ((data ?? []).length < 1000) return rows;
   }
 });
