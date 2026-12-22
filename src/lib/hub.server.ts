@@ -184,8 +184,10 @@ export async function profileByToken(token: string) {
 export async function ensureProfile(
   tgUser: { id: number; username?: string; first_name?: string; last_name?: string; language_code?: string },
   startPayload?: string,
+  /** Profile already read for this request (null = no profile yet); saves one read on /start. */
+  known?: Profile | null,
 ): Promise<{ profile: Profile; created: boolean }> {
-  const existing = await profileByTelegramId(tgUser.id);
+  const existing = known === undefined ? await profileByTelegramId(tgUser.id) : known;
   if (existing) {
     const nextProfile = {
       telegram_username: tgUser.username ?? null,
@@ -332,12 +334,11 @@ export async function refreshVerification(profile: Profile) {
   const missing: string[] = [];
   const telegram: Array<{ id: string; name: string; url: string | null; ok: boolean; error: string | null }> = [];
 
-  for (const task of tasks) {
-    if (task.verification_type !== "telegram_auto_verification") continue;
+  // Each channel is checked at the same time, so the answer takes one round trip instead of one per channel.
+  const settled = await Promise.allSettled(tasks.filter((task) => task.verification_type === "telegram_auto_verification").map(async (task) => {
     const chat = normalizeTelegramChat(task.telegram_chat_id || task.url || "");
     if (!chat) {
-      telegram.push({ id: task.id, name: task.name, url: task.url, ok: false, error: "configuration_missing" });
-      continue;
+      return { id: task.id, name: task.name, url: task.url, ok: false, error: "configuration_missing" };
     }
     let ok = false;
     const res = await tg<{ status: string; is_member?: boolean }>("getChatMember", {
@@ -352,7 +353,6 @@ export async function refreshVerification(profile: Profile) {
       : res.ok
         ? "not_joined"
         : `telegram_api:${res.description || "membership check failed"}`;
-    telegram.push({ id: task.id, name: task.name, url: task.url, ok, error });
     // Never downgrade a previously verified membership on a transient API failure.
     if (ok) {
       const { error: completionError } = await db.from("task_completions").upsert(
@@ -383,6 +383,12 @@ export async function refreshVerification(profile: Profile) {
       if (completionError) throw new Error(`Could not save ${task.name}: ${completionError.message}`);
     }
     // API/configuration failures do not overwrite an earlier verified membership.
+    return { id: task.id, name: task.name, url: task.url, ok, error };
+  }));
+  // Every check finishes before a failure is reported, so no write is left running behind the reply.
+  for (const result of settled) {
+    if (result.status === "rejected") throw result.reason;
+    telegram.push(result.value);
   }
 
   const done = await completionsFor(profile.id);

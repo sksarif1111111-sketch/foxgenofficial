@@ -41,3 +41,4 @@
 
 - Website cart uses service-only `shop_checkout_cart`: UUID-ordered product locks, buyer-scoped retry identity, one order/multiple items; existing proof, cancellation, delivery and CRM handlers remain shared.
 - Telegram carts live in `shop_bot_carts` and are mutated/checked out only by service-only locking RPCs behind the verified webhook profile; callback request IDs fence Add retries, cart revisions fence payment retries, and multi-item orders reuse payment/proof/delivery handlers to preserve channel isolation.
+- Admin list downloads are CSV from `/api/admin/export/$kind` (Admin session checked in the handler, all rows paged, cells formula-safe via `toCsv`); product supplier/order-source fields come only from `productSources`, so the list and the files agree.

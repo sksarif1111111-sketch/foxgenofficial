@@ -84,11 +84,13 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
         const [claimed, settingsLoaded, prefetchedProfile] = await Promise.all([
           typeof updateId === "number" ? db.rpc("shop_claim_webhook", { _id: updateId, _token: claimToken }) : Promise.resolve(null),
           getSettings(),
-          earlyFrom && !update.message?.text?.trim().startsWith("/start") ? profileByTelegramId(earlyFrom.id) : Promise.resolve(null),
+          earlyFrom ? profileByTelegramId(earlyFrom.id) : Promise.resolve(null),
         ]);
         /** Work that must not delay the user's screen; drained after the reply. */
         const deferred: Array<Promise<unknown>> = [];
         const later = (work: Promise<unknown>) => { deferred.push(work.catch(() => undefined)); };
+        // A typed message (Start included) shows "typing…" at once, while the real screen is prepared.
+        if (update.message?.text) later(tg("sendChatAction", { chat_id: update.message.chat.id, action: "typing" }, 3000));
         if (claimed) {
           if (claimed.error) { await logBotError("webhook_claim", claimed.error.message, null, String(updateId)); return Response.json({ ok: false }, { status: 500 }); }
           if (claimed.data === "completed") return Response.json({ ok: true, duplicate: true });
@@ -283,19 +285,21 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
           `Choose an option below.`;
 
         /** Premium home screen with live stats. */
-        const homeBody = async (p: Profile) => {
+        const homeFigures = async (id: string) => {
           const { buyerStats } = await import("@/lib/telegram-marketplace.server");
+          return Promise.all([buyerStats({ id }), mod.cachedMemberCount()]);
+        };
+        const homeBody = async (p: Profile, ready?: Promise<Awaited<ReturnType<typeof homeFigures>> | null>) => {
           const { memberLabel } = await import("@/lib/member-number");
           const full = p as Profile;
           if (!full?.id) return welcomeText;
-          const [stats, memberCount] = await Promise.all([buyerStats(full), mod.cachedMemberCount()]);
+          const [stats, memberCount] = (await ready) ?? await homeFigures(full.id);
           return `🔴 <b>${esc(storeName.toUpperCase())}</b>${memberCount===null?'':`\n👥 <b>${memberCount.toLocaleString('en-US')}</b> members`}\n<blockquote>👋 Welcome back, <b>${esc(from.first_name || "Customer")}</b>!\n${esc(storeTagline)}</blockquote>\n<blockquote>🆔 Customer ID: ${memberLabel(full.member_number)}\n👤 Username: ${esc(from.username ? "@" + from.username : "Not set")}\n🔢 User ID: <code>${from.id}</code></blockquote>\n<blockquote>👛 Wallet: <b>$${stats.balance.toFixed(2)}</b> USD / USDT\n📦 Orders placed: ${stats.placed}\n💵 Total spent: ${esc(stats.spent)}\n🎁 Referral credits: ${p.credits_available}</blockquote>\nChoose an option below.`;
         };
 
         /** Task Center screen for one member; shown on Start until the tasks are verified. */
         const taskCenter = async (member: Profile) => {
-          const tasks = await activeTasks();
-          const done = await completionsFor(member.id);
+          const [tasks, done] = await Promise.all([activeTasks(), completionsFor(member.id)]);
           const doneIds = new Set(done.filter((d) => d.completed).map((d) => d.task_id));
           const completed = tasks.filter((t) => doneIds.has(t.id)).length;
           let body =
@@ -322,14 +326,16 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
         if (text.startsWith("/start")) {
           const payload = text.split(/\s+/)[1] ?? "";
           const productStart = /^prod_([0-9a-f-]{36})$/i.exec(payload)?.[1];
-          const { profile: startedProfile } = await ensureProfile(from, productStart ? "" : payload);
+          // A returning active member's figures load while the profile is refreshed.
+          const figures = prefetchedProfile?.status === "active" && !productStart ? homeFigures(prefetchedProfile.id).catch(() => null) : undefined;
+          const { profile: startedProfile } = await ensureProfile(from, productStart ? "" : payload, prefetchedProfile);
           // Website "Buy on Telegram" links open that exact product.
           const opened = productStart ? await (await import("@/lib/telegram-marketplace.server")).marketplaceBot({ profile: startedProfile, chatId, action: `prod:${productStart.toLowerCase()}`, text: "", settings, render }) : false;
           if (!opened) {
             // New and unverified members see their tasks first; notifications reach them either way.
             const center = startedProfile.status === "active" ? null : await taskCenter(startedProfile);
             if (center?.total) await send(center.body, center.rows);
-            else await send(await homeBody(startedProfile), buildHomeKeyboard(startedProfile.status === "active"));
+            else await send(await homeBody(startedProfile, figures), buildHomeKeyboard(startedProfile.status === "active"));
           }
           later(tg("sendMessage", { chat_id: chatId, text: "⌨️ Quick menu is ready below.", reply_markup: replyMenuMarkup() }));
           later(tg("setMyCommands", {
@@ -512,15 +518,17 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
           }
 
           if (action === "verify") {
-            await render(`${E("loading", "⏳")} <b>Completing verification...</b>\n${LINE}\nThis takes a moment.`, [
+            // The "checking" screen goes out at once while the channels are checked alongside it.
+            const shown = render(`${E("loading", "⏳")} <b>Completing verification...</b>\n${LINE}\nThis takes a moment.`, [
               backRow("tasks"),
-            ]);
+            ]).catch(() => undefined);
             let state: Awaited<ReturnType<typeof refreshVerification>> | null = null;
             try {
               state = await refreshVerification(profile);
             } catch (err) {
               await logBotError("verification", err instanceof Error ? err.message : "verify failed", from.id);
             }
+            await shown;
             if (!state) {
               await render(`${E("error", "⚠️")} <b>Verification could not be completed</b>\n${LINE}\nPlease try again shortly.`, [
                 [{ text: "🔄 Try Again", callback_data: "verify" }],
