@@ -7,10 +7,9 @@ export { AnimationLogo as LogoMark } from "../animation-logo";
 import { AnimationLogo as LogoMark } from "../animation-logo";
 
 /**
- * One app tile on the orbit ring. Layers: place on the ring → cancel the ring spin and tilt so the
- * tile always faces the viewer → dim while passing behind → entrance → gentle bob → tile.
- * Every second tile is hidden on phones, which keeps the rest evenly spaced. The product name
- * shows on the showcase card; ring tiles carry the logo only so passing tiles never overlap text.
+ * One app tile on the orbit ring. Layers: place on the ring → cancel the ring spin so the tile stays
+ * upright → gentle bob → tile. The ring is a flat circle seen from the front (see `.hm-restored` in
+ * styles.css). Ring tiles carry the logo only; the product name shows on the showcase card.
  */
 export function FloatingProductTile({ product, index, total, seconds = ORBIT_SECONDS }: { product: HeroSceneProduct; index: number; total: number; seconds?: number }) {
   const angle = (360 / total) * index;

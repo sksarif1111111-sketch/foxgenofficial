@@ -18,7 +18,8 @@ export function HeroMotionScene<T extends HeroSceneProduct>({ products, loading,
   const rootRef = useRef<HTMLDivElement>(null);
   const catalogue = useMemo(() => animationCatalogue(products), [products]);
   const [index, setIndex] = useState(0);
-  const [ringIndex, setRingIndex] = useState(0);
+  // The ring keeps the same logos while it turns: swapping them made tiles vanish mid-circle.
+  const ringIndex = 0;
   const featured = useMemo(() => liveFeaturedProducts(products), [products]);
   const floating = catalogueWindow(catalogue, ringIndex, 6);
   const inner = catalogueWindow(catalogue, ringIndex + 6, Math.max(0, Math.min(3, catalogue.length - 6)));
@@ -77,15 +78,6 @@ export function HeroMotionScene<T extends HeroSceneProduct>({ products, loading,
     }, CYCLE_MS);
     return () => window.clearInterval(id);
   }, [featured.length]);
-
-  useEffect(() => {
-    if (catalogue.length < 2) return;
-    const timer = window.setInterval(() => {
-      if (rootRef.current?.dataset.paused !== undefined || rootRef.current?.dataset.lite !== undefined || document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      setRingIndex(i => (i + 9) % catalogue.length);
-    }, 16000);
-    return () => window.clearInterval(timer);
-  }, [catalogue.length]);
 
   const current = featured.length > 0 ? featured[index % featured.length] : null;
   const groupLabel = (p: HeroSceneProduct) => HERO_GROUPS.find((g) => g.id === heroGroupOf(p.name))?.label;

@@ -2125,9 +2125,37 @@ body::before {
 @media (width >= 2400px) { :root { --page-max: 104rem; } html { font-size: 20px; } }
 
 /* Hero robot: sits at the centre of the galaxy rings, the product tiles orbit around it. */
-.hm-restored { height: 380px; --orbit-r: 33cqi; --orbit-y: 66%; --featured-y: 9%; }
-.hm-restored .hm-plane { width: 66%; top: 75%; }
-.hm-restored .hm-orbit-inner { --orbit-r: 22cqi; --orbit-y: 62%; }
+.hm-restored { height: 380px; --orbit-max: 126px; --orbit-r: min(39cqi, var(--orbit-max)); --orbit-y: 58%; --featured-y: 8%; }
+.hm-restored .hm-orbit-inner { --orbit-r: calc(min(39cqi, var(--orbit-max)) * 0.76); --orbit-y: 58%; }
+/* Flat front-facing orbit (owner's reference): logos travel on two round circles around the robot,
+   always upright, never dimmed or passing behind anything. The dashed circle turns with its logos. */
+.hm-restored .hm-orbit { transform: none; }
+.hm-restored .hm-orbit-spin { animation-name: hm-orbit; }
+.hm-restored .hm-orbit-spin::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--orbit-r) * 2); aspect-ratio: 1; translate: -50% -50%;
+  border-radius: 9999px; border: 1.5px dashed color-mix(in oklch, var(--primary) 34%, transparent); }
+.hm-restored .hm-orbit-inner .hm-orbit-spin::before { border-style: solid; border-color: color-mix(in oklch, var(--brand-violet) 26%, transparent); }
+.hm-restored .hm-orbit-slot { transform: rotate(var(--a)) translateY(calc(var(--orbit-r) * -1)) rotate(calc(var(--a) * -1)); }
+.hm-restored .hm-orbit-counter { animation-name: hm-orbit; }
+.hm-restored .hm-orbit-inner .hm-orbit-spin { animation-direction: reverse; }
+.hm-restored .hm-orbit-inner .hm-orbit-counter { animation-direction: normal; }
+.hm-restored .hm-orbit-untilt { transform: none; }
+.hm-restored .hm-orbit-fade, .hm-restored .hm-group-cycle { animation: none; opacity: 1; }
+.hm-restored .hm-orbit-tile { width: 38px; height: 38px; border-radius: 10px; }
+.hm-restored .hm-orbit-logo { width: 24px; height: 24px; }
+.hm-restored .hm-featured { width: min(168px, 54cqi); padding: 6px; }
+.hm-restored .hm-featured-logo { width: 30px; height: 30px; }
+.hm-restored .hm-featured-name { font-size: 12px; line-height: 16px; }
+@media (width >= 640px) {
+  .hm-restored .hm-orbit-tile { width: 52px; height: 52px; border-radius: 14px; }
+  .hm-restored .hm-orbit-logo { width: 32px; height: 32px; }
+  .hm-restored .hm-featured { width: 196px; padding: 8px; }
+  .hm-restored .hm-featured-logo { width: 36px; height: 36px; }
+  .hm-restored .hm-featured-name { font-size: 13px; line-height: 18px; }
+}
+@media (width >= 1024px) {
+  .hm-restored .hm-orbit-tile { width: 4rem; height: 4rem; border-radius: 1rem; }
+  .hm-restored .hm-orbit-logo { width: 2.4rem; height: 2.4rem; }
+}
 .hm-robot { position: absolute; left: 50%; top: 58%; width: min(58cqi, 26rem); aspect-ratio: 1; pointer-events: none;
   translate: calc(-50% + var(--hm-px, 0) * 10px) calc(-50% + var(--hm-py, 0) * 6px); }
 /* The robot moves in layers (slow sideways drift, float, a short giggle) so the loop never looks mechanical. */
@@ -2171,7 +2199,7 @@ body::before {
 .dark { --robot-spark: oklch(0.95 0.05 215); }
 @keyframes hm-robot-enter { from { opacity: 0; transform: translateY(36px) scale(0.86); } to { opacity: 1; transform: none; } }
 @keyframes hm-robot-drift { 0%, 100% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
-@keyframes hm-robot-float { 0%, 100% { transform: translateY(0) rotate(-1.6deg); } 50% { transform: translateY(-13px) rotate(1.4deg); } }
+@keyframes hm-robot-float { 0%, 100% { transform: translateY(6px) rotate(-1.6deg); } 50% { transform: translateY(-16px) rotate(1.4deg); } }
 @keyframes hm-robot-shadow { 0%, 100% { opacity: 0.6; transform: scaleX(1); } 50% { opacity: 0.35; transform: scaleX(0.84); } }
 @keyframes hm-robot-giggle {
   0%, 85%, 99%, 100% { transform: none; }
@@ -2192,9 +2220,9 @@ body::before {
 @keyframes hm-robot-pop { 0% { opacity: 0; transform: translate(0, 0) scale(0.3) rotate(0deg); } 18% { opacity: 1; } 70% { opacity: 0.8; } 100% { opacity: 0; transform: translate(var(--pop-x, 0%), -620%) scale(1.1) rotate(90deg); } }
 @keyframes hm-robot-spark { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
 @keyframes hm-robot-comet { 0%, 72% { opacity: 0; transform: translateX(0); } 76% { opacity: 1; } 88%, 100% { opacity: 0; transform: translateX(520%); } }
-@media (width < 640px) { .hm-restored { height: 360px; } .hm-robot { width: 68cqi; top: 60%; } }
-@media (width >= 640px) { .hm-restored { height: 520px; --orbit-r: 34cqi; } }
-@media (width >= 1024px) { .hm-restored { height: 40rem; --orbit-r: 36cqi; } }
+@media (width < 640px) { .hm-restored { height: 360px; --orbit-y: 60%; } .hm-restored .hm-orbit-inner { --orbit-y: 60%; } .hm-robot { width: 62cqi; top: 60%; } }
+@media (width >= 640px) { .hm-restored { height: 520px; --orbit-max: 190px; } }
+@media (width >= 1024px) { .hm-restored { height: 40rem; --orbit-max: 15rem; } }
 /* Slow phones keep the still robot with its happy face; small phones drop the extra stars and the comet. */
 .hm-root[data-lite] .hm-robot .hm-anim { animation: none; }
 @media (width < 640px) { .hm-robot-spark.is-extra, .hm-robot-comet { display: none; } }

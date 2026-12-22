@@ -1,4 +1,4 @@
-/** Galaxy floor under the hero robot: two slow orbit rings, a running light arc, ripples, stars and rising light (decorative). */
+/** Galaxy glow behind the hero robot: floor light, stars and rising light (decorative). The orbit circles belong to the logo rings. */
 export function GlassPlatform() {
   return (
     <div className="hm-platform-layer">
@@ -8,26 +8,6 @@ export function GlassPlatform() {
       {TWINKLES.map((t, i) => (
         <span key={`tw-${i}`} className="hm-twinkle hm-anim" style={{ left: t.left, top: t.top, ["--tw-delay" as string]: t.delay, ["--tw-size" as string]: t.size }} />
       ))}
-      <div className="hm-plane">
-        <div className="hm-plane-reveal hm-anim">
-        <div className="hm-plane-idle hm-anim">
-          <div className="hm-ring" style={{ width: "118%", height: "118%" }}>
-            <div className="hm-ring-spin hm-anim">
-              <span className="hm-node" style={{ left: "50%", top: "-4px" }} />
-              <span className="hm-node" style={{ left: "6%", top: "70%" }} />
-            </div>
-          </div>
-          <div className="hm-ring" style={{ width: "98%", height: "98%", borderStyle: "dashed" }}>
-            <div className="hm-ring-spin is-reverse hm-anim">
-              <span className="hm-node" style={{ right: "4%", top: "28%" }} />
-            </div>
-          </div>
-          <div className="hm-light-arc is-outer hm-anim" style={{ width: "118%", height: "118%", transform: "translateZ(0px)" }} />
-          <div className="hm-pulse hm-anim" style={{ transform: "translateZ(1px)" }} />
-          <div className="hm-pulse hm-anim [animation-delay:-3s]" style={{ transform: "translateZ(1px)" }} />
-        </div>
-        </div>
-      </div>
       {MOTES.map((m, i) => (
         <span key={i} className="hm-mote hm-anim" style={{ left: m.left, ["--mote-dur" as string]: m.dur, ["--mote-delay" as string]: m.delay, ["--mote-x" as string]: m.x }} />
       ))}
