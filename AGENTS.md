@@ -61,4 +61,3 @@
 
 - Instant bot alerts use the durable queue documented in `src/lib/AGENTS.md`; mobile editors follow `src/components/admin/AGENTS.md`.
 - Extension manifests list the main store domain in host_permissions, connect-src.
-- The Control dashboard is installable from `public/dashboard.webmanifest`, linked only by management routes via `src/lib/dashboard-app.ts` (no service worker, icons are the owner's logo as CDN assets); keeps the store from being offered as the app and avoids stale cached admin pages.
