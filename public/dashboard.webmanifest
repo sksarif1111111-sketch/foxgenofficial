@@ -1,0 +1,21 @@
+{
+  "id": "/hub-admin",
+  "name": "Foxy AI Hub Control",
+  "short_name": "Foxy Control",
+  "description": "Manage the Foxy AI Hub store, orders, members and Telegram bot.",
+  "start_url": "/hub-admin",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070914",
+  "theme_color": "#070914",
+  "icons": [
+    { "src": "/__l5e/assets-v1/b25f0191-6d4d-47fd-8a56-8a2d08bf9aa2/dashboard-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/__l5e/assets-v1/341ff198-8635-4b31-9db1-dd35f8eabde9/dashboard-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/__l5e/assets-v1/cfb5381c-6fc0-4b9c-80a5-0395779af321/dashboard-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Products", "url": "/hub-admin?section=Shop" },
+    { "name": "Orders & payments", "url": "/hub-admin?section=Buying" }
+  ]
+}

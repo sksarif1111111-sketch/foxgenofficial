@@ -1,3 +1,4 @@
+import { DASHBOARD_APP_LINKS, DASHBOARD_APP_META } from "@/lib/dashboard-app";
 import { adminAccessStatus } from "@/lib/admin-access.functions";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircle, Coins, ArrowUpDown, Ban, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Copy, KeyRound, LayoutGrid, List, Plus, RefreshCw, Search, Timer, Trash2, Zap } from "lucide-react";
@@ -32,8 +33,10 @@ export const Route = createFileRoute("/admin")({
     if (!status.unlocked) throw redirect({ to: "/admin-access", search: { redirect: "/admin" } });
   },
   head: () => ({
+    links: DASHBOARD_APP_LINKS,
     meta: [
       { title: "Licence Center — Foxgen Extension Admin" },
+      ...DASHBOARD_APP_META,
       {
         name: "description",
         content:

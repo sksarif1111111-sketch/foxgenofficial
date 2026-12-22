@@ -1,3 +1,4 @@
+import { DASHBOARD_APP_LINKS, DASHBOARD_APP_META } from "@/lib/dashboard-app";
 import { adminAccessStatus } from "@/lib/admin-access.functions";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -44,8 +45,10 @@ export const Route = createFileRoute("/hub-admin")({
     if (!status.unlocked) throw redirect({ to: "/admin-access", search: { redirect: "/hub-admin" } });
   },
   head: () => ({
+    links: DASHBOARD_APP_LINKS,
     meta: [
       { title: "Control Center — Foxy AI Hub" },
+      ...DASHBOARD_APP_META,
       {
         name: "description",
         content: "Manage members, referrals, credits, generated licenses, tasks, rewards and the Telegram bot.",

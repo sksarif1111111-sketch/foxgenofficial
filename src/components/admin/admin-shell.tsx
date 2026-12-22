@@ -40,6 +40,7 @@ import {
   Ticket,
   Trophy,
   UserPlus,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -387,7 +388,7 @@ export function AdminShell({
           </div>
         )}
       </header>
-      <main className={`min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-10 ${tone === "violet" ? "surface-violet min-h-[calc(100vh-4rem)]" : ""}`}>
+      <main className={`min-w-0 px-4 pb-28 pt-6 sm:px-6 sm:pt-8 lg:px-10 lg:pb-8 ${tone === "violet" ? "surface-violet min-h-[calc(100vh-4rem)]" : ""}`}>
         <div className="mb-8 flex items-start gap-3 animate-fade-up">
           {item && (
             <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl border ${tone === "violet" ? "border-primary/40 bg-primary/15 text-primary" : "border-border bg-card text-primary shadow-soft"}`}>
@@ -401,7 +402,51 @@ export function AdminShell({
         </div>
         {children}
       </main>
+      <BottomTabs active={active} onSelect={onSelect} onMore={() => setOpen(true)} />
     </div>
+  );
+}
+
+const BOTTOM_TABS: { id: AdminNavId; label: string; icon: LucideIcon }[] = [
+  { id: "Dashboard", label: "Home", icon: LayoutDashboard },
+  { id: "Shop", label: "Products", icon: Store },
+  { id: "Buying", label: "Orders", icon: Receipt },
+  { id: "Users", label: "Members", icon: Users },
+];
+
+/** Phone-only app bar: the four everyday pages one thumb-tap away, everything else behind More. */
+function BottomTabs({ active, onSelect, onMore }: { active: AdminNavId; onSelect?: (id: AdminNavId) => void; onMore: () => void }) {
+  const navigate = useNavigate();
+  const onTab = BOTTOM_TABS.some((tab) => tab.id === active);
+  const cls = (on: boolean) => `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${on ? "text-primary" : "text-muted-foreground"}`;
+  return (
+    <nav aria-label="Quick pages" className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <ul className="grid grid-cols-5">
+        {BOTTOM_TABS.map((tab) => (
+          <li key={tab.id}>
+            <button
+              type="button"
+              aria-current={tab.id === active ? "page" : undefined}
+              onClick={() => {
+                if (onSelect) onSelect(tab.id);
+                else void navigate({ to: "/hub-admin", search: { section: tab.id } });
+                window.scrollTo({ top: 0 });
+              }}
+              className={`w-full ${cls(tab.id === active)}`}
+            >
+              <tab.icon className="size-5" aria-hidden="true" />
+              {tab.label}
+            </button>
+          </li>
+        ))}
+        <li>
+          <button type="button" onClick={onMore} aria-label="More pages" className={`w-full ${cls(!onTab)}`}>
+            <Menu className="size-5" aria-hidden="true" />
+            More
+          </button>
+        </li>
+      </ul>
+    </nav>
   );
 }
 

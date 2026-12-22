@@ -1,3 +1,4 @@
+import { DASHBOARD_APP_LINKS, DASHBOARD_APP_META } from "@/lib/dashboard-app";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { adminDestination } from "@/lib/admin-access.policy";
@@ -7,8 +8,10 @@ import { AdminAccessForm, AdminAccessHeader } from "@/components/admin/admin-acc
 export const Route = createFileRoute("/admin-access")({
   validateSearch: (s: Record<string, unknown>) => ({ redirect: adminDestination(s.redirect) }),
   head: () => ({
+    links: DASHBOARD_APP_LINKS,
     meta: [
       { title: "Admin Access — Foxy AI Hub" },
+      ...DASHBOARD_APP_META,
       { name: "description", content: "Secure password access to the Foxy AI Hub control center." },
       { property: "og:title", content: "Admin Access — Foxy AI Hub" },
       { property: "og:description", content: "Foxy AI Hub administrator sign-in." },
