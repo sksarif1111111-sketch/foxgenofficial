@@ -574,7 +574,7 @@ function ShopFlow() {
               ))}
             </div>
             {!catalog ? (
-              <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[1800px]:grid-cols-6">
+              <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6">
                 {Array.from({ length: 12 }).map((_, i) => (
                   <div key={i} className="h-80 animate-pulse rounded-2xl border border-border bg-card" />
                 ))}
@@ -596,7 +596,7 @@ function ShopFlow() {
                 </Button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[1800px]:grid-cols-6">
+              <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6">
                 {visible.slice(0, shown).map((item) => (
                   <ProductCard key={item.id} product={item} />
                 ))}

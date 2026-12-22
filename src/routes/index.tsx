@@ -88,7 +88,7 @@ export const Route = createFileRoute("/")({
 const GROUPS = [...STORE_CATEGORIES, MORE_CATEGORY];
 /** Keep the full Home selection visible on phones as well as larger screens. Wide PC screens show six per row, so they get four more to keep the rows full. */
 const HOME_PRODUCTS = 24;
-const HOME_GRID = "grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1800px]:grid-cols-6 max-[1799px]:[&>*:nth-child(n+21)]:hidden";
+const HOME_GRID = "grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[112.5rem]:grid-cols-6 max-[112.5rem]:[&>*:nth-child(n+21)]:hidden";
 
 function Home() {
   const loadCatalog = useServerFn(shopCatalog);
