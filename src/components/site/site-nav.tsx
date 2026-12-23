@@ -36,7 +36,7 @@ export function BrandMark({ compact = false, tone = "default" }: { compact?: boo
     <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${BRAND.name} home`}>
       <BrandIcon size={40} priority />
       {!compact && (
-        <span className={`min-w-0 truncate whitespace-nowrap text-lg font-semibold uppercase leading-none tracking-tight max-[359px]:text-base xl:text-xl`}>{BRAND.name}</span>
+        <span className={`shrink-0 font-semibold uppercase tracking-tight sm:text-lg sm:leading-none xl:text-xl ${tone === "inverse" ? "whitespace-nowrap text-lg leading-none" : "whitespace-pre text-base leading-tight sm:whitespace-normal"}`}>{tone === "inverse" ? BRAND.name : BRAND.name.replace(" ", "\n")}</span>
       )}
     </Link>
   );
@@ -141,7 +141,7 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
               </li>
             ))}
           </ul>
-          <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
+          <div className="ml-auto flex shrink-0 items-center gap-0 sm:gap-1 lg:ml-0">
             {!open && (isProduct || pathname === "/") && <div className="hidden sm:block"><SearchShortcut /></div>}
             {right}
             {!hideCart && <CartButton />}
