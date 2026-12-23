@@ -1,4 +1,5 @@
 import { db, getSettings, logActivity, tg } from "@/lib/hub.server";
+import { publicExtraSections, publicProductText } from "@/lib/public-product";
 import { needsDeliveryEmail, telegramDeliveryText, TELEGRAM_THANK_YOU } from "@/lib/shop-fulfillment";
 
 export type ShopChannel = "website" | "telegram";
@@ -175,13 +176,13 @@ export function toCatalogProduct(p: ShopProduct) {
     id: p.id,
     name: p.name,
     emoji: p.emoji,
-    short_description: p.short_description,
-    description: p.description,
-    features: p.features,
+    short_description: publicProductText(p.short_description),
+    description: publicProductText(p.description),
+    features: p.features.map((item) => publicProductText(item) ?? "").filter(Boolean),
     requirements: p.requirements,
     activation_steps: p.activation_steps,
     important_notes: p.important_notes,
-    extra_sections: p.extra_sections,
+    extra_sections: publicExtraSections(p.extra_sections),
     activation_method: p.activation_method,
     delivery_time: p.delivery_time,
     replacement_policy: p.replacement_policy,

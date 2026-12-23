@@ -18,7 +18,7 @@ export const Route = createFileRoute("/offers")({
   head: () => ({
     meta: [
       { title: "Latest Offers — Foxy AI Hub" },
-      { name: "description", content: "Current Foxgen promotions and live supplier deals on AI tools and premium software, with verified prices and stock." },
+      { name: "description", content: "Current FOXY AI HUB offers and live supplier deals on AI tools and premium software, with verified prices and stock." },
       { property: "og:title", content: "Latest Offers — Foxy AI Hub" },
       { property: "og:description", content: "Current promotions and live supplier deals with verified prices." },
       { property: "og:type", content: "website" },
@@ -52,7 +52,7 @@ function OffersPage() {
           <p className="eyebrow text-primary">Latest offers</p>
           <h1 className="mt-2 text-3xl font-bold sm:text-5xl">Promotions & live deals</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            Foxgen promotions are set by the owner. Supplier deals come straight from our connected supplier APIs — prices and stock are never invented.
+            FOXY AI HUB offers are set by the owner. Supplier deals come straight from our connected supplier APIs — prices and stock are never invented.
           </p>
         </div>
       </header>
@@ -62,7 +62,7 @@ function OffersPage() {
         <section>
           <div className="mb-6 flex items-center gap-2">
             <Tag className="size-5 text-primary" />
-            <h2 className="text-2xl font-bold">Foxgen promotions</h2>
+            <h2 className="text-2xl font-bold">FOXY AI HUB offers</h2>
           </div>
           {offersQ.isLoading ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,15 +1,20 @@
 import { describe, expect, it } from "bun:test";
-import { cleanProductText, productSections, deliveryMethodLabel, supplierDetails } from "./product-content";
+import { cleanProductText, productSections, deliveryMethodLabel } from "./product-content";
+import { publicExtraSections, publicProductText } from "./public-product";
 
 describe("product documentation", () => {
   it("removes supplier emoji IDs without dropping warranty or redemption rules", () => {
     expect(cleanProductText("{ce:5240241223632954241:🚫} No Warranty After Coupon Activation\n{ce:6206174450765796040:⚠️} Redeem within 7 days.")).toBe("No Warranty After Coupon Activation\nRedeem within 7 days.");
   });
-  it("hides internal supplier settings but preserves meaningful specifications", () => {
-    const text = "delivery type: auto\nmin qty: 1\nmax qty: 0\nunits per item: 1\norder cooldown sec: 0\npreorder delivery mode: full\nemoji: ✅\ncustom emoji id: 12345\nregion: Global\nSupported devices: 2\nRedeem within 7 days.";
-    expect(supplierDetails(text)).toBe("region: Global\nSupported devices: 2\nRedeem within 7 days.");
-    expect(productSections({ extra_sections: [{ title: "Supplier details", text }] })[0].text).toBe("## Additional information\nregion: Global\nSupported devices: 2\nRedeem within 7 days.");
-    expect(productSections({ extra_sections: [{ title: "Supplier details", text: "max qty: 0\ncustom emoji id: 12345" }] })).toEqual([]);
+  it("never shows a raw supplier section, whatever its lines say", () => {
+    const text = "service id: 95\nrate: 0.1\ndefault price: 0.12\nlegacyId: api_x_1\ninput pattern: ^a$\nregion: Global";
+    expect(productSections({ extra_sections: [{ title: "Supplier details", text }] })).toEqual([]);
+    expect(publicExtraSections([{ title: " supplier DETAILS ", text }, { title: "Support", text: "Contact the store" }])).toEqual([{ title: "Support", text: "Contact the store" }]);
+  });
+  it("removes supplier delivery-speed claims but keeps warranty and restrictions", () => {
+    const text = "Duration: 3 Year\nWarranty: No Warranty\nDelivery Format: Mail Invite\n  Delivery Type: Auto/ Instant\nDelivery is automatic after payment confirmation.\nInstant delivery • Easy activation • 6 months access\nViolating these rules will instantly void warranty support.\nDelivery Type: A";
+    expect(publicProductText(text)).toBe("Duration: 3 Year\nWarranty: No Warranty\nDelivery Format: Mail Invite\nEasy activation • 6 months access\nViolating these rules will instantly void warranty support.");
+    expect(publicProductText(null)).toBeNull();
   });
   it("cleans emoji numbering without losing numbers, currencies or the original meaning", () => {
     expect(cleanProductText("✅ Access for ₹150\n1️⃣ Sign in\n2️⃣ Activate your account 🎉")).toBe("Access for ₹150\n1. Sign in\n2. Activate your account");
