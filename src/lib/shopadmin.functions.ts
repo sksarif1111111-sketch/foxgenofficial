@@ -282,14 +282,23 @@ export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([re
       updated_at: new Date().toISOString(),
     };
     let savedId: string | null = id ?? null;
-    if (id && !row.own_stock && (row.shop_published || row.status === "active")) {
+    let ownPrice: Awaited<ReturnType<typeof import("@/lib/reseller-feeds.server").ownerTypedPrice>> = null;
+    if (id) {
+      const { data: current } = await db.from("products").select("reseller_product_id, supplier_removed, price_usdt, price_inr").eq("id", id).maybeSingle();
       // Publishing a product whose reseller was removed means the owner sells it himself; otherwise it is hidden again at once.
-      const { data: current } = await db.from("products").select("reseller_product_id, supplier_removed").eq("id", id).maybeSingle();
-      if (current?.reseller_product_id && current.supplier_removed && row.status !== "archived") row.own_stock = true;
+      if (!row.own_stock && (row.shop_published || row.status === "active") && current?.reseller_product_id && current.supplier_removed && row.status !== "archived") row.own_stock = true;
+      // A price typed here on a live reseller product is the owner's own price: remember it, or the next supplier check puts the old one back.
+      const usdChanged = row.price_usdt !== null && Number(current?.price_usdt) !== row.price_usdt;
+      const inrChanged = row.price_inr !== null && Number(current?.price_inr) !== row.price_inr;
+      if (current?.reseller_product_id && !current.supplier_removed && row.price_usdt !== null && (usdChanged || inrChanged)) {
+        const { ownerTypedPrice } = await import("@/lib/reseller-feeds.server");
+        ownPrice = await ownerTypedPrice(current.reseller_product_id, row.price_usdt, inrChanged ? row.price_inr : null);
+      }
     }
     if (id) {
-      let { error } = await db.from("products").update(row).eq("id", id);
-      if (error?.code === "23505") ({ error } = await db.from("products").update({ ...row, slug: freshSlug() }).eq("id", id));
+      const saving = { ...row, ...(ownPrice ?? {}) };
+      let { error } = await db.from("products").update(saving).eq("id", id);
+      if (error?.code === "23505") ({ error } = await db.from("products").update({ ...saving, slug: freshSlug() }).eq("id", id));
       if (error) { console.error("Product update failed", error.code, error.message); throw new Error(saveFailure(error.code, "save")); }
     } else {
       const extra = { product_type: "digital", price: rest.price_usdt ?? 0, currency: "USDT", is_free: false };

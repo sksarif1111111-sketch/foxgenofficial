@@ -442,6 +442,13 @@
       "when": 1797972085301,
       "tag": "0062_admin_product_order_sources",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798005613608,
+      "tag": "0063_product_owner_inr_price",
+      "breakpoints": true
     }
   ]
 }

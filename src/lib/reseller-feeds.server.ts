@@ -5,7 +5,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { resellerRows } from "./reseller-rows.server";
-import { marginPrices, fixedPrices, initialCustomPrices } from "./custom-reseller";
+import { marginPrices, fixedPrices, initialCustomPrices, ownerMarkup } from "./custom-reseller";
 import { resolveDuplicateGroups, type MatchItem } from "./product-match";
 import { supplierOf, type SupplierId } from "./supplier-policy";
 
@@ -171,11 +171,35 @@ export async function setProductPricing(productId: string, rule: ProductPricing)
       if (percent !== null && !(wholesale > 0)) throw new Error("This product has no known cost yet. Run Sync suppliers now first.");
       price = effective !== null && wholesale > 0 ? marginPrices(wholesale, currency, effective, inrRate) : null;
     }
-    const saved = await db.from("products").update({ margin_override: percent, markup_fixed: markup, updated_at: now, ...(price ? { price_usdt: price.usd, price_inr: price.inr, price: price.usd } : {}) }).eq("id", productId);
+    const saved = await db.from("products").update({ margin_override: percent, markup_fixed: markup, markup_fixed_inr: null, updated_at: now, ...(price ? { price_usdt: price.usd, price_inr: price.inr, price: price.usd } : {}) }).eq("id", productId);
     if (saved.error) throw new Error("Could not save the price.");
     if (price && source.data) await db.from("crm_products").update({ default_sale_price: price.usd, currency: "USD", updated_at: now }).eq("id", source.data.id);
     return { repriced: Boolean(price), priceUsd: price?.usd ?? null, markup };
   } finally { await releaseLock("reseller-catalogue:sync"); }
+}
+
+/**
+ * A price typed in the Products editor for a reseller product becomes that product's own price rule,
+ * so the next supplier check keeps it instead of putting the percentage price back. Returns null when
+ * the reseller cost is not known yet (the typed price is then saved as it is).
+ */
+export async function ownerTypedPrice(rid: string, typedUsd: number, typedInr: number | null) {
+  const db = supabaseAdmin;
+  const [source, rate] = await Promise.all([
+    db.from("crm_products").select("id, wholesale_price, reseller_currency").eq("reseller_product_id", rid).maybeSingle(),
+    db.from("app_settings").select("value").eq("key", "inr_per_usd").maybeSingle(),
+  ]);
+  if (source.error || rate.error) throw new Error("Could not read the product cost. Please try again.");
+  const wholesale = Number(source.data?.wholesale_price);
+  if (!source.data || !(wholesale > 0)) return null;
+  const currency = String(source.data.reseller_currency ?? "USD");
+  const inrRate = Number(rate.data?.value);
+  const markup = ownerMarkup(wholesale, currency, typedUsd, typedInr, inrRate);
+  if (markup.usd < 0) throw new Error(`Your price is below the reseller cost ($${markup.costUsd.toFixed(2)}). Enter a higher price.`);
+  if (markup.inr !== null && markup.inr < 0) throw new Error(`Your INR price is below the reseller cost (₹${markup.costInr.toFixed(2)}). Enter a higher price.`);
+  const price = fixedPrices(wholesale, currency, markup.usd, inrRate, markup.inr);
+  await db.from("crm_products").update({ default_sale_price: price.usd, currency: "USD", updated_at: new Date().toISOString() }).eq("id", source.data.id);
+  return { markup_fixed: markup.usd, markup_fixed_inr: markup.inr, margin_override: null, price_usdt: price.usd, price_inr: price.inr, price: price.usd };
 }
 
 async function matchItems(): Promise<MatchItem[]> {

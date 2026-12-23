@@ -1,0 +1,2 @@
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS markup_fixed_inr numeric;
+COMMENT ON COLUMN public.products.markup_fixed_inr IS 'Owner-typed INR price kept as the difference above the reseller cost in INR; null = INR follows the USD price.';

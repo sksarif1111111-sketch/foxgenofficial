@@ -195,10 +195,25 @@ export function marginPrices(cost: number, currency: string, percent: number, co
 }
 
 /** Selling price is reseller cost + the owner's fixed difference (kept in USD), so a cost change moves the price by the same amount. */
-export function fixedPrices(cost: number, currency: string, markupUsd: number, configuredInrRate: number) {
+export function fixedPrices(cost: number, currency: string, markupUsd: number, configuredInrRate: number, markupInr: number | null = null) {
   const rate = Number.isFinite(configuredInrRate) && configuredInrRate > 0 ? configuredInrRate : 100;
   const extra = Math.max(0, markupUsd) * (currency.toUpperCase() === "INR" ? rate : 1);
-  return initialCustomPrices(Math.max(0, cost) + extra, currency, configuredInrRate);
+  const price = initialCustomPrices(Math.max(0, cost) + extra, currency, configuredInrRate);
+  // An INR price the owner typed himself keeps its own difference above the cost instead of following the USD price.
+  if (markupInr === null) return price;
+  const costInr = initialCustomPrices(cost, currency, configuredInrRate).inr;
+  return { usd: price.usd, inr: Math.round((costInr + Math.max(0, markupInr)) * 100) / 100 };
+}
+
+/** Turns the prices the owner typed into differences above the reseller cost (negative = below cost). */
+export function ownerMarkup(cost: number, currency: string, typedUsd: number, typedInr: number | null, configuredInrRate: number) {
+  const base = initialCustomPrices(cost, currency, configuredInrRate);
+  return {
+    costUsd: base.usd,
+    costInr: base.inr,
+    usd: Math.round((typedUsd - base.usd) * 10000) / 10000,
+    inr: typedInr === null ? null : Math.round((typedInr - base.inr) * 100) / 100,
+  };
 }
 
 /** Reads common supplier JSON shapes without an AI parser or changing any prices itself. */

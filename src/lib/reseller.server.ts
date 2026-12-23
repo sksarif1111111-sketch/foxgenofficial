@@ -256,17 +256,17 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
     unsaved[supplier] = (unsaved[supplier] ?? 0) + 1;
     console.error("supplier product not saved", supplier, reason.slice(0, 120));
   };
-  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, own_stock, price_usdt, price_inr, margin_override, markup_fixed, name, stock_mode, stock_quantity, availability, description, short_description, installation_instructions, features, extra_sections, duration_label, warranty_label").not("reseller_product_id", "is", null).order("id").range(from, to));
+  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, own_stock, price_usdt, price_inr, margin_override, markup_fixed, markup_fixed_inr, name, stock_mode, stock_quantity, availability, description, short_description, installation_instructions, features, extra_sections, duration_label, warranty_label").not("reseller_product_id", "is", null).order("id").range(from, to));
   // A product's own percentage, set by the owner, wins over its reseller's general percentage.
   const ownMargin = new Map((storeRows ?? []).filter(r => r.margin_override != null).map((r) => [r.reseller_product_id as string, Number(r.margin_override)]));
   // The owner's own price is kept as a fixed difference above cost and wins over every percentage.
-  const ownFixed = new Map((storeRows ?? []).filter(r => r.markup_fixed != null).map((r) => [r.reseller_product_id as string, Number(r.markup_fixed)]));
+  const ownFixed = new Map((storeRows ?? []).filter(r => r.markup_fixed != null).map((r) => [r.reseller_product_id as string, { usd: Number(r.markup_fixed), inr: r.markup_fixed_inr == null ? null : Number(r.markup_fixed_inr) }]));
   const priced = (p: SupplierProduct) => {
     const supplier = supplierOf(p.id);
     const margin = ownMargin.get(p.id) ?? (supplier ? supplierMargin(supplier, settings) : null);
     const wholesale = Math.max(0, Number(p.wholesale_price) || 0);
     const fixed = ownFixed.get(p.id);
-    if (fixed !== undefined && wholesale > 0) return fixedPrices(wholesale, String(p.currency ?? "USD"), fixed, inrRate);
+    if (fixed !== undefined && wholesale > 0) return fixedPrices(wholesale, String(p.currency ?? "USD"), fixed.usd, inrRate, fixed.inr);
     return margin !== null && wholesale > 0 ? marginPrices(wholesale, String(p.currency ?? "USD"), margin, inrRate) : null;
   };
 
