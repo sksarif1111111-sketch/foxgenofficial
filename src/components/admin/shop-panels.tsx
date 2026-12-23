@@ -15,6 +15,7 @@ import { DeliveryCountdown } from "@/components/admin/delivery-countdown";
 import { memberLabel } from "@/lib/member-number";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ImageUpload } from "@/components/admin/image-upload";
+import { QuickProductEditor } from "@/components/admin/quick-product-editor";
 import { useServerFn } from "@tanstack/react-start";
 import { adminSaveSettings } from "@/lib/hubadmin.functions";
 import {
@@ -630,6 +631,7 @@ function NotifyMenu({ disabled, large = false, onPick }: { disabled: boolean; la
 }
 
 export function ShopProductsPanel({ notify }: { notify: Notify }) {
+  const [quickOpen, setQuickOpen] = useState(false);
   const fNotify = useServerFn(botNotifyProduct);
   const pump = useBotAlertPump();
   const [announce, setAnnounce] = useState(true);
@@ -834,7 +836,9 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
 
   return (
     <section className="space-y-4">
+      <QuickProductEditor open={quickOpen} onOpenChange={setQuickOpen} onSaved={() => void load()} />
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button variant="outline" type="button" disabled={busy} onClick={() => setQuickOpen(true)}>Quick prices & images</Button>
         <Button variant="ghost" type="button" className={ghostBtn} disabled={busy} onClick={() => void act(async () => {
           const preview = await fSetupAll({ data: { apply: false } });
           if (!preview.items.length) { notify("Every product with a description is already set up."); return; }

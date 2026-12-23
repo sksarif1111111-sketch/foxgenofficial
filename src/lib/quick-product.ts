@@ -1,0 +1,14 @@
+import { z } from "zod";
+
+const image = z.string().trim().max(700).refine(value => !value || /^https?:\/\//i.test(value) || /^\/api\/public\/media\//.test(value), "Use an image URL or upload an image.");
+export const quickProductInput = z.object({
+  id: z.string().uuid(),
+  price_usdt: z.number().finite().min(0).max(1000000).optional(),
+  price_inr: z.number().finite().min(0).max(100000000).nullable().optional(),
+  logo_url: image.optional(),
+  image_url: image.optional(),
+});
+
+export function quickPublished(row: { shop_published: boolean | null; status: string | null }) {
+  return row.shop_published === true && row.status !== "archived";
+}

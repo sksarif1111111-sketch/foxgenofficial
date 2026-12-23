@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { walletReviewSchema, walletDeductSchema } from "./wallet-topup.contract";
 import { parseProductInput, publishedStatus } from "./product-form";
+import { quickProductInput, quickPublished } from "./quick-product";
 
 const idInput = z.object({ id: z.string().uuid() });
 
@@ -238,6 +239,66 @@ export const shopAdminProducts = createServerFn({ method: "POST" }).middleware([
     if ((data ?? []).length < 1000) return rows;
   }
 });
+
+/** Small published-only pages for the quick pricing/image editor. */
+export const shopQuickProducts = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
+  .inputValidator((input: unknown) => z.object({ offset: z.number().int().min(0).max(100000).default(0) }).parse(input))
+  .handler(async ({ data }) => {
+    const { db, getSettings } = await import("@/lib/hub.server");
+    const { productSources } = await import("@/lib/admin-product-sources.server");
+    const { initialCustomPrices } = await import("./custom-reseller");
+    const [settings, sources] = await Promise.all([getSettings(), productSources()]);
+    const rate = Number(settings["inr_per_usd"]) || 100;
+    const products = [];
+    let offset = data.offset;
+    while (products.length < 24) {
+      const result = await db.from("products").select("id,name,logo_url,image_url,price_usdt,price_inr,markup_fixed,markup_fixed_inr,reseller_product_id,shop_published,status,supplier_removed")
+        .eq("shop_published", true).neq("status", "archived").order("name").order("id").range(offset, offset + 23 - products.length);
+      if (result.error) throw new Error("Could not load quick product prices. Retry.");
+      if (!result.data?.length) break;
+      products.push(...result.data.filter(quickPublished)); offset += result.data.length;
+    }
+    const ids = products.flatMap(row => row.reseller_product_id ? [row.reseller_product_id] : []);
+    const costs = ids.length ? await db.from("crm_products").select("reseller_product_id,wholesale_price,reseller_currency").in("reseller_product_id", ids) : { data: [], error: null };
+    if (costs.error) throw new Error("Could not load supplier costs. Retry.");
+    const byId = new Map((costs.data ?? []).map(row => [row.reseller_product_id, row]));
+    return {
+      rows: products.map(row => {
+        const source = byId.get(row.reseller_product_id);
+        const cost = source?.wholesale_price;
+        const converted = cost === null || cost === undefined ? null : initialCustomPrices(Number(cost), String(source?.reseller_currency ?? "USD"), rate);
+        return { ...row, ...sources.of(row), cost_usd: converted?.usd ?? null, cost_inr: converted?.inr ?? null, inr_rate: rate };
+      }),
+      next: products.length === 24 ? offset : null,
+    };
+  });
+
+/** Partial update: never sends a stale full product or changes publication/stock. */
+export const shopQuickSaveProduct = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
+  .inputValidator((input: unknown) => quickProductInput.parse(input))
+  .handler(async ({ data }) => {
+    const { db, acquireLock, releaseLock, logActivity } = await import("@/lib/hub.server");
+    if (!await acquireLock("reseller-catalogue:sync", 180000)) throw new Error("Supplier prices are updating. Please try Save again in a moment.");
+    try {
+      const current = await db.from("products").select("id,name,reseller_product_id,supplier_removed,price_usdt,price_inr").eq("id", data.id).maybeSingle();
+      if (current.error || !current.data) throw new Error("Product not found. Reload the list.");
+      const { id, ...fields } = data;
+      const patch = { ...fields, updated_at: new Date().toISOString() };
+      const pricesChanged = data.price_usdt !== undefined || data.price_inr !== undefined;
+      if (pricesChanged && current.data.reseller_product_id && !current.data.supplier_removed) {
+        const { ownerTypedPrice } = await import("./reseller-feeds.server");
+        const usd = data.price_usdt ?? current.data.price_usdt;
+        if (usd === null) throw new Error("Enter a USD selling price first.");
+        const ownPrice = await ownerTypedPrice(current.data.reseller_product_id, Number(usd), data.price_inr === undefined ? current.data.price_inr : data.price_inr);
+        if (!ownPrice) throw new Error("Supplier cost is not known yet. Sync suppliers before setting a fixed profit.");
+        Object.assign(patch, ownPrice);
+      }
+      const saved = await db.from("products").update(patch).eq("id", id);
+      if (saved.error) throw new Error("Could not save. Your changes are still here; try again.");
+      await logActivity("shop", "Quick product pricing/images updated", "success", current.data.name);
+      return { ok: true };
+    } finally { await releaseLock("reseller-catalogue:sync"); }
+  });
 
 export const shopSaveProduct = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
   .inputValidator((input: unknown) => parseProductInput(input))

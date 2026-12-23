@@ -388,3 +388,8 @@
 - [x] Depth-layered snowfall, frosted surfaces, forest silhouettes and slow northern lights; entry poster kept and logo unchanged.
 - [x] Velvet and fur Santa hat attached to Foxy’s moving head and minimised face.
 - [x] Desktop/mobile checks: poster/copy/session dismissal, 181px desktop and 294px phone sale band, real 10% coupon separately from headline, Foxy hat, three snow depths and reduced motion.
+
+## Quick product prices and images (Dec 23 2026)
+- [ ] Published-only scrollable window inside Product management, source/cost, USD/INR, logo/image and unpublish without deletion.
+- [ ] Password-guarded partial saves preserve fixed profit across supplier cost changes; tests and desktop/mobile checks.
+- [ ] Publish latest quick editor — waiting for owner.
