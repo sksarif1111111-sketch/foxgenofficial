@@ -6,6 +6,8 @@ import { SEASON_OFFER } from "@/config/season-offer";
 import { BRAND } from "@/lib/brand";
 import { BrandIcon } from "@/components/site/brand-icon";
 import { SeasonAmbience, SeasonCode, SeasonCountdown, SeasonScenery, Snowfall, useSeasonOffer } from "@/components/site/season";
+import { armOpeningJingle } from "@/lib/foxy-sound";
+import { seasonPosterPath } from "@/lib/season-offer";
 
 const seenKey = (code: string) => `foxy-season-poster:${code}`;
 
@@ -14,9 +16,15 @@ const seenKey = (code: string) => `foxy-season-poster:${code}`;
  * closed before the site can be used. It waits while an order is being placed so it never covers checkout.
  */
 export function SeasonOfferPoster() {
+  const pathname = useLocation({ select: (location) => location.pathname });
   const home = useLocation({ select: location => !(location.pathname === "/shop" && /[?&]buy=/.test(location.searchStr)) && !location.pathname.startsWith("/admin") });
   const offer = useSeasonOffer();
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!seasonPosterPath(pathname)) return;
+    return armOpeningJingle();
+  }, [pathname]);
 
   useEffect(() => {
     if (!home || !offer) return setOpen(false);

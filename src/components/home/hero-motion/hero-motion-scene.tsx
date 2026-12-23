@@ -84,21 +84,21 @@ export function HeroMotionScene<T extends HeroSceneProduct>({ products, loading,
 
   return (
     <div ref={rootRef} className={`hm-root hm-restored mx-auto w-full max-w-[640px] lg:max-w-none ${children ? "hm-with-offer" : ""}`}>
-      <div aria-hidden="true" className="absolute inset-0">
-        <div className="hm-backdrop" />
+      <div className="absolute inset-0">
+        <div aria-hidden="true" className="hm-backdrop" />
         <div className="hm-stage">
           <div className="hm-world">
-            <GlassPlatform />
+            <div aria-hidden="true" className="contents"><GlassPlatform /></div>
             {/* Smiling robot on its moon, in the brand blue and violet; the product tiles circle it. */}
             <HeroRobot />
             {floating.length > 0 && (
-              <div className="hm-orbit" style={{ ["--orbit-dur" as string]: `${ORBIT_SECONDS}s` }}>
+              <div aria-hidden="true" className="hm-orbit" style={{ ["--orbit-dur" as string]: `${ORBIT_SECONDS}s` }}>
                 <div className="hm-orbit-spin hm-anim">
                   {floating.map((p, i) => <FloatingProductTile key={`outer-${i}`} product={p} index={i} total={floating.length} />)}
                 </div>
               </div>
             )}
-            {inner.length > 0 && <div className="hm-orbit hm-orbit-inner" style={{ ["--orbit-dur" as string]: "63s" }}><div className="hm-orbit-spin hm-anim">{inner.map((p, i) => <FloatingProductTile key={`inner-${i}`} product={p} index={i} total={inner.length} seconds={63} />)}</div></div>}
+            {inner.length > 0 && <div aria-hidden="true" className="hm-orbit hm-orbit-inner" style={{ ["--orbit-dur" as string]: "63s" }}><div className="hm-orbit-spin hm-anim">{inner.map((p, i) => <FloatingProductTile key={`inner-${i}`} product={p} index={i} total={inner.length} seconds={63} />)}</div></div>}
 
             {!children && (current || loading) && (
               <div className="hm-slot" style={{ left: "50%", top: "var(--featured-y, 12%)", ["--z" as string]: "0px", ["--dur" as string]: "12s", ["--delay" as string]: "-2s", ["--amp" as string]: "6px", ["--rot" as string]: "1deg", ["--enter-delay" as string]: "800ms", ["--enter-dur" as string]: "1200ms", ["--from-y" as string]: "60px", ["--from-z" as string]: "-60px" }}>

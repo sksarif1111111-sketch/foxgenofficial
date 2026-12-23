@@ -1,4 +1,6 @@
+import { useEffect, useRef, useState } from "react";
 import robot from "@/assets/hero-robot.webp.asset.json";
+import { heroRobotChime } from "@/lib/foxy-sound";
 
 /** Places a decoration on the robot picture, in percent of the picture box. */
 function at(x: number, y: number, size: number, extra: Record<string, string> = {}) {
@@ -36,8 +38,20 @@ const SPARKS = [
  * on their own (blink, glance at the phone, giggle). Everything is decorative and pauses with .hm-anim.
  */
 export function HeroRobot() {
+  const [jingling, setJingling] = useState(false);
+  const timerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(timerRef.current), []);
+
+  const onTouchRobot = () => {
+    heroRobotChime();
+    setJingling(true);
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setJingling(false), 900);
+  };
+
   return (
-    <div className="hm-robot" data-testid="hero-robot">
+    <div className="hm-robot" data-testid="hero-robot" data-jingle={jingling ? "true" : undefined}>
       <span className="hm-robot-comet hm-anim" />
       <div className="hm-robot-layer hm-robot-enter hm-anim">
         <span className="hm-robot-shadow hm-anim" />
@@ -80,6 +94,13 @@ export function HeroRobot() {
       {SPARKS.map((s, i) => (
         <span key={i} className={`hm-robot-spark hm-anim ${s.extra ? "is-extra" : ""}`} style={s.style} />
       ))}
+      <button
+        type="button"
+        data-robot-sound="true"
+        onClick={onTouchRobot}
+        aria-label="Play robot Santa jingle"
+        className="hm-robot-hit"
+      />
     </div>
   );
 }

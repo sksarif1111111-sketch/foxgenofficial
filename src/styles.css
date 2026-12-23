@@ -2159,6 +2159,12 @@ body::before {
 }
 .hm-robot { position: absolute; left: 50%; top: 58%; width: min(58cqi, 26rem); aspect-ratio: 1; pointer-events: none;
   translate: calc(-50% + var(--hm-px, 0) * 10px) calc(-50% + var(--hm-py, 0) * 6px); }
+.hm-robot-hit { position: absolute; inset: 12% 18% 10% 18%; border-radius: 9999px; pointer-events: auto; cursor: pointer; background: transparent; border: 0; }
+.hm-robot-hit:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.hm-robot[data-jingle="true"] .hm-robot-giggle { animation: hm-robot-jingle-hop 650ms cubic-bezier(0.22, 1, 0.36, 1); }
+.hm-robot[data-jingle="true"] .hm-face-laugh { opacity: 1; transform: scaleY(1); }
+.hm-robot[data-jingle="true"] .hm-face-happy { opacity: 1; }
+.hm-robot[data-jingle="true"] .hm-face-open { opacity: 0; }
 /* The robot moves in layers (slow sideways drift, float, a short giggle) so the loop never looks mechanical. */
 .hm-robot-layer { position: absolute; inset: 0; }
 .hm-robot-enter { animation: hm-robot-enter 1200ms cubic-bezier(0.22, 1, 0.36, 1) 150ms backwards; }
@@ -2207,6 +2213,13 @@ body::before {
   87% { transform: translateY(-4px) rotate(-0.8deg); } 89% { transform: translateY(1px) rotate(0.4deg); }
   91% { transform: translateY(-4px) rotate(-0.8deg); } 93% { transform: translateY(1px) rotate(0.4deg); }
   95% { transform: translateY(-3px) rotate(-0.5deg); } 97% { transform: translateY(0); }
+@keyframes hm-robot-jingle-hop {
+  0% { transform: scale(1) rotate(0deg); }
+  22% { transform: translateY(-10px) scale(1.06) rotate(-4deg); }
+  50% { transform: translateY(2px) scale(0.97) rotate(3deg); }
+  76% { transform: translateY(-5px) scale(1.03) rotate(-1.5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
 }
 /* Face cycle, 10s: happy eyes, a blink, round eyes glance at the phone and blink, then a laugh. */
 @keyframes hm-face-happy { 0%, 50%, 83%, 100% { opacity: 1; } 53%, 80% { opacity: 0; } }

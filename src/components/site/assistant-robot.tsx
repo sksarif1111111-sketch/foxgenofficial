@@ -810,6 +810,7 @@ export function AssistantRobot() {
           <button
             ref={buttonRef}
             type="button"
+            data-robot-sound="true"
             onClick={toggleChat}
             onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)}
             onPointerLeave={() => setHover(false)}
