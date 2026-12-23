@@ -2,7 +2,6 @@ import { useCustomerSession } from "@/components/site/customer-session";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { ShoppingBagOpen, UserCircle } from "@phosphor-icons/react/dist/ssr";
-import { AdminAccessDialog } from "@/components/admin/admin-access-form";
 import { BRAND } from "@/lib/brand";
 import { BrandIcon } from "@/components/site/brand-icon";
 import { AssistantRobot } from "@/components/site/assistant-robot";
@@ -10,7 +9,7 @@ import { openAssistant } from "@/lib/assistant-events";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { SignInButton } from "@/components/site/customer-auth-dialog";
 import { SeasonBar, useSeasonOffer } from "@/components/site/season";
-import { StoreAppMenu, StoreInstallButton } from "@/components/site/store-install";
+import { StoreInstallButton } from "@/components/site/store-install";
 
 import { CartButton } from "./store-cart";
 import { SearchShortcut, StoreSearch } from "./store-search";
@@ -151,7 +150,6 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
               <ShoppingBagOpen size={16} weight="bold" aria-hidden="true" /> {isProduct ? "Browse products" : "Buy now"}
             </BuyNowLink>}
             <MenuToggle open={open} onClick={() => setOpen((v) => !v)} />
-            <StoreAppMenu />
           </div>
         </nav>
         </div>
@@ -222,13 +220,6 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
             <BuyNowLink className="button-md w-full py-3" onClick={() => setOpen(false)}>
               <ShoppingBagOpen size={18} weight="bold" /> {isProduct ? "Browse products" : "Buy now"}
             </BuyNowLink>
-            <AdminAccessDialog
-              trigger={
-                <button type="button" tabIndex={open ? 0 : -1} className="caption-1 rounded-full px-3 py-2 text-muted-foreground hover:bg-muted">
-                  Admin access
-                </button>
-              }
-            />
           </div>
         </div>
       </div>
