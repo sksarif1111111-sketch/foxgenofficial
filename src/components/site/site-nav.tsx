@@ -10,6 +10,7 @@ import { openAssistant } from "@/lib/assistant-events";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { SignInButton } from "@/components/site/customer-auth-dialog";
 import { SeasonBar, useSeasonOffer } from "@/components/site/season";
+import { StoreAppMenu, StoreInstallButton } from "@/components/site/store-install";
 
 import { CartButton } from "./store-cart";
 import { SearchShortcut, StoreSearch } from "./store-search";
@@ -150,6 +151,7 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
               <ShoppingBagOpen size={16} weight="bold" aria-hidden="true" /> {isProduct ? "Browse products" : "Buy now"}
             </BuyNowLink>}
             <MenuToggle open={open} onClick={() => setOpen((v) => !v)} />
+            <StoreAppMenu />
           </div>
         </nav>
         </div>
@@ -215,6 +217,7 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
             <span className="flex shrink-0 items-center gap-2"><ThemeToggle /></span>
           </div>
           <div className="mt-auto flex flex-col gap-3 pt-8">
+            <div onClick={() => setOpen(false)}><StoreInstallButton className="w-full" /></div>
             {!user && <SignInButton variant="outline" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}><UserCircle size={18}/>Sign in / Create account</SignInButton>}
             <BuyNowLink className="button-md w-full py-3" onClick={() => setOpen(false)}>
               <ShoppingBagOpen size={18} weight="bold" /> {isProduct ? "Browse products" : "Buy now"}

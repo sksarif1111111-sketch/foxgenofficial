@@ -397,3 +397,9 @@
 ## Quick editor stock and name order (Dec 23 2026)
 - [x] Show current counted stock or honest availability; loaded products refresh every 30 seconds.
 - [x] Natural A–Z name order, numeric-leading names last; seven focused tests pass. Browser verified all 351 published rows ordered with stock labels, desktop and 360px phone.
+
+## Store installable app (Dec 24 2026)
+- [x] Official app icons and public manifest; preserve separate Control dashboard.
+- [x] Shared install window from three-dot menu, footer, Account and order thank-you/completed orders.
+- [x] Desktop/360px browser checks: menu, footer, Account, icons and admin manifest isolation; accepted/dismissed/failed install prompts, installed event and iPhone instructions. No real order submitted or physical-device installation performed.
+- [ ] Publish and real-device installation — waits for owner to publish and install on their device.

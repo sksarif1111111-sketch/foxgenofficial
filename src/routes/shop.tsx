@@ -45,6 +45,7 @@ import { BinanceQr } from "@/components/site/binance-qr";
 import { ReviewCountdown } from "@/components/site/review-countdown";
 import { CouponBox, type AppliedCoupon } from "@/components/site/coupon-box";
 import { useCurrency } from "@/components/site/currency-provider";
+import { StoreInstallCard } from "@/components/site/store-install";
 
 const LIST_STEP = 24;
 /** Remembers how far the list was opened, so Back from a product returns to the same place. Browser only. */
@@ -978,6 +979,7 @@ function ShopFlow() {
                     <CheckCircle2 className="size-6" />
                   </span>
                   <h2 className="mt-5 text-2xl font-semibold">✓ Thank you for your purchase!</h2>
+                  <StoreInstallCard className="mt-4" />
                   <p className="mt-2 text-sm text-muted-foreground">Your payment is under review. Please wait up to 30 minutes.</p>
                   <p className="mt-1 text-sm text-muted-foreground">Your product will be delivered after approval.</p>
                   {submittedAt && (
@@ -1016,6 +1018,7 @@ function ShopFlow() {
         {/* ORDERS */}
         {step === "orders" && (
           <div className="mx-auto max-w-3xl space-y-3">
+            {orders.some(order => order.status === "delivered") && <StoreInstallCard />}
             
             {ordersError && <div role="alert" className="text-destructive text-sm">{ordersError} <Button variant="outline" onClick={()=>void refreshOrders()}>Try again</Button></div>}
             {ordersLoading && [1,2,3].map(i=><div key={i} className="h-32 animate-pulse rounded-lg bg-muted" />)}

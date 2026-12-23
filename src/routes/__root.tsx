@@ -8,6 +8,7 @@ import {
   HeadContent,
   Scripts,
   type ErrorComponentProps,
+  useLocation,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
@@ -21,6 +22,7 @@ import { CustomerAuthDialog } from "@/components/site/customer-auth-dialog";
 import { SeasonOfferPoster } from "@/components/site/season-offer-poster";
 import { CurrencyProvider } from "@/components/site/currency-provider";
 import { displayPreferencesQuery } from "@/lib/display-preferences.functions";
+import { StoreInstallProvider } from "@/components/site/store-install";
 
 function NotFoundComponent() {
   return (
@@ -90,6 +92,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Foxy AI Hub — Premium AI & Software Marketplace" },
       { name: "description", content: "Premium AI tools, software plans and licences from Foxy AI Hub." },
       { name: "author", content: "Foxy AI Hub" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Foxy AI Hub" },
     ],
     links: [
       {
@@ -113,11 +118,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const pathname = useLocation({ select: location => location.pathname });
+  const management = pathname.startsWith("/admin") || pathname.startsWith("/hub-admin");
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <HeadContent />
+        {!management && <link rel="manifest" href="/manifest.webmanifest" />}
       </head>
       <body>
         {children}
@@ -144,7 +152,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <CustomerSession><CurrencyProvider><CustomerAuthDialog><Outlet /><SeasonOfferPoster /></CustomerAuthDialog></CurrencyProvider></CustomerSession>
+      <StoreInstallProvider><CustomerSession><CurrencyProvider><CustomerAuthDialog><Outlet /><SeasonOfferPoster /></CustomerAuthDialog></CurrencyProvider></CustomerSession></StoreInstallProvider>
     </QueryClientProvider>
   );
 }

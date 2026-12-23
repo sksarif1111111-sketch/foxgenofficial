@@ -9,6 +9,7 @@ import { BRAND } from "@/lib/brand";
 import { Snowflake } from "@phosphor-icons/react/dist/ssr";
 import { SEASON_OFFER } from "@/config/season-offer";
 import { useSeasonOffer } from "@/components/site/season";
+import { StoreInstallCard } from "@/components/site/store-install";
 
 const COLUMNS = [
   {
@@ -89,6 +90,7 @@ export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] 
         <div className="col-span-full max-w-sm space-y-4 lg:col-span-1">
           <BrandMark tone="inverse" />
           <img src={BRAND.footerArt} alt={`${BRAND.name} premium digital store`} width={112} height={112} loading="lazy" decoding="async" className="size-28 object-contain" />
+          <StoreInstallCard />
           <p className="body-6 text-muted-foreground">
             AI tools, streaming subscriptions, creative software and developer tools in one digital store.
           </p>

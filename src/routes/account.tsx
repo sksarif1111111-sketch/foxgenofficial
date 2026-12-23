@@ -16,6 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { customerMemberNumber } from "@/lib/customer-shop.functions";
 import { CustomerAccountPanel } from "@/components/site/customer-account-panel";
 import { SignInButton } from "@/components/site/customer-auth-dialog";
+import { StoreInstallCard } from "@/components/site/store-install";
 
 export const Route = createFileRoute("/account")({
   head: () => ({
@@ -137,6 +138,7 @@ function AccountPage() {
             )}
           </div>
         )}
+        <StoreInstallCard className="mt-8" />
       </main>
       <SiteFooter />
     </div>
