@@ -13,6 +13,11 @@ export function quickPublished(row: { shop_published: boolean | null; status: st
   return row.shop_published === true && row.status !== "archived";
 }
 
+/** Remove a successfully unpublished product from every loaded page immediately. */
+export function removeQuickProduct<Page extends { rows: { id: string }[] }>(pages: Page[], id: string): Page[] {
+  return pages.map(page => ({ ...page, rows: page.rows.filter(row => row.id !== id) }));
+}
+
 /** USD-only edits keep INR automatic unless the owner previously chose a separate INR profit. */
 export function quickInrPrice(current: { price_inr: number | null; markup_fixed_inr: number | null }, input: number | null | undefined) {
   return input !== undefined ? input : current.markup_fixed_inr === null ? null : current.price_inr;

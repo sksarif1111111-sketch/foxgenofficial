@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { shopQuickProducts, shopQuickSaveProduct, shopSetProductState } from "@/lib/shopadmin.functions";
-import { quickProductInput } from "@/lib/quick-product";
+import { quickProductInput, quickPublished, removeQuickProduct } from "@/lib/quick-product";
 import { resolveProductLogo } from "@/lib/brand-logos";
 import { ImageUpload } from "./image-upload";
 import { Button } from "@/components/ui/button";
@@ -37,13 +37,19 @@ function QuickProductList({ onOpenChange, onSaved }: { onOpenChange: (open: bool
     getNextPageParam: page => page.next ?? undefined,
     refetchOnWindowFocus: false,
   });
-  const rows = list.data?.pages.flatMap(page => page.rows) ?? [];
+  const rows = list.data?.pages.flatMap(page => page.rows).filter(quickPublished) ?? [];
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: ["quick-product-prices"] });
     onSaved();
   };
   const saveMutation = useMutation({ mutationFn: save });
-  const unpublish = useMutation({ mutationFn: setState, onSuccess: invalidate });
+  const unpublish = useMutation({ mutationFn: (input: { data: { id: string; shop_published: false } }) => setState(input), onSuccess: async (_, variables) => {
+    await queryClient.cancelQueries({ queryKey: ["quick-product-prices"] });
+    queryClient.setQueryData<InfiniteData<Awaited<ReturnType<typeof shopQuickProducts>>>>(["quick-product-prices"], previous => previous ? {
+      ...previous, pages: removeQuickProduct(previous.pages, variables.data.id),
+    } : previous);
+    await invalidate();
+  } });
 
   useEffect(() => {
     const target = sentinel.current;

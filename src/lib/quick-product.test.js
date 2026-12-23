@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quickProductInput, quickPublished, quickInrPrice } from "./quick-product";
+import { quickProductInput, quickPublished, quickInrPrice, removeQuickProduct } from "./quick-product";
 import { fixedPrices, ownerMarkup } from "./custom-reseller";
 
 describe("quick product pricing rules", () => {
@@ -7,6 +7,15 @@ describe("quick product pricing rules", () => {
     expect(quickPublished({ shop_published: true, status: "active" })).toBe(true);
     expect(quickPublished({ shop_published: false, status: "active" })).toBe(false);
     expect(quickPublished({ shop_published: true, status: "archived" })).toBe(false);
+    expect(quickPublished({ shop_published: null, status: "active" })).toBe(false);
+  });
+  it("immediately removes an unpublished product from all loaded quick pages without deleting the management record", () => {
+    const product = { id: "unpublished", name: "Kept in management" };
+    const pages = [{ rows: [product, { id: "published" }], next: 24 }, { rows: [product], next: null }];
+    expect(removeQuickProduct(pages, product.id)).toEqual([
+      { rows: [{ id: "published" }], next: 24 }, { rows: [], next: null },
+    ]);
+    expect(pages[0].rows).toContain(product);
   });
   it("keeps the owner's $2 profit when supplier $4 changes", () => {
     const profit = ownerMarkup(4, "USD", 6, null, 100);
