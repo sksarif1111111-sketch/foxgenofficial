@@ -12,3 +12,8 @@ export const quickProductInput = z.object({
 export function quickPublished(row: { shop_published: boolean | null; status: string | null }) {
   return row.shop_published === true && row.status !== "archived";
 }
+
+/** USD-only edits keep INR automatic unless the owner previously chose a separate INR profit. */
+export function quickInrPrice(current: { price_inr: number | null; markup_fixed_inr: number | null }, input: number | null | undefined) {
+  return input !== undefined ? input : current.markup_fixed_inr === null ? null : current.price_inr;
+}

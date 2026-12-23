@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quickProductInput, quickPublished } from "./quick-product";
+import { quickProductInput, quickPublished, quickInrPrice } from "./quick-product";
 import { fixedPrices, ownerMarkup } from "./custom-reseller";
 
 describe("quick product pricing rules", () => {
@@ -16,5 +16,11 @@ describe("quick product pricing rules", () => {
   });
   it("image-only saves cannot overwrite prices or publication", () => {
     expect(quickProductInput.parse({ id: "00000000-0000-4000-8000-000000000001", logo_url: "https://example.com/logo.png", shop_published: false, price: 1 })).toEqual({ id: "00000000-0000-4000-8000-000000000001", logo_url: "https://example.com/logo.png" });
+  });
+  it("USD-only edits leave INR following USD unless the owner chose its own profit", () => {
+    expect(quickInrPrice({ price_inr: 800, markup_fixed_inr: null }, undefined)).toBeNull();
+    expect(quickInrPrice({ price_inr: 5999, markup_fixed_inr: 1999 }, undefined)).toBe(5999);
+    expect(quickInrPrice({ price_inr: 5999, markup_fixed_inr: 1999 }, null)).toBeNull();
+    expect(quickInrPrice({ price_inr: 800, markup_fixed_inr: null }, 650)).toBe(650);
   });
 });

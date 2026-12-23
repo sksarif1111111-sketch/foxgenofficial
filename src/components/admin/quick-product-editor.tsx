@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { shopQuickProducts, shopQuickSaveProduct, shopSetProductState } from "@/lib/shopadmin.functions";
 import { quickProductInput } from "@/lib/quick-product";
@@ -26,6 +26,7 @@ function QuickProductList({ onOpenChange, onSaved }: { onOpenChange: (open: bool
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploads, setUploads] = useState<Record<string, boolean>>({});
   const lock = useRef(false);
   const scroll = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -74,7 +75,10 @@ function QuickProductList({ onOpenChange, onSaved }: { onOpenChange: (open: bool
         if (changes.price_inr !== undefined) payload["price_inr"] = changes.price_inr.trim() ? Number(changes.price_inr) : null;
         const parsed = quickProductInput.safeParse(payload);
         if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Check your prices and image URLs.");
-        await saveMutation.mutateAsync({ data: parsed.data });
+        const result = await saveMutation.mutateAsync({ data: parsed.data });
+        queryClient.setQueryData<InfiniteData<Awaited<ReturnType<typeof shopQuickProducts>>>>(["quick-product-prices"], previous => previous ? {
+          ...previous, pages: previous.pages.map(page => ({ ...page, rows: page.rows.map(row => row.id === result.product.id ? { ...row, ...result.product } : row) })),
+        } : previous);
         saved++;
         setDrafts(previous => { const next = { ...previous }; delete next[id]; return next; });
       }
@@ -82,11 +86,12 @@ function QuickProductList({ onOpenChange, onSaved }: { onOpenChange: (open: bool
     } catch (err) {
       setError(`${saved ? `${saved} saved. ` : ""}${err instanceof Error ? err.message : "Could not save. Try again."}`);
     } finally {
-      try { if (saved) await invalidate(); }
+      try { if (saved) onSaved(); }
       finally { setSaving(false); lock.current = false; }
     }
   };
-  const busy = saving || unpublish.isPending;
+  const uploading = Object.values(uploads).some(Boolean);
+  const busy = saving || unpublish.isPending || uploading;
   const changedCount = Object.keys(drafts).length;
   const close = () => {
     if (busy) return false;
@@ -103,6 +108,7 @@ function QuickProductList({ onOpenChange, onSaved }: { onOpenChange: (open: bool
       {list.isError && !list.data && <div role="alert"><p>Could not load published products.</p><Button variant="outline" onClick={() => void list.refetch()}>Retry</Button></div>}
       {!list.isPending && !list.isError && !rows.length && <p className="p-4 text-sm text-muted-foreground">No published products. Publish products in Product management first.</p>}
       <div className="space-y-3">{rows.map(row => <QuickProductRow key={row.id} row={row} changes={drafts[row.id] ?? {}} busy={busy}
+        onUploading={(key, value) => setUploads(previous => ({ ...previous, [`${row.id}:${key}`]: value }))}
         onChange={(key, value) => change(row.id, key, value)}
         onSave={() => void saveRows([row.id])} dirty={Boolean(drafts[row.id])}
         onUnpublish={async () => {
@@ -124,20 +130,22 @@ function QuickProductList({ onOpenChange, onSaved }: { onOpenChange: (open: bool
       {message && <p role="status" className="text-sm text-primary">{message}</p>}
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">{changedCount} unsaved product{changedCount === 1 ? "" : "s"}</span>
-        <Button disabled={busy || !changedCount} onClick={() => void saveRows(Object.keys(drafts))}>{saving ? "Saving…" : "Save all changes"}</Button>
+        <Button disabled={busy || !changedCount} onClick={() => void saveRows(Object.keys(drafts))}>{uploading ? "Uploading…" : saving ? "Saving…" : "Save all changes"}</Button>
       </div>
       <Button variant="ghost" className="w-full" disabled={busy} onClick={() => { if (close()) onOpenChange(false); }}>Close editor</Button>
     </footer>
   </SheetContent></Sheet>;
 }
 
-function QuickProductRow({ row, changes, busy, dirty, onChange, onSave, onUnpublish }: {
+function QuickProductRow({ row, changes, busy, dirty, onChange, onSave, onUnpublish, onUploading }: {
   row: Product; changes: Changes; busy: boolean; dirty: boolean;
   onChange: (key: keyof Changes, value: string) => void; onSave: () => void; onUnpublish: () => void;
+  onUploading: (key: "logo" | "image", value: boolean) => void;
 }) {
   const [images, setImages] = useState(false);
   const usd = changes.price_usdt ?? (row.price_usdt === null ? "" : String(row.price_usdt));
-  const inr = changes.price_inr ?? (row.price_inr === null ? "" : String(row.price_inr));
+  const autoInr = changes.price_usdt !== undefined && row.markup_fixed_inr === null && usd.trim() && Number.isFinite(Number(usd));
+  const inr = changes.price_inr ?? (autoInr ? (Number(usd) * row.inr_rate).toFixed(2) : row.price_inr === null ? "" : String(row.price_inr));
   const logo = changes.logo_url ?? row.logo_url ?? "";
   const image = changes.image_url ?? row.image_url ?? "";
   const preview = resolveProductLogo(row.name, logo);
@@ -165,8 +173,8 @@ function QuickProductRow({ row, changes, busy, dirty, onChange, onSave, onUnpubl
       <Button size="sm" disabled={busy || !dirty} onClick={onSave}>Save</Button>
     </div>
     {images && <fieldset disabled={busy} className="mt-3 grid min-w-0 gap-3 border-t border-border pt-3 sm:grid-cols-2">
-      <ImageUpload value={logo} folder="products" label="Product logo" onChange={value => onChange("logo_url", value)} />
-      <ImageUpload value={image} folder="products" label="Product image" onChange={value => onChange("image_url", value)} />
+      <ImageUpload value={logo} folder="products" label="Product logo" onChange={value => onChange("logo_url", value)} onUploadingChange={value => onUploading("logo", value)} />
+      <ImageUpload value={image} folder="products" label="Product image" onChange={value => onChange("image_url", value)} onUploadingChange={value => onUploading("image", value)} />
     </fieldset>}
   </article>;
 }

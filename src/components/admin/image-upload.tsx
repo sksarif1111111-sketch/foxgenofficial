@@ -20,11 +20,13 @@ export function ImageUpload({
   onChange,
   folder,
   label = "Image",
+  onUploadingChange,
 }: {
   value: string;
   onChange: (url: string) => void;
   folder: "offers" | "products";
   label?: string;
+  onUploadingChange?: (uploading: boolean) => void;
 }) {
   const upload = useServerFn(adminUploadMedia);
   const input = useRef<HTMLInputElement>(null);
@@ -37,6 +39,7 @@ export function ImageUpload({
     if (!TYPES.includes(file.type as (typeof TYPES)[number])) return setError("Use a PNG, JPG, WebP or GIF image.");
     if (file.size > 5 * 1024 * 1024) return setError("Images must be 5 MB or smaller.");
     setBusy(true);
+    onUploadingChange?.(true);
     try {
       const res = await upload({ data: { folder, contentType: file.type as (typeof TYPES)[number], dataBase64: await toBase64(file) } });
       onChange(res.url);
@@ -44,6 +47,7 @@ export function ImageUpload({
       setError(err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setBusy(false);
+      onUploadingChange?.(false);
       if (input.current) input.current.value = "";
     }
   };
@@ -62,12 +66,13 @@ export function ImageUpload({
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <input
+            aria-label={`${label} URL`}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder="https://… or upload"
             className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm"
           />
-          <input ref={input} type="file" accept={TYPES.join(",")} className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
+          <input ref={input} type="file" aria-label={`Upload ${label.toLowerCase()}`} accept={TYPES.join(",")} className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
           <button
             type="button"
             disabled={busy}
