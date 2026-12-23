@@ -33,10 +33,10 @@ const ease = "ease-[cubic-bezier(0.22,1,0.36,1)]";
 
 export function BrandMark({ compact = false, tone = "default" }: { compact?: boolean; tone?: "default" | "inverse" }) {
   return (
-    <Link to="/" className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${BRAND.name} home`}>
-      <BrandIcon size={40} priority />
+    <Link to="/" className="flex min-w-0 items-center gap-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-2" aria-label={`${BRAND.name} home`}>
+      <BrandIcon size={tone === "inverse" ? 40 : 36} priority />
       {!compact && (
-        <span className={`shrink-0 font-semibold uppercase tracking-tight sm:text-lg sm:leading-none xl:text-xl ${tone === "inverse" ? "whitespace-nowrap text-lg leading-none" : "whitespace-pre text-base leading-tight sm:whitespace-normal"}`}>{tone === "inverse" ? BRAND.name : BRAND.name.replace(" ", "\n")}</span>
+        <span className={`shrink-0 whitespace-nowrap font-semibold uppercase leading-none tracking-tight sm:text-lg xl:text-xl ${tone === "inverse" ? "text-lg" : "text-[13px] min-[350px]:text-[15px] min-[390px]:text-base"}`}>{BRAND.name}</span>
       )}
     </Link>
   );
@@ -70,7 +70,7 @@ function MenuToggle({ open, onClick }: { open: boolean; onClick: () => void }) {
       aria-label={open ? "Close menu" : "Open menu"}
       aria-expanded={open}
       aria-controls="mobile-menu"
-      className="relative inline-flex size-10 items-center justify-center rounded-full transition duration-300 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+      className="relative inline-flex size-9 items-center justify-center rounded-full transition duration-300 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-10 lg:hidden"
     >
       <span className={`absolute h-0.5 w-4 rounded-full bg-foreground transition-transform duration-500 ${ease} ${open ? "rotate-45" : "-translate-y-1"}`} />
       <span className={`absolute h-0.5 w-4 rounded-full bg-foreground transition-transform duration-500 ${ease} ${open ? "-rotate-45" : "translate-y-1"}`} />
@@ -114,7 +114,7 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
         <div className="flex justify-center px-2 pt-4 min-[375px]:px-4">
         <nav
           aria-label="Main"
-          className="site-nav-bar pointer-events-auto relative grid w-full max-w-6xl 2xl:max-w-[calc(var(--page-max)_-_4rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border border-border/80 bg-card/85 py-2 pl-3 pr-2 shadow-lift backdrop-blur-xl animate-fade-up sm:flex sm:gap-2 sm:pl-4 xl:gap-4"
+          className="site-nav-bar pointer-events-auto relative grid w-full max-w-6xl 2xl:max-w-[calc(var(--page-max)_-_4rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-1 rounded-2xl border border-border/80 bg-card/85 py-2 pl-2.5 pr-1.5 shadow-lift backdrop-blur-xl animate-fade-up sm:flex sm:gap-2 sm:pl-4 sm:pr-2 xl:gap-4"
         >
           {season && (
             <svg aria-hidden="true" data-testid="nav-santa-hat" className="nav-santa-hat" viewBox="0 0 72 54">
@@ -146,7 +146,7 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
             {right}
             {!hideCart && <CartButton />}
             <div className="hidden items-center sm:flex"><ThemeToggle /></div>
-            <Link to="/account" aria-label="My account" title="My account" className="inline-flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><UserCircle size={22}/></Link>
+            <Link to="/account" aria-label="My account" title="My account" className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:size-10"><UserCircle size={22}/></Link>
             {pathname !== "/shop" && <BuyNowLink tone="navy" className="button-sm whitespace-nowrap px-4 max-xl:hidden">
               <ShoppingBagOpen size={16} weight="bold" aria-hidden="true" /> {isProduct ? "Browse products" : "Buy now"}
             </BuyNowLink>}
