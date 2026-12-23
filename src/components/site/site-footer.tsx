@@ -74,7 +74,7 @@ export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] 
   ].filter((item, i, list): item is { href: string; label: string; Icon: typeof TelegramLogo } => !!item.href && /^https:\/\//i.test(item.href) && list.findIndex(other => other.href === item.href) === i);
 
   return (
-    <footer className="site-footer surface-ink relative mt-12 sm:mt-16">
+    <footer className="site-footer surface-ink relative mt-6 sm:mt-16">
       <div className="border-y border-border bg-navy text-navy-foreground">
         <div className="container-page grid divide-y divide-current/15 py-2 md:grid-cols-3 md:divide-x md:divide-y-0 md:py-5">
           {SERVICE_LINKS.map(({ Icon, title, text, to, hash }) => (
@@ -86,8 +86,8 @@ export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] 
           ))}
         </div>
       </div>
-      <div className="container-page grid grid-cols-2 gap-x-5 gap-y-8 py-10 sm:grid-cols-4 lg:grid-cols-[1.7fr_1fr_1fr_1fr_1fr] lg:gap-8 lg:py-12">
-        <div className="col-span-full max-w-sm space-y-4 lg:col-span-1">
+      <div className="container-page grid grid-cols-2 gap-3 py-6 sm:grid-cols-4 sm:gap-x-5 sm:gap-y-8 sm:py-10 lg:grid-cols-[1.7fr_1fr_1fr_1fr_1fr] lg:gap-8 lg:py-12">
+        <div className="col-span-full max-w-sm space-y-3 pb-2 sm:space-y-4 sm:pb-0 lg:col-span-1">
           <BrandMark tone="inverse" />
           <img src={BRAND.footerArt} alt={`${BRAND.name} premium digital store`} width={112} height={112} loading="lazy" decoding="async" className="size-28 object-contain" />
           <StoreInstallCard />
@@ -97,13 +97,13 @@ export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] 
           {season && <p className="title-4 flex items-center gap-2 text-primary"><Snowflake size={16} weight="bold" aria-hidden="true" /> {SEASON_OFFER.footerGreeting}</p>}
         </div>
         {COLUMNS.map((c) => (
-          <div key={c.title} className="space-y-3">
-            <p className="caption-3 uppercase tracking-wider text-muted-foreground">{c.title}</p>
-            <ul className="space-y-2">
+          <div key={c.title} className="footer-link-group min-w-0 self-start space-y-2 rounded-xl border border-border bg-card/60 p-3 sm:space-y-3 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
+            <p className="caption-3 uppercase tracking-wider text-primary sm:text-muted-foreground">{c.title}</p>
+            <ul className="space-y-0 sm:space-y-2">
               {c.links.map((link) => (
                 <li key={link.label}>
                   <Link to={link.to} hash={"hash" in link ? link.hash : undefined} search={"search" in link ? link.search : undefined}
-                    className="body-6 inline-flex min-h-8 items-center text-foreground/90 transition-colors hover:text-primary hover:underline">
+                    className="body-6 flex min-h-8 items-center py-1 leading-4 text-foreground/90 transition-colors hover:text-primary hover:underline sm:inline-flex sm:py-0">
                     {link.label}
                   </Link>
                 </li>
@@ -112,23 +112,23 @@ export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] 
           </div>
         ))}
       </div>
-      <div className="container-page flex flex-wrap justify-between gap-6 border-t border-border py-6" data-robot-avoid="">
+      <div className="container-page flex flex-wrap justify-between gap-4 border-t border-border py-4 sm:gap-6 sm:py-6" data-robot-avoid="">
         {methods.length > 0 && (
-          <section>
+          <section className="w-full sm:w-auto">
             <h2 className="title-4">Payment methods</h2>
-            <ul className="mt-3 flex flex-wrap gap-2">
+            <ul className="mt-2 flex flex-wrap gap-2 sm:mt-3">
               {methods.map(name => <li key={name} className="caption-3 rounded-md border border-border bg-card px-3 py-2 [overflow-wrap:anywhere]">{name}</li>)}
             </ul>
           </section>
         )}
         {social.length > 0 && (
-          <section className="min-w-0">
+          <section className="w-full min-w-0 sm:w-auto">
             <h2 className="title-4">Community</h2>
-            <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1" aria-label="Social links">
+            <ul className="mt-3 grid grid-cols-2 gap-2 sm:mt-2 sm:flex sm:flex-wrap sm:gap-x-5 sm:gap-y-1" aria-label="Social links">
               {social.map(({ href, label, Icon }) => (
                 <li key={href} className="min-w-0">
-                  <a href={href} target="_blank" rel="noopener noreferrer" className="body-6 inline-flex min-h-11 items-center gap-2 [overflow-wrap:anywhere] hover:text-primary hover:underline">
-                    <Icon size={20} aria-hidden="true" className="shrink-0" />{label}
+                  <a href={href} target="_blank" rel="noopener noreferrer" className="footer-social-link body-6 flex h-full min-h-11 items-center gap-2 rounded-xl border border-border bg-card/60 px-3 py-2 leading-4 [overflow-wrap:anywhere] hover:border-primary/40 hover:text-primary sm:inline-flex sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:hover:underline">
+                    <Icon size={20} aria-hidden="true" className="size-4 shrink-0 text-primary sm:size-5 sm:text-current" /><span className="min-w-0">{label}</span>
                   </a>
                 </li>
               ))}
@@ -137,7 +137,7 @@ export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] 
         )}
       </div>
       <div className="border-t border-border">
-        <div className="container-page flex flex-col gap-2 py-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="container-page flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:py-6">
           <span className="caption-5 text-muted-foreground">© {new Date().getFullYear()} {BRAND.name}</span>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="caption-5 text-muted-foreground">A typed payment reference never marks an order as paid.</span>
