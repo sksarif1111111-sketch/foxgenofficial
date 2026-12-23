@@ -88,7 +88,7 @@ export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] 
       <div className="container-page grid grid-cols-2 gap-x-5 gap-y-8 py-10 sm:grid-cols-4 lg:grid-cols-[1.7fr_1fr_1fr_1fr_1fr] lg:gap-8 lg:py-12">
         <div className="col-span-full max-w-sm space-y-4 lg:col-span-1">
           <BrandMark tone="inverse" />
-          <img src={BRAND.logo} alt={`${BRAND.name} premium digital store`} width={112} height={112} loading="lazy" decoding="async" className="size-28 object-contain" />
+          <img src={BRAND.footerArt} alt={`${BRAND.name} premium digital store`} width={112} height={112} loading="lazy" decoding="async" className="size-28 object-contain" />
           <p className="body-6 text-muted-foreground">
             AI tools, streaming subscriptions, creative software and developer tools in one digital store.
           </p>

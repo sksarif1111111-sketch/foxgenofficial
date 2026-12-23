@@ -9,7 +9,7 @@ type IconProps = {
   priority?: boolean;
 };
 
-/** The owner's logo, shown exactly as supplied. Round with transparent corners, so it sits on light and dark surfaces. */
+/** The owner's Foxy AI Hub logo, shown exactly as supplied with transparent background for light and dark surfaces. */
 export function BrandIcon({ size = 40, className = "", alt = "", priority }: IconProps) {
   return (
     <img

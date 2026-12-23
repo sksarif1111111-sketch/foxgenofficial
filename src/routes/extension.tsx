@@ -113,7 +113,7 @@ export default function DownloadPage() {
             </div>
             <div className="relative mx-auto">
               <div className="absolute inset-0 rounded-full bg-primary/30 blur-3xl" />
-              <img src={BRAND.logo} alt="FoxGEN Pro logo" width={200} height={200} className="relative size-40 rounded-[2.25rem] ring-1 ring-border sm:size-48" />
+              <img src={BRAND.logo} alt="FoxGEN Pro logo" width={200} height={200} className="relative size-40 object-contain sm:size-48" />
             </div>
           </div>
         </div>
