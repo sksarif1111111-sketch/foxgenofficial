@@ -390,6 +390,6 @@
 - [x] Desktop/mobile checks: poster/copy/session dismissal, 181px desktop and 294px phone sale band, real 10% coupon separately from headline, Foxy hat, three snow depths and reduced motion.
 
 ## Quick product prices and images (Dec 23 2026)
-- [ ] Published-only scrollable window inside Product management, source/cost, USD/INR, logo/image and unpublish without deletion.
-- [ ] Password-guarded partial saves preserve fixed profit across supplier cost changes; tests and desktop/mobile checks.
+- [x] Published-only scrollable window inside Product management, source/cost, USD/INR, logo/image and unpublish without deletion; Save all and unsaved-close protection.
+- [x] Password-guarded partial saves preserve fixed profit across supplier cost changes; eight rule tests pass. Desktop/360px checks loaded all 354 published products, saved unchanged Gamma prices and two existing images, and verified close protection. New image uploads and actual unpublishing were not performed on live products.
 - [ ] Publish latest quick editor — waiting for owner.
