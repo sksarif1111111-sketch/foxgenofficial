@@ -253,7 +253,7 @@ export const shopQuickProducts = createServerFn({ method: "POST" }).middleware([
     const products = [];
     let offset = data.offset;
     while (products.length < 24) {
-      const result = await db.from("products").select("id,name,logo_url,image_url,price_usdt,price_inr,markup_fixed,markup_fixed_inr,reseller_product_id,shop_published,status,supplier_removed")
+      const result = await db.from("products").select("id,name,logo_url,image_url,price_usdt,price_inr,markup_fixed,markup_fixed_inr,reseller_product_id,shop_published,status,supplier_removed,stock_mode,stock_quantity,availability")
         .eq("shop_published", true).neq("status", "archived").order("name").order("id").range(offset, offset + 23 - products.length);
       if (result.error) throw new Error("Could not load quick product prices. Retry.");
       if (!result.data?.length) break;

@@ -1,8 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { quickProductInput, quickPublished, quickInrPrice, removeQuickProduct } from "./quick-product";
+import { quickProductInput, quickPublished, quickInrPrice, removeQuickProduct, compareQuickNames, quickStock } from "./quick-product";
 import { fixedPrices, ownerMarkup } from "./custom-reseller";
 
 describe("quick product pricing rules", () => {
+  it("groups names A–Z, sorts numeric variants naturally and puts number-leading names last", () => {
+    const names = ["2 Tools", "Lovable 10", "Cloud Pro", "Lovable 2", "1 Tool", "Adobe", "cloud Basic"];
+    expect(names.map((name, id) => ({ name, id: String(id) })).sort(compareQuickNames).map(row => row.name)).toEqual(["Adobe", "cloud Basic", "Cloud Pro", "Lovable 2", "Lovable 10", "1 Tool", "2 Tools"]);
+  });
+  it("shows actual counted stock without inventing manual quantities", () => {
+    expect(quickStock({ availability: "in_stock", stock_mode: "tracked", stock_quantity: 12 })).toBe("In stock · 12 available");
+    expect(quickStock({ availability: "in_stock", stock_mode: "tracked", stock_quantity: 0 })).toBe("Out of stock · 0 available");
+    expect(quickStock({ availability: "in_stock", stock_mode: "manual", stock_quantity: null })).toBe("In stock · quantity not tracked");
+    expect(quickStock({ availability: "out_of_stock", stock_mode: "tracked", stock_quantity: 12 })).toBe("Out of stock");
+    expect(quickStock({ availability: "coming_soon", stock_mode: "manual", stock_quantity: null })).toBe("Coming soon");
+  });
   it("shows published products only, never archived ones", () => {
     expect(quickPublished({ shop_published: true, status: "active" })).toBe(true);
     expect(quickPublished({ shop_published: false, status: "active" })).toBe(false);

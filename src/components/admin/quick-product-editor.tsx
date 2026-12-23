@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { shopQuickProducts, shopQuickSaveProduct, shopSetProductState } from "@/lib/shopadmin.functions";
-import { quickProductInput, quickPublished, removeQuickProduct } from "@/lib/quick-product";
+import { quickProductInput, quickPublished, removeQuickProduct, compareQuickNames, quickStock } from "@/lib/quick-product";
 import { resolveProductLogo } from "@/lib/brand-logos";
 import { ImageUpload } from "./image-upload";
 import { Button } from "@/components/ui/button";
@@ -35,9 +35,10 @@ function QuickProductList({ onOpenChange, onSaved }: { onOpenChange: (open: bool
     initialPageParam: 0,
     queryFn: ({ pageParam }) => read({ data: { offset: pageParam } }),
     getNextPageParam: page => page.next ?? undefined,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
   });
-  const rows = list.data?.pages.flatMap(page => page.rows).filter(quickPublished) ?? [];
+  const rows = list.data?.pages.flatMap(page => page.rows).filter(quickPublished).sort(compareQuickNames) ?? [];
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: ["quick-product-prices"] });
     onSaved();
@@ -108,6 +109,7 @@ function QuickProductList({ onOpenChange, onSaved }: { onOpenChange: (open: bool
     <SheetHeader className="shrink-0 border-b border-border p-4 pr-12 text-left">
       <SheetTitle>Quick prices & images</SheetTitle>
       <SheetDescription>Published products only. Set your selling prices; supplier changes keep your fixed profit. Unpublish removes it here, not from Product management.</SheetDescription>
+      <p className="text-xs text-muted-foreground">Names A–Z · numbered names last · Stock refreshes every 30 seconds</p>
     </SheetHeader>
     <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4" data-testid="quick-product-scroll">
       {list.isPending && <p role="status" className="p-4 text-sm text-muted-foreground">Loading published products…</p>}
@@ -165,6 +167,7 @@ function QuickProductRow({ row, changes, busy, dirty, onChange, onSave, onUnpubl
         <h3 className="break-words text-sm font-semibold">{row.name}</h3>
         <p className="mt-1 text-xs text-muted-foreground">Supplier cost: {money(row.cost_usd, "$ ")} · {money(row.cost_inr, "₹ ")}</p>
         <p className="mt-1 break-words text-xs text-muted-foreground">Source: {row.supplier_name ?? "Store managed"}</p>
+        <p className="mt-1 text-xs font-medium" data-testid="quick-product-stock">Stock: {quickStock(row)}</p>
       </div>
     </div>
     <fieldset disabled={busy} className="mt-3 grid grid-cols-2 gap-2">

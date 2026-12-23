@@ -393,3 +393,7 @@
 - [x] Published-only scrollable window inside Product management, source/cost, USD/INR, logo/image and unpublish without deletion; Save all and unsaved-close protection.
 - [x] Password-guarded partial saves preserve fixed profit across supplier cost changes; eight rule tests pass. Desktop/360px checks loaded all 354 published products, saved unchanged Gamma prices and two existing images, and verified close protection. New image uploads and actual unpublishing were not performed on live products.
 - [ ] Publish latest quick editor — waiting for owner.
+
+## Quick editor stock and name order (Dec 23 2026)
+- [x] Show current counted stock or honest availability; loaded products refresh every 30 seconds.
+- [x] Natural A–Z name order, numeric-leading names last; seven focused tests pass. Browser verified all 351 published rows ordered with stock labels, desktop and 360px phone.
