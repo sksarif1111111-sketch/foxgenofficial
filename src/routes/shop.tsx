@@ -1,4 +1,4 @@
-import { BRAND_SHARE_IMAGE } from "@/lib/brand";
+import { BRAND, BRAND_SHARE_IMAGE } from "@/lib/brand";
 import { BrandIcon } from "@/components/site/brand-icon";
 import { Button } from "@/components/ui/button";
 import { useCustomerSession } from "@/components/site/customer-session";
@@ -63,14 +63,15 @@ export const Route = createFileRoute("/shop")({
     view: s.view === "orders" ? "orders" : undefined,
   }),
   head: () => ({
+    links: [{ rel: "canonical", href: BRAND.site + "/shop" }],
     meta: [
-      { title: "Shop — Foxy AI Hub" },
+      { title: "AI Tools & Software Subscriptions — Foxy AI Hub" },
       {
         name: "description",
         content:
-          "Browse every Foxy AI Hub product: AI assistants, builder tools, Office and creator software. Pay with USDT, Binance or UPI; access arrives by email after review.",
+          "Browse AI subscriptions, ChatGPT, Lovable, premium software and OTT plans. Compare live prices and availability before ordering from Foxy AI Hub.",
       },
-      { property: "og:title", content: "Shop — Foxy AI Hub" },
+      { property: "og:title", content: "AI Tools & Software Subscriptions — Foxy AI Hub" },
       { property: "og:description", content: "Premium software and AI tools with owner-reviewed payments and email delivery." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -488,6 +489,7 @@ function ShopFlow() {
               {inCheckout && <BrandIcon size={32} />}
               {step === "orders" ? "My orders" : inCheckout ? "Checkout" : step === "detail" ? "Product details" : "All products"}
             </h1>
+            {step === "list" && <p className="mt-1 text-sm text-muted-foreground">AI tools, premium software and OTT subscriptions. Compare plans, prices and availability.</p>}
             {step === "list" && (
               <p className="mt-1 text-sm text-muted-foreground">
                 {catalog ? `${catalog.products.length} products · ${catalog.products.filter((p) => p.purchasable).length} in stock` : "Loading catalogue…"}

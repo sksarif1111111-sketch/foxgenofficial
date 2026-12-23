@@ -57,10 +57,10 @@ const FAQ_SCHEMA: Array<{ q: string; a: string }> = [
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Foxy AI Hub — Digital products, subscriptions and software" },
+      { title: "Foxy AI Hub — AI Store & Premium Software Subscriptions" },
       {
         name: "description",
-        content: "Browse AI tools, subscriptions, creator software and developer tools with real prices and stock. Delivery is guaranteed within 30 minutes of payment confirmation.",
+        content: "Explore AI tools, ChatGPT and Lovable subscriptions, premium software and OTT plans at Foxy AI Hub. Compare current prices, stock and delivery details.",
       },
       { property: "og:title", content: "Foxy AI Hub — Premium software access, better value, one place" },
       { property: "og:description", content: "Browse digital products, subscriptions and software. Check current availability and see delivery details before you order." },
@@ -71,7 +71,18 @@ export const Route = createFileRoute("/")({
       { name: "twitter:title", content: "Foxy AI Hub — Premium software access" },
       { name: "twitter:description", content: "View plans, prices and availability for digital products and software." },
     ],
+    links: [{ rel: "canonical", href: BRAND.site + "/" }],
     scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            { "@type": "OnlineStore", "@id": `${BRAND.site}/#store`, name: BRAND.name, url: BRAND.site, logo: `${BRAND.site}/app-icon-512.png`, image: BRAND_SHARE_IMAGE, description: "AI tools, premium software, productivity and OTT subscriptions with current prices and availability." },
+            { "@type": "WebSite", "@id": `${BRAND.site}/#website`, name: BRAND.name, url: BRAND.site, publisher: { "@id": `${BRAND.site}/#store` } },
+          ],
+        }),
+      },
       {
         type: "application/ld+json",
         children: JSON.stringify({

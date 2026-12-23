@@ -403,3 +403,8 @@
 - [x] Shared install window from three-dot menu, footer, Account and order thank-you/completed orders.
 - [x] Desktop/360px browser checks: menu, footer, Account, icons and admin manifest isolation; accepted/dismissed/failed install prompts, installed event and iPhone instructions. No real order submitted or physical-device installation performed.
 - [ ] Publish and real-device installation — waits for owner to publish and install on their device.
+
+## Search logo and store discovery (Dec 24 2026)
+- [x] New 96px official logo, brand share image, store metadata and structured data.
+- [x] Canonical URLs and public-page sitemap; desktop/mobile browser verified icon response, schema, metadata, sitemap and Shop text without page errors.
+- [ ] Publish and Google recrawl — waits for owner; Search Console is not connected.

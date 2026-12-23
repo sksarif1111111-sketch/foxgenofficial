@@ -42,7 +42,7 @@ export const Route = createFileRoute("/product/$productId")({
     if (p?.image_url && /^https:\/\//.test(p.image_url)) {
       meta.push({ property: "og:image", content: p.image_url }, { name: "twitter:image", content: p.image_url });
     }
-    return { meta };
+    return { meta, ...(p ? { links: [{ rel: "canonical", href: `${BRAND.site}/product/${p.id}` }] } : {}) };
   },
   errorComponent: ProductError,
   notFoundComponent: ProductMissing,

@@ -1,7 +1,7 @@
 import logoSmallAsset from "@/assets/foxy-bag-logo-256.webp.asset.json";
 import logoAsset from "@/assets/foxy-bag-logo-1024.webp.asset.json";
 import footerArtAsset from "@/assets/foxy-ai-hub-logo-1024.webp.asset.json";
-import shareAsset from "@/assets/foxy-ai-hub-share.jpg.asset.json";
+import shareAsset from "@/assets/foxy-bag-share.jpg.asset.json";
 
 /**
  * One place for every brand asset. The logo is the owner's own picture, never redrawn.
