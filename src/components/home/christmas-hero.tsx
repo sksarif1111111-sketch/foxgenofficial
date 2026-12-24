@@ -1,17 +1,15 @@
-import { useId, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, CaretDown, Ticket } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, Ticket } from "@phosphor-icons/react/dist/ssr";
 import { CHRISTMAS_CREATIVE } from "@/config/season-offer";
 import type { SeasonOffer } from "@/lib/season-offer";
 
 /**
  * Christmas hero panel: the live coupon's real discount and code on the left, the snow globe picture on
  * the right (below the text on phones and tablets). The picture is decoration only, so every word stays
- * readable if it fails to load. The interactive tool scene opens underneath on request, mounted once.
+ * readable if it fails to load. The robot scene is left out while this panel shows
+ * (owner request); it returns with the regular hero after Christmas.
  */
-export function ChristmasHero({ offer, scene }: { offer: SeasonOffer; scene: () => ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const sceneId = useId();
+export function ChristmasHero({ offer }: { offer: SeasonOffer }) {
   return (
     <div className="container-page relative">
       <div className="xmas-hero">
@@ -38,20 +36,6 @@ export function ChristmasHero({ offer, scene }: { offer: SeasonOffer; scene: () 
         </div>
       </div>
 
-      <div className="mt-4 flex justify-center">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={sceneId}
-          onClick={() => setOpen((v) => !v)}
-          className="button-sm inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card/85 px-4 py-2 text-foreground shadow-soft transition duration-300 ease-weighted hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Explore tools <CaretDown size={14} weight="bold" aria-hidden="true" className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
-        </button>
-      </div>
-      <div id={sceneId} hidden={!open} className="mx-auto mt-2 w-full max-w-[640px]">
-        {open && scene()}
-      </div>
     </div>
   );
 }

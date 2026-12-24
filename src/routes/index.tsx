@@ -159,7 +159,7 @@ function Home() {
         {/* HERO — existing copy and buttons on the left, white studio 3D scene behind/right */}
         <section aria-labelledby="hero-title" className={`hero-studio relative isolate -mt-20 overflow-hidden pb-8 lg:pb-12 ${christmasHero ? "pt-24" : "season-hero pt-28 sm:pt-32"}`}>
           {christmasHero ? (
-            <ChristmasHero offer={christmasHero} scene={() => <HeroMotionScene products={live} loading={catalog.isLoading} />} />
+            <ChristmasHero offer={christmasHero} />
           ) : (
           <div className="relative">
           {seasonHero && <SeasonScenery className="winter-scenery-hero" />}
