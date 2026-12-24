@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { CustomerAuthPresentation } from "@/components/site/customer-auth-presentation";
 import { Button } from "@/components/ui/button";
 import { CustomerAuthForm } from "@/components/site/customer-auth-form";
 import { safeCustomerRedirect } from "@/lib/customer-auth.policy";
@@ -23,9 +24,9 @@ export function CustomerAuthDialog({ children }: { children: ReactNode }) {
   }, [destination, location.href, navigate, queryClient]);
   return <AuthDialogContext.Provider value={open}>{children}
     <Dialog open={destination !== null} onOpenChange={isOpen => { if (!isOpen) setDestination(null); }}>
-      <DialogContent className="customer-auth-modal max-w-[384px] gap-0 p-5 sm:p-6" overlayClassName="customer-auth-overlay">
+      <CustomerAuthPresentation>
         {destination && <CustomerAuthForm redirect={destination} onComplete={complete}/>}
-      </DialogContent>
+      </CustomerAuthPresentation>
     </Dialog>
   </AuthDialogContext.Provider>;
 }

@@ -2322,3 +2322,39 @@ body::before {
   .xmas-sale-art::after { background: linear-gradient(to right, var(--xmas-ink), transparent 24%); }
 }
 @media (height < 600px) { .winter-poster .winter-scenery-small { display: none; } .winter-poster img { max-height: 64px; width: auto; } }
+
+/* Customer-only sign-in artwork: one selected image and a single reachable scroll region. */
+.customer-auth-art-modal {
+  width: min(440px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 32px);
+  max-height: 92dvh; padding: 0; gap: 0; border-radius: 22px; overflow-x: hidden; overflow-y: auto;
+  scroll-padding-block: 24px; background: var(--card); color: var(--card-foreground);
+}
+.customer-auth-layout { display: grid; min-width: 0; }
+.customer-auth-art { display: block; position: relative; pointer-events: none; background: var(--xmas-ink); aspect-ratio: 3; }
+.customer-auth-art img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center; }
+.customer-auth-body { min-width: 0; padding: 24px 20px; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+.customer-auth-art-modal > button:last-child {
+  position: fixed; top: 8px; right: 8px; z-index: 2; width: 44px; height: 44px;
+  display: grid; place-items: center; border-radius: 999px; opacity: 1;
+  background: var(--card); color: var(--card-foreground); border: 1px solid var(--border);
+}
+.customer-auth-art-modal input, .customer-auth-art-modal select { font-size: 16px; }
+.customer-auth-art-modal .customer-auth-form button { min-height: 44px; }
+.customer-auth-art-modal .customer-auth-form button[aria-label="Show password"],
+.customer-auth-art-modal .customer-auth-form button[aria-label="Hide password"] { width: 44px; height: 44px; top: 0; right: 0; }
+@media (width >= 800px) {
+  .customer-auth-art-modal { width: min(900px, calc(100vw - 48px)); }
+  .customer-auth-layout { grid-template-columns: 44% 56%; }
+  .customer-auth-art { aspect-ratio: auto; min-height: 520px; }
+  .customer-auth-art img { position: absolute; inset: 0; object-fit: contain; max-height: 560px; margin-block: auto; }
+  .customer-auth-body { padding: 36px; }
+}
+@media (width < 800px) and (height < 800px) {
+  .customer-auth-art-modal:has(#signup-first-name) .customer-auth-art { display: none; }
+  .customer-auth-art-modal:has(#signup-first-name) .customer-auth-body { padding-top: 56px; }
+}
+@media (height < 560px) {
+  .customer-auth-art { display: none; }
+  .customer-auth-layout { grid-template-columns: minmax(0, 1fr); }
+  .customer-auth-body { padding-top: 56px; }
+}

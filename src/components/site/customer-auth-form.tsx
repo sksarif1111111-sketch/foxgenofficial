@@ -81,11 +81,11 @@ export function CustomerAuthForm({ redirect, onComplete }: { redirect: string; o
     if (result.error) { setError(/confirm/i.test(result.error.message) ? "Verify your email before signing in. Create account again to request verification." : "Email or password is incorrect."); return; }
     await complete();
   }); };
-  const heading = mode === "signup" ? "A little hello, a new account" : mode === "verify" ? "Verify your email" : mode === "forgot" ? "Forgot your password?" : "Lovely to see you again";
+  const heading = mode === "signup" ? "A little hello, a new account" : mode === "verify" ? "Verify your email" : mode === "forgot" ? "Forgot your password?" : "Welcome back";
   return <div className="customer-auth-form">
     <div className="mb-4 flex items-center gap-3 pr-6"><BrandIcon size={40} priority /><div><p className="title-4 font-bold">{BRAND.name}</p><p className="caption-3 text-muted-foreground">Your store, your account</p></div></div>
     <DialogTitle className="heading-6 text-foreground">{heading}</DialogTitle>
-    <DialogDescription className="body-6 mb-4 mt-2 break-words">{mode === "verify" ? email : mode === "signup" ? "Make yourself at home." : mode === "forgot" ? "We’ll send you a secure reset link." : "Pick up where you left off."}</DialogDescription>
+    <DialogDescription className="body-6 mb-4 mt-2 break-words">{mode === "verify" ? email : mode === "signup" ? "Make yourself at home." : mode === "forgot" ? "We’ll send you a secure reset link." : "Sign in to view your orders and account."}</DialogDescription>
     {(mode === "login" || mode === "signup") && <>
       <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
         <Button variant={mode === "login" ? "outline" : "ghost"} type="button" aria-pressed={mode === "login"} className="button-sm h-9" disabled={busy} onClick={() => switchMode("login")}>Sign in</Button>
