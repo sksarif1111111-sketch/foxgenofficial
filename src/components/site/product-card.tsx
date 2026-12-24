@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { AddToCart } from "./store-cart";
 import { Link } from "@tanstack/react-router";
 import type { ShopCatalog } from "@/lib/shop.functions";
@@ -43,15 +42,10 @@ export function PriceTag({ product, size = "md" }: { product: Pick<ProductCardDa
 export function ProductCard({ product, onOpen }: { product: ProductCardData; onOpen?: () => void; footnote?: string; ribbon?: string }) {
   const { currency, priceParts } = useCurrency();
   const parts = priceParts(product, currency);
-  const [failedImage, setFailedImage] = useState<string | null>(null);
   const body = (
     <>
       <div className="catalog-card-image">
-        {product.image_url && failedImage !== product.image_url ? (
-          <img src={product.image_url} alt="" onError={() => setFailedImage(product.image_url)} loading="lazy" decoding="async" className="h-full w-full object-contain" />
-        ) : (
-          <ProductStage name={cleanProductText(product.name)} logo={product.logo_url} />
-        )}
+        <ProductStage name={cleanProductText(product.name)} logo={product.logo_url} image={product.image_url} />
       </div>
       <div className="catalog-card-content">
         <div><StockPill product={product} /></div>

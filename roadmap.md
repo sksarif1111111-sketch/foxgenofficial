@@ -1,5 +1,9 @@
 # Roadmap
 
+## Product artwork stage correction (Dec 25 2026)
+- [x] Show the shared plate under uploaded images and fallback logos in cards, detail previews and banners; preserve original full-image zoom.
+- [x] Verify ChatGPT Plus 25DW (9.99), Lovable, Duolingo, Gmail and Coursera in light/dark phone/desktop views (20 card checks); original-image zoom, banner stage, failed-image fallback and cart/sign-in entry checked. 22 existing logo/content/banner/cart tests passed; catalogue data unchanged.
+
 ## Owner master prompt with pictures (Dec 25 2026)
 - [x] Phase 1 Home: Christmas hero panel (real coupon, snow globe), "Explore tools" scene, light/dark studio background on the regular hero; checked at 320–1440px in both themes, 15 tests pass.
 - [x] Phase 2 Offers and pop-up: shared sale picture, actual 10% (owner confirmed), full coupon and Copy status, accurate empty/error states. 17 tests; both themes at 320/390/768/1024/1440; long code, selected scope, offline/retry, expiry-open and blocked images checked. Popup artwork remains unchanged as agreed (christmas-popup not supplied).

@@ -142,7 +142,5 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
 }
 
 function BannerMedia({ product, eager }: { product: ProductCardData; eager: boolean }) {
-  const [failed, setFailed] = useState<string | null>(null);
-  if (product.image_url && failed !== product.image_url) return <img src={product.image_url} alt="" width={128} height={128} loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setFailed(product.image_url)} className="size-14 rounded-2xl object-contain sm:size-28" />;
-  return <div className="pb-fallback-media"><ProductStage name={cleanProductText(product.name)} logo={product.logo_url} eager={eager} /></div>;
+  return <div className="pb-fallback-media"><ProductStage name={cleanProductText(product.name)} logo={product.logo_url} image={product.image_url} eager={eager} /></div>;
 }

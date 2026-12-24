@@ -23,8 +23,8 @@ export function ProductImage({ name, image, logo }: { name: string; image: strin
     <Dialog onOpenChange={() => setZoom(false)}>
       <DialogTrigger asChild>
         <button type="button" aria-label={"View full image of " + name}
-          className="product-detail-image group relative cursor-zoom-in focus-visible:ring-2 focus-visible:ring-ring">
-          <img src={image} alt={name} fetchPriority="high" onError={() => setFailed(true)} className="size-full object-contain" />
+          className="product-detail-image product-detail-fallback group relative cursor-zoom-in focus-visible:ring-2 focus-visible:ring-ring">
+          <ProductStage key={image} name={name} logo={logo} image={image} detail eager onImageError={() => setFailed(true)} />
           <div className="absolute bottom-3 right-3 grid size-11 place-items-center rounded-full border border-border bg-background/95 shadow-soft group-hover:text-primary"><CornersOut size={21} /></div>
         </button>
       </DialogTrigger>
