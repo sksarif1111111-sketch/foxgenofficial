@@ -4,7 +4,7 @@
 - [x] Clarify the emailed-link instructions in the shared customer form; preserve verification and sign-in behavior.
 - [x] Use light when device theme is unavailable; fresh light/dark visits, device changes and remembered manual choices checked in browser; 15 theme/auth-policy tests pass.
 - [x] Check the verification screen and unverified-account guard with mocked sending in both device themes. Actual inbox delivery was not tested.
-- [ ] Owner clarification: email issue type and whether first visit should briefly show light before following device; current interpretation uses clearer link instructions and immediate device theme.
+- [x] Owner confirmed clearer email instructions and light first, then device theme. Browser captured light-first frames on both device themes, live device changes and saved dark reload; 9 theme tests pass, including saved light and unavailable device settings.
 
 ## Product artwork stage correction (Dec 25 2026)
 - [x] Show the shared plate under uploaded images and fallback logos in cards, detail previews and banners; preserve original full-image zoom.

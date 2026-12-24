@@ -28,6 +28,7 @@ function environment(saved, deviceDark = false, blocked = false) {
       setItem: (key, value) => values.set(key, value),
     },
     matchMedia: () => ({ matches: deviceDark }),
+    requestAnimationFrame: (callback) => callback(),
   };
   return { context, classes, meta, values };
 }
@@ -45,9 +46,16 @@ describe("existing theme preference rules", () => {
     expect(env.classes.has("dark")).toBe(true);
     expect(env.meta.content).toBe("#070914");
   });
-  it("opens dark on first visit when the device is in dark mode", () => {
+  it("paints light first, then follows a dark device after the initial frame", () => {
     const env = environment(undefined, true);
+    const frames = [];
+    env.context.requestAnimationFrame = callback => frames.push(callback);
     runInNewContext(THEME_BOOT_SCRIPT, env.context);
+    expect(env.classes.has("dark")).toBe(false);
+    expect(env.meta.content).toBe("#ffffff");
+    frames.shift()();
+    expect(env.classes.has("dark")).toBe(false);
+    frames.shift()();
     expect(env.classes.has("dark")).toBe(true);
     expect(env.meta.content).toBe("#070914");
   });

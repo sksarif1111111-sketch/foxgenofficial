@@ -5,11 +5,10 @@ export const THEME_EVENT = "foxgen-theme-change";
 export const THEME_COLORS: Record<Theme, string> = { light: "#ffffff", dark: "#070914" };
 
 /**
- * Runs in <head> before paint: a saved choice wins, otherwise the device's light/dark setting (light when the
- * browser cannot say). Follows the device live until the visitor picks a theme, and sets the mobile browser
- * bar colour, so a reload never flashes the wrong theme.
+ * Runs in <head>: a saved choice wins immediately. With no choice, paint light first, then follow the device
+ * after the first frame (light when unavailable). Device changes remain live until a manual choice is saved.
  */
-export const THEME_BOOT_SCRIPT = `try{var e=document.documentElement,q=null;try{q=matchMedia("(prefers-color-scheme: dark)")}catch(x){}var p=function(){var s;try{s=localStorage.getItem("${THEME_KEY}")}catch(x){}var d=s==="dark"||(s!=="light"&&!!q&&q.matches);e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light";var m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement("meta");m.name="theme-color";document.head.appendChild(m)}m.content=d?"${THEME_COLORS.dark}":"${THEME_COLORS.light}"};p();if(q&&q.addEventListener)q.addEventListener("change",function(){p();try{window.dispatchEvent(new Event("${THEME_EVENT}"))}catch(x){}})}catch(x){}`;
+export const THEME_BOOT_SCRIPT = `try{var e=document.documentElement,q=null,s;try{q=matchMedia("(prefers-color-scheme: dark)")}catch(x){}try{s=localStorage.getItem("${THEME_KEY}")}catch(x){}var p=function(initial){var v;try{v=localStorage.getItem("${THEME_KEY}")}catch(x){}var d=!initial&&(v==="dark"||(v!=="light"&&!!q&&q.matches));e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light";var m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement("meta");m.name="theme-color";document.head.appendChild(m)}m.content=d?"${THEME_COLORS.dark}":"${THEME_COLORS.light}"};var sync=function(){p(false);try{window.dispatchEvent(new Event("${THEME_EVENT}"))}catch(x){}};if(s==="light"||s==="dark"){p(false)}else{p(true);requestAnimationFrame(function(){requestAnimationFrame(sync)})}if(q&&q.addEventListener)q.addEventListener("change",sync)}catch(x){}`;
 
 export const currentTheme = (): Theme => (document.documentElement.classList.contains("dark") ? "dark" : "light");
 
