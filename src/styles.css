@@ -357,6 +357,14 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+/* Hide native scroll tracks everywhere without disabling scrolling. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {
