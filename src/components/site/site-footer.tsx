@@ -65,8 +65,8 @@ export function SiteFooter({ paymentMethods = [] }: { paymentMethods?: string[] 
   const bot = l.bot_username?.replace(/^@/, "");
   const social = [
     { href: bot && /^[A-Za-z0-9_]{5,32}$/.test(bot) ? `https://t.me/${bot}` : undefined, label: "Order bot on Telegram", Icon: TelegramLogo },
-    { href: l.telegram_channel_1, label: l.telegram_channel_1_name || "Telegram channel", Icon: TelegramLogo },
-    { href: l.telegram_channel_2, label: l.telegram_channel_2_name || "Telegram group", Icon: TelegramLogo },
+    { href: l.telegram_channel_1, label: "Foxxy AI Hub", Icon: TelegramLogo },
+    { href: l.telegram_channel_2, label: "Foxxy AI Hub products update", Icon: TelegramLogo },
     { href: l.whatsapp_url || l.whatsapp_official_url, label: "WhatsApp channel", Icon: WhatsappLogo },
     { href: l.community_url, label: "WhatsApp community", Icon: WhatsappLogo },
     { href: l.facebook_url, label: "Facebook", Icon: FacebookLogo },
