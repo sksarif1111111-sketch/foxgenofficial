@@ -64,9 +64,10 @@ describe("Product structured data", () => {
 describe("Sitemap", () => {
   test("lists public pages, populated categories and each product once", () => {
     const id = "11111111-1111-4111-8111-111111111111";
-    const paths = sitemapPaths({ productIds: [id, id.toUpperCase(), "not-an-id"], categories: [{ id: "ai", count: 3 }, { id: "office", count: 0 }] });
+    const paths = sitemapPaths({ productIds: [id, id.toUpperCase(), "not-an-id"], categories: [{ id: "ai", count: 3 }, { id: "office", count: 0 }, { id: "invalid", count: 1 }] });
     expect(paths).toContain("/shop?category=ai");
     expect(paths).not.toContain("/shop?category=office");
+    expect(paths).not.toContain("/shop?category=invalid");
     expect(paths.filter((p) => p.startsWith("/product/"))).toEqual([`/product/${id}`]);
     expect(paths.join(" ")).not.toMatch(/admin|account|login|api|hub|cart|page=/);
   });
@@ -76,5 +77,9 @@ describe("Sitemap", () => {
     expect(xml).not.toContain("lastmod");
     expect(() => sitemapXml("https://foxyaihub.com", [])).toThrow();
     expect(() => sitemapXml("http://localhost:8080", ["/"])).toThrow();
+  });
+  test("never silently truncates a growing catalogue", () => {
+    const productIds = Array.from({ length: 50_001 }, (_, i) => `${i.toString(16).padStart(8, "0")}-1111-4111-8111-111111111111`);
+    expect(() => sitemapPaths({ productIds, categories: [] })).toThrow("sitemap_requires_index");
   });
 });

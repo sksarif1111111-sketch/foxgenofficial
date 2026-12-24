@@ -45,3 +45,5 @@
 - A price typed in the Products editor on a live reseller product is saved through `ownerTypedPrice` as `markup_fixed` (+ `markup_fixed_inr` when INR was typed too), the same rule as "My price"; otherwise the next supplier check restores the percentage price.
 
 - Public website product content is projected through `publicProductContent` before serialization, including nested sections; keep raw `shapeProduct` data for Telegram/Admin/CRM contracts so SEO cleanup cannot alter fulfilment.
+
+- Search metadata is decided in pure helpers (`shop-seo.ts`, `product-seo.ts`, `sitemap.ts`); `/sitemap.xml` is a server route reusing `shopProductRows`, and a view is either canonical or noindex, never both; keeps crawler output tied to the live listing rule.

@@ -1,15 +1,18 @@
+import { MORE_CATEGORY, STORE_CATEGORIES } from "./store-categories";
+
 /** Sitemap content: the fixed public pages, populated category listings and every website-listed product. Private, account, admin and API paths are never listed. */
 export const SITEMAP_STATIC_PATHS = ["/", "/shop", "/offers", "/extension", "/tutorials", "/support", "/terms", "/privacy"] as const;
 export const SITEMAP_MAX_URLS = 50_000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CATEGORY = /^[a-z]{2,20}$/;
+const CATEGORIES = new Set<string>([...STORE_CATEGORIES, MORE_CATEGORY].map((c) => c.id));
 
 export function sitemapPaths(input: { productIds: readonly string[]; categories: ReadonlyArray<{ id: string; count: number }> }): string[] {
   const paths = new Set<string>(SITEMAP_STATIC_PATHS);
-  for (const c of input.categories) if (c.count > 0 && CATEGORY.test(c.id)) paths.add(`/shop?category=${c.id}`);
+  for (const c of input.categories) if (c.count > 0 && CATEGORIES.has(c.id)) paths.add(`/shop?category=${c.id}`);
   for (const id of input.productIds) if (UUID.test(id)) paths.add(`/product/${id.toLowerCase()}`);
-  return [...paths].slice(0, SITEMAP_MAX_URLS);
+  if (paths.size > SITEMAP_MAX_URLS) throw new Error("sitemap_requires_index");
+  return [...paths];
 }
 
 const escapeXml = (value: string) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c] ?? c);

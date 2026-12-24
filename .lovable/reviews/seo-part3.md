@@ -24,13 +24,16 @@ Scope: remaining search-visibility gaps only. No design, visible text, product d
 | `/sitemap.xml` | 200, valid XML, 367 URLs = 8 pages + 8 categories + 351 products, 0 duplicates, all `https://foxyaihub.com/…`, no lastmod |
 | `/robots.txt` | 200, Sitemap line kept |
 | Browser, moving between category → page 2 → product → Shop → Home | always exactly one canonical, one description; product data only on the product page; 0 page errors |
-| Tests | 39 focused tests pass (9 new); build OK |
+| Tests | 40 focused tests pass (10 new); build OK |
 
 ## Live site (read 24 Dec 2026, before publishing this work)
-All seven requests answered 200. Part 2 is live (24 product links on `/shop`, page 2 canonical). Still old on live: category pages share the `/shop` title, `/offers` has no canonical, product pages have no structured data, sitemap has 8 URLs and 0 products.
+Live `/shop`, page 2, the three specified categories, `/offers`, `/robots.txt` and `/sitemap.xml` answered 200. Part 2 is live (24 product links on `/shop`, page 2 canonical). Still old on live: category pages share the `/shop` title, `/offers` has no canonical, product pages have no structured data, sitemap has 8 URLs and 0 products.
 
 ## Google Search Console
-Not connected to this project, so no indexing, crawl or sitemap-processing evidence is available.
+No project connection and no accessible workspace connection were found. No indexing, crawl or sitemap-processing evidence is available.
+
+## Final sitemap recheck
+The live catalogue changed during this request. The final preview read returned 377 URLs: 8 static pages, 8 categories and 361 products. XML parsed successfully, with 0 duplicate URLs and 0 private paths; content type is application/xml. Counts are dynamic, not a frozen stock snapshot. Unknown categories are excluded. Above the 50,000-URL protocol limit, the handler returns an error rather than silently dropping products.
 
 ## Not verified
 - Live behaviour of this work (needs Publish), Google/Bing processing, rich-result eligibility, any ranking or indexing outcome.
