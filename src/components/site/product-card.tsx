@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AddToCart } from "./store-cart";
 import { Link } from "@tanstack/react-router";
 import type { ShopCatalog } from "@/lib/shop.functions";
+import type { ProductCardData } from "@/lib/storefront.functions";
 import { ProductLogo } from "@/components/site/product-logo";
 import { Button } from "@/components/ui/button";
 import { cleanProductText } from "@/lib/product-content";
@@ -9,7 +10,7 @@ import { useCurrency } from "@/components/site/currency-provider";
 
 export type CatalogProduct = ShopCatalog["products"][number];
 
-export function StockPill({ product }: { product: CatalogProduct }) {
+export function StockPill({ product }: { product: Pick<ProductCardData, "purchasable" | "availability"> }) {
   const tone = product.purchasable
     ? "bg-success/10 text-success"
     : product.availability === "coming_soon"
@@ -39,7 +40,7 @@ export function PriceTag({ product, size = "md" }: { product: CatalogProduct; si
 }
 
 /** Shared catalogue card with the existing product details and checkout destinations. */
-export function ProductCard({ product, onOpen }: { product: CatalogProduct; onOpen?: () => void; footnote?: string; ribbon?: string }) {
+export function ProductCard({ product, onOpen }: { product: ProductCardData; onOpen?: () => void; footnote?: string; ribbon?: string }) {
   const { currency, priceParts } = useCurrency();
   const parts = priceParts(product, currency);
   const [failedImage, setFailedImage] = useState<string | null>(null);

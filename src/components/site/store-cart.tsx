@@ -15,7 +15,7 @@ import { CartCheckout, type CartDraft } from "./cart-checkout";
 type Product = ShopCatalog["products"][number];
 const openCart = "foxy:open-cart";
 
-export function AddToCart({ product, compact = false }: { product: Product; compact?: boolean }) {
+export function AddToCart({ product, compact = false }: { product: Pick<Product, "id" | "name" | "purchasable" | "min_units" | "max_units">; compact?: boolean }) {
   const name = cleanProductText(product.name);
   return (
     <Button type="button" variant="outline" disabled={!product.purchasable || !validUnits(product.min_units, product)}

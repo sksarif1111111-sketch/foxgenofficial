@@ -1,7 +1,8 @@
-import { ProductCard, type CatalogProduct } from "@/components/site/product-card";
+import { ProductCard } from "@/components/site/product-card";
+import type { ProductCardData } from "@/lib/storefront.functions";
 
 /** Home and Shop share the same compact image, name and price presentation. */
-export function HomeOfferCard({ product }: { product: CatalogProduct; category?: string }) {
+export function HomeOfferCard({ product }: { product: ProductCardData; category?: string }) {
   return <ProductCard product={product} />;
 }
 

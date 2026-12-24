@@ -159,15 +159,40 @@ export function shapeProduct(row: Record<string, unknown>, channel: ShopChannel,
   };
 }
 
+/** Website-visible listings. One rule for the list, product page, suggestions and offers; a failed read throws so an outage never looks like an empty store. */
 export async function shopProductRows(channel: ShopChannel, inrRate = 100): Promise<ShopProduct[]> {
-  const { data } = await db
-    .from("products")
-    .select("*")
-    .eq("shop_published", true)
-    .neq("status", "archived")
-    .order("shop_order")
-    .order("created_at");
-  return (data ?? []).filter((row) => hasSellingPrice(row)).map((row) => shapeProduct(row as Record<string, unknown>, channel, inrRate));
+  const rows: Array<Record<string, unknown>> = [];
+  for (;;) {
+    const { data, error, count } = await db
+      .from("products")
+      .select("*", { count: "exact" })
+      .eq("shop_published", true)
+      .neq("status", "archived")
+      .order("shop_order")
+      .order("created_at")
+      .order("id")
+      .range(rows.length, rows.length + 999);
+    if (error) throw new Error("catalogue_unavailable");
+    rows.push(...((data ?? []) as Array<Record<string, unknown>>));
+    if (!data?.length || rows.length >= (count ?? 0)) break;
+  }
+  return rows.filter((row) => row["supplier_removed"] !== true && hasSellingPrice(row)).map((row) => shapeProduct(row, channel, inrRate));
+}
+
+/** Small public card for server-rendered lists: no descriptions, supplier fields or payment data. */
+export function toProductCard(p: ShopProduct) {
+  return {
+    id: p.id,
+    name: p.name,
+    image_url: p.image_url,
+    logo_url: p.logo_url,
+    price_usdt: p.price_usdt,
+    price_inr: p.price_inr,
+    availability: p.availability,
+    purchasable: p.purchasable,
+    max_units: maxUnits(p),
+    min_units: p.min_per_order,
+  };
 }
 
 /** Public-safe product projection used by the storefront catalogue and product pages. */

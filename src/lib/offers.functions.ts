@@ -30,50 +30,8 @@ export type PublicOffer = {
 
 /** Live promotional offers for the storefront (status active and inside the date window). */
 export const publicOffers = createServerFn({ method: "GET" }).handler(async (): Promise<{ offers: PublicOffer[] }> => {
-  const { db, getSettings } = await import("@/lib/hub.server");
-  const { shopProductRows, toCatalogProduct } = await import("@/lib/shop.server");
-  const { offerIsLive, sortOffers } = await import("@/lib/offers");
-  const { data, error } = await db.from("store_offers").select("*").eq("status", "active").limit(100);
-  if (error) throw new Error("Offers are temporarily unavailable.");
-  const live = sortOffers((data ?? []).filter((o) => offerIsLive(o)));
-  if (!live.length) return { offers: [] };
-  const settings = await getSettings();
-  const configuredRate = Number(settings["inr_per_usd"] ?? 100);
-  const inrRate = Number.isFinite(configuredRate) && configuredRate >= 1 && configuredRate <= 10000 ? configuredRate : 100;
-  const products = new Map((await shopProductRows("website", inrRate)).map((p) => [p.id, toCatalogProduct(p)]));
-  const offers: PublicOffer[] = [];
-  for (const o of live) {
-    const p = o.product_id ? products.get(o.product_id) : undefined;
-    if (o.product_id && !p) continue; // linked product is unpublished or archived
-    offers.push({
-      id: o.id,
-      title: o.title,
-      headline: o.headline,
-      description: o.description,
-      image_url: o.image_url,
-      badge: o.badge,
-      cta_text: o.cta_text,
-      cta_url: o.cta_url,
-      ends_at: o.ends_at,
-      featured: o.featured,
-      source: o.source,
-      product: p
-        ? {
-            id: p.id,
-            name: p.name,
-            logo_url: p.logo_url,
-            emoji: p.emoji,
-            image_url: p.image_url,
-            price_usdt: p.price_usdt,
-            price_inr: p.price_inr,
-            purchasable: p.purchasable,
-            availability: p.availability,
-            duration_label: p.duration_label,
-          }
-        : null,
-    });
-  }
-  return { offers };
+  const { livePublicOffers } = await import("@/lib/offers.server");
+  return { offers: await livePublicOffers() };
 });
 
 /* --------------------------------- Admin ---------------------------------- */
