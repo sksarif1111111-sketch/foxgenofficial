@@ -66,3 +66,9 @@ export function seasonCreativeLive(offer: Pick<SeasonOffer, "name" | "endsAt"> |
   }
   return true;
 }
+
+/** Confirm a global empty state only after both promotion sources have succeeded. */
+export function promotionEmptyState({ coupon, deals, pending, error }: { coupon: boolean; deals: number | null; pending: boolean; error: boolean }): "additional" | "unconfirmed" | "empty" {
+  if (coupon || (deals !== null && deals > 0)) return "additional";
+  return pending || error || deals === null ? "unconfirmed" : "empty";
+}

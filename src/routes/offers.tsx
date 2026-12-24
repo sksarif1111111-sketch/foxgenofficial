@@ -5,11 +5,12 @@ import { ArrowRight, CalendarClock, RefreshCw, Tag } from "lucide-react";
 import { offersStorefrontOptions } from "@/lib/storefront.queries";
 import { StorefrontError, StorefrontMissing } from "@/components/site/storefront-error";
 import { SiteNav } from "@/components/site/site-nav";
-import { SeasonStrip } from "@/components/site/season";
+import { SeasonStrip, useSeasonOfferState } from "@/components/site/season";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ProductLogo } from "@/components/site/product-logo";
 import { ProductCard } from "@/components/site/product-card";
 import { useCurrency } from "@/components/site/currency-provider";
+import { promotionEmptyState } from "@/lib/season-offer";
 import { supplierIsStale } from "@/lib/offers";
 import { shortDate, timeAgo } from "@/lib/format";
 
@@ -36,11 +37,13 @@ export const Route = createFileRoute("/offers")({
 
 function OffersPage() {
   const { currency, priceParts } = useCurrency();
+  const season = useSeasonOfferState();
   const storefrontQ = useQuery({ ...offersStorefrontOptions(), initialData: Route.useLoaderData() });
   const offers = storefrontQ.data.offers ?? [];
   const supplierDeals = storefrontQ.data.deals ?? [];
   const lastSync = storefrontQ.data.lastSupplierSync;
   const stale = supplierIsStale(lastSync);
+  const emptyState = promotionEmptyState({ coupon: Boolean(season.offer), deals: storefrontQ.data.deals === null ? null : supplierDeals.length, pending: season.pending, error: season.error || storefrontQ.isError });
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -50,13 +53,15 @@ function OffersPage() {
           <p className="eyebrow text-primary">Latest offers</p>
           <h1 className="mt-2 text-3xl font-bold sm:text-5xl">Promotions & live deals</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">
-            FOXY AI HUB offers are set by the owner. Supplier deals come straight from our connected supplier APIs — prices and stock are never invented.
+            Check current discounts and compare available plans.
           </p>
         </div>
       </header>
 
       <main id="main" className="container-page space-y-16 py-10 sm:py-14">
         <SeasonStrip />
+        {!season.offer && season.pending && <p role="status" className="body-5 text-muted-foreground">Checking seasonal promotions…</p>}
+        {season.error && <p role="alert" className="body-5 text-destructive">Seasonal promotions could not be checked. <button type="button" className="min-h-11 underline" onClick={() => void season.retry()}>Retry seasonal promotions</button></p>}
         <section>
           <div className="mb-6 flex items-center gap-2">
             <Tag className="size-5 text-primary" />
@@ -66,11 +71,11 @@ function OffersPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-72 animate-pulse rounded-2xl border border-border bg-card" />)}
             </div>
-          ) : storefrontQ.isError || storefrontQ.data.offers === null ? (
+          ) : storefrontQ.data.offers === null || (storefrontQ.isError && offers.length === 0) ? (
             <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">Offers could not be loaded right now. <button type="button" className="underline" onClick={() => void storefrontQ.refetch()}>Try again</button></p>
           ) : offers.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
-              <p className="font-semibold">No promotions are running right now</p>
+              <p className="font-semibold">{emptyState === "additional" ? "No additional product offers right now." : emptyState === "unconfirmed" ? "No product offers right now." : "No promotions are running right now"}</p>
               <p className="mt-1 text-sm text-muted-foreground">Check the live supplier deals below or browse the full store.</p>
             </div>
           ) : (
@@ -147,7 +152,7 @@ function OffersPage() {
             <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-80 animate-pulse rounded-2xl border border-border bg-card" />)}
             </div>
-          ) : storefrontQ.isError || storefrontQ.data.deals === null ? (
+          ) : storefrontQ.data.deals === null || (storefrontQ.isError && supplierDeals.length === 0) ? (
             <p role="alert" className="body-5 text-destructive">Supplier products could not be checked. <button type="button" className="underline" onClick={() => void storefrontQ.refetch()}>Try again</button></p>
           ) : supplierDeals.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">No supplier products are in stock right now.</div>

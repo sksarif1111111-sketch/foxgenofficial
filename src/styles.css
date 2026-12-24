@@ -2300,3 +2300,25 @@ body::before {
 .dark .hero-everyday-art { background-image: url("/images/foxy/home-dark.webp"); opacity: 0.75; }
 @keyframes hero-art-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hero-everyday-art, .xmas-btn { animation: none; transition: none; } }
+
+/* Seasonal coupon controls retain their full value, even in narrow dialogs. */
+.season-code-layout { display: flex; flex-wrap: wrap; }
+.season-code-value { flex: 1 0 auto; width: max-content; max-width: 100%; overflow-wrap: anywhere; letter-spacing: 0.04em; }
+.season-copy-status { flex-basis: 100%; }
+.season-copy-status:empty { display: none; }
+.xmas-sale { display: grid; isolation: isolate; overflow: hidden; border-radius: 20px; background: var(--xmas-ink); color: var(--xmas-snow); }
+.xmas-sale-copy { min-width: 0; padding: 20px; }
+.xmas-sale .winter-code { background: color-mix(in oklch, var(--xmas-snow) 8%, var(--xmas-ink)); border: 1px solid color-mix(in oklch, var(--xmas-snow) 24%, transparent); color: var(--xmas-snow); }
+.xmas-sale .winter-copy { background: var(--xmas-gold); color: var(--xmas-ink); }
+.xmas-sale-art { position: relative; aspect-ratio: 2; max-height: 200px; pointer-events: none; }
+.xmas-sale-art img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 58% 50%; }
+.xmas-sale-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, var(--xmas-ink), transparent 24%); }
+.winter-poster [data-slot="dialog-close"], .winter-poster > button { min-width: 44px; min-height: 44px; }
+.winter-poster { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+@media (width >= 768px) {
+  .xmas-sale { grid-template-columns: 57% 43%; }
+  .xmas-sale-copy { grid-column: 1; grid-row: 1; padding: 28px; }
+  .xmas-sale-art { grid-column: 2; grid-row: 1; aspect-ratio: auto; max-height: none; min-height: 300px; }
+  .xmas-sale-art::after { background: linear-gradient(to right, var(--xmas-ink), transparent 24%); }
+}
+@media (height < 600px) { .winter-poster .winter-scenery-small { display: none; } .winter-poster img { max-height: 64px; width: auto; } }

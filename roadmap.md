@@ -2,7 +2,7 @@
 
 ## Owner master prompt with pictures (Dec 25 2026)
 - [x] Phase 1 Home: Christmas hero panel (real coupon, snow globe), "Explore tools" scene, light/dark studio background on the regular hero; checked at 320–1440px in both themes, 15 tests pass.
-- [ ] Phase 2 Offers and pop-up: sale picture, coupon wrapping, offers empty message — waits for the owner's go-ahead; pop-up picture (christmas-popup) not yet supplied.
+- [x] Phase 2 Offers and pop-up: shared sale picture, actual 10% (owner confirmed), full coupon and Copy status, accurate empty/error states. 17 tests; both themes at 320/390/768/1024/1440; long code, selected scope, offline/retry, expiry-open and blocked images checked. Popup artwork remains unchanged as agreed (christmas-popup not supplied).
 - [ ] Phase 3 Customer login pictures — after phase 2.
 - [ ] Phase 4 Product stage, support and rewards pictures (black backgrounds to be cleaned) — after phase 3.
 

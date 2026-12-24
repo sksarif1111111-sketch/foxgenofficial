@@ -61,3 +61,18 @@ test("Christmas artwork shows only for its own campaign, inside its dates and ne
   expect(seasonCreativeLive({ ...offer, endsAt: "2026-12-26T00:00:00Z" }, creative, Date.parse("2026-12-27T00:00:00Z"))).toBe(false);
   expect(seasonCreativeLive({ ...offer, endsAt: null }, creative, Date.parse("2027-01-02T00:00:00Z"))).toBe(false);
 });
+
+test("a live coupon or product deals never shows a global no-promotions message", () => {
+  const { promotionEmptyState } = require("./season-offer");
+  expect(promotionEmptyState({ coupon: true, deals: 0, pending: false, error: false })).toBe("additional");
+  expect(promotionEmptyState({ coupon: true, deals: 2, pending: false, error: false })).toBe("additional");
+  expect(promotionEmptyState({ coupon: false, deals: 2, pending: false, error: false })).toBe("additional");
+  expect(promotionEmptyState({ coupon: false, deals: 0, pending: false, error: false })).toBe("empty");
+});
+test("pending or failed checks are not confirmed empty promotions", () => {
+  const { promotionEmptyState } = require("./season-offer");
+  expect(promotionEmptyState({ coupon: false, deals: 0, pending: true, error: false })).toBe("unconfirmed");
+  expect(promotionEmptyState({ coupon: false, deals: 0, pending: false, error: true })).toBe("unconfirmed");
+  expect(promotionEmptyState({ coupon: false, deals: null, pending: false, error: false })).toBe("unconfirmed");
+  expect(promotionEmptyState({ coupon: true, deals: null, pending: false, error: true })).toBe("additional");
+});

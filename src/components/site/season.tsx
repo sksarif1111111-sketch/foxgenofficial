@@ -23,13 +23,14 @@ export function useSeasonOffer(): SeasonOffer | null {
  * The same cached answer with its status: `settled` once the coupon has been asked for (or the page never
  * asks), and `christmas` while the live offer may wear the Christmas artwork. One request, no extra timer.
  */
-export function useSeasonOfferState(): { offer: SeasonOffer | null; settled: boolean; christmas: boolean } {
+export function useSeasonOfferState() {
   const load = useServerFn(publicSeasonOffer);
   const pathname = useLocation({ select: (l) => l.pathname });
   const allowed = seasonPosterPath(pathname);
-  const { data, isFetched } = useQuery({ queryKey: SEASON_KEY, queryFn: () => load(), staleTime: 5 * 60_000, enabled: allowed });
-  const offer = allowed && data ? data : null;
-  return { offer, settled: !allowed || isFetched, christmas: seasonCreativeLive(offer, CHRISTMAS_CREATIVE, Date.now()) };
+  const { data, isFetched, isPending, isError, refetch } = useQuery({ queryKey: SEASON_KEY, queryFn: () => load(), staleTime: 5 * 60_000, enabled: allowed });
+  const expired = Boolean(data?.endsAt && Date.parse(data.endsAt) <= Date.now());
+  const offer = allowed && data && !expired ? data : null;
+  return { offer, settled: !allowed || isFetched, pending: allowed && isPending, error: allowed && isError, retry: refetch, christmas: seasonCreativeLive(offer, CHRISTMAS_CREATIVE, Date.now()) };
 }
 
 /** Three depths of snow: most flakes are far away, a few drift close to the glass. */
@@ -132,16 +133,18 @@ export function SeasonCountdown({ endsAt, className = "" }: { endsAt: string | n
 
 /** Coupon code with a copy button. The code stays readable if copying is blocked. */
 export function SeasonCode({ code, className = "" }: { code: string; className?: string }) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const copied = status === "copied";
   const copy = async () => {
-    try { await navigator.clipboard.writeText(code); setCopied(true); window.setTimeout(() => setCopied(false), 2000); } catch { /* the code stays visible to type */ }
+    try { await navigator.clipboard.writeText(code); setStatus("copied"); } catch { setStatus("failed"); }
   };
   return (
-    <div className={`winter-code grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl py-2 pl-4 pr-2 ${className}`}>
-      <span className="title-2 min-w-0 [overflow-wrap:anywhere] font-mono tracking-wider" data-testid="season-code">{code}</span>
-      <button type="button" onClick={copy} className="button-sm winter-copy inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <div className={`winter-code season-code-layout items-center gap-3 rounded-xl p-3 ${className}`}>
+      <span className="title-2 season-code-value min-w-0 select-text font-mono" data-testid="season-code">{code}</span>
+      <button type="button" onClick={copy} className="button-sm winter-copy inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {copied ? <Check size={16} weight="bold" /> : <Copy size={16} weight="bold" />} {copied ? "Copied" : "Copy coupon"}
       </button>
+      <span role="status" className="caption-4 season-copy-status">{copied ? "Coupon copied." : status === "failed" ? "Copy unavailable. Select the code to copy it manually." : ""}</span>
     </div>
   );
 }
@@ -218,8 +221,10 @@ export function SeasonScenery({ className = "" }: { className?: string }) {
 
 /** Short strip for Shop, Latest offers and product pages. Renders nothing without a live offer. */
 export function SeasonStrip({ cta = true, className = "" }: { cta?: boolean; className?: string }) {
-  const offer = useSeasonOffer();
+  const { offer, christmas } = useSeasonOfferState();
+  const onOffers = useLocation({ select: (l) => l.pathname === "/offers" });
   if (!offer) return null;
+  if (christmas && onOffers) return <ChristmasSalePanel offer={offer} cta={cta} className={className} />;
   return (
     <section aria-label={SEASON_OFFER.headline} className={`winter-panel relative grid items-center gap-4 overflow-hidden rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-5 ${className}`}>
       <div className="relative z-[1] min-w-0">
@@ -227,7 +232,7 @@ export function SeasonStrip({ cta = true, className = "" }: { cta?: boolean; cla
         <p className="title-2 mt-1"><span className="winter-accent font-semibold">{offer.percent}% off</span> {scope(offer)} with this coupon at checkout</p>
         {offer.endsAt && <p className="caption-4 winter-muted mt-1 flex items-center gap-1.5"><Timer size={14} aria-hidden="true" /> Ends in <SeasonCountdown endsAt={offer.endsAt} className="text-[inherit]" /></p>}
       </div>
-      <div className="relative z-[1] grid min-w-0 gap-2 sm:w-[300px]">
+      <div className="relative z-[1] grid min-w-0 gap-2 sm:w-auto sm:min-w-[300px] sm:max-w-[440px]">
         <SeasonCode code={offer.code} />
         {cta && (
           <Link to="/shop" className="winter-link button-sm inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2">
@@ -241,8 +246,9 @@ export function SeasonStrip({ cta = true, className = "" }: { cta?: boolean; cla
 
 /** Compact sale band for Home: the headline, the advertised savings, the coupon and one button. */
 export function SeasonSale() {
-  const offer = useSeasonOffer();
+  const { offer, christmas } = useSeasonOfferState();
   if (!offer) return null;
+  if (christmas) return <section id="winter-sale" aria-labelledby="season-sale-title" className="container-page scroll-mt-32 py-4 lg:py-6"><ChristmasSalePanel offer={offer} titleId="season-sale-title" /></section>;
   return (
     <section id="winter-sale" aria-labelledby="season-sale-title" className="container-page scroll-mt-32 py-4 lg:py-6">
       <div className="winter-panel relative grid items-center gap-3 overflow-hidden rounded-2xl p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-6">
@@ -266,6 +272,25 @@ export function SeasonSale() {
             <ShoppingBagOpen size={18} weight="bold" /> {SEASON_OFFER.saleCta}
           </Link>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** Shared Christmas presentation; coupon eligibility remains in the existing cached query. */
+function ChristmasSalePanel({ offer, cta = true, titleId, className = "" }: { offer: SeasonOffer; cta?: boolean; titleId?: string; className?: string }) {
+  return (
+    <section aria-label={CHRISTMAS_CREATIVE.label} className={`xmas-sale ${className}`}>
+      <div className="xmas-sale-art" aria-hidden="true">
+        <img src="/images/foxy/christmas-sale.webp" alt="" width={1600} height={800} loading="lazy" decoding="async" />
+      </div>
+      <div className="xmas-sale-copy" data-robot-avoid>
+        <p className="caption-3 xmas-hero-label uppercase">{CHRISTMAS_CREATIVE.label}</p>
+        <h2 id={titleId} className="heading-5 mt-2"><span className="xmas-gold" data-testid="season-sale-savings">{seasonSavingsLabel(offer.percent, null)}</span> {scope(offer)}</h2>
+        <p className="body-6 xmas-hero-text mt-2">Use this coupon at checkout.</p>
+        {offer.endsAt && <p className="caption-2 xmas-hero-text mt-2">Ends in <SeasonCountdown endsAt={offer.endsAt} /></p>}
+        <SeasonCode code={offer.code} className="mt-4" />
+        {cta && <Link to="/shop" className="xmas-btn xmas-btn-gold button-sm mt-3"><ShoppingBagOpen size={18} weight="bold" aria-hidden="true" />{SEASON_OFFER.saleCta}</Link>}
       </div>
     </section>
   );
