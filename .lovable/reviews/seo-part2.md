@@ -34,7 +34,7 @@
 | পরীক্ষা | ফল |
 |---|---|
 | শেষ application edit-এর platform typecheck | build OK |
-| Focused product/listing/cart/currency/offer tests | 42 passed, 0 failed, 178 assertions |
+| Focused product/listing/cart/checkout/currency/offer tests | 54 passed, 0 failed, 196 assertions |
 | স্বাধীন code review | clean; 0 critical, 0 high |
 | JavaScript বন্ধ: `/shop` | HTTP 200, 24 card |
 | JavaScript বন্ধ: `/shop?page=2` | HTTP 200, 24 অন্য card; self-canonical |
@@ -50,9 +50,9 @@
 | 1280px hydrated Home / Offers | প্রথম HTML-এর একই card IDs |
 | পাবলিক listing HTML | private delivery fields, supplier identifiers এবং payment-recipient objects পাওয়া যায়নি |
 
-Focused tests: `shop-listing.test.js`, `shop-product-rows.test.js`, `public-product.test.js`, `product-content.test.js`, `product-banner.test.js`, `store-cart.test.js`, `currency.test.js`, `offers.test.js`। ছোট database-cap, empty inventory, outage, unknown page, duplicate/gap এবং public projection fixture দিয়ে পরীক্ষা হয়েছে; live catalogue পরিবর্তন করা হয়নি।
+Focused tests: `shop-listing.test.js`, `shop-product-rows.test.js`, `public-product.test.js`, `product-content.test.js`, `product-banner.test.js`, `store-cart.test.js`, `currency.test.js`, `offers.test.js`, `store-order.policy.test.js`। ছোট database-cap, empty inventory, outage, unknown page, duplicate/gap এবং public projection fixture দিয়ে পরীক্ষা হয়েছে; live catalogue পরিবর্তন করা হয়নি।
 
-শেষ অতিরিক্ত browser rerun-এর ফল তার completion notice পাওয়ার পরে এই রিপোর্টে নিশ্চিত করা হবে।
+শেষ focused browser checks-ও পাস করেছে: automatic search-এর 19টি ফল direct HTML ও hydrated browser-এ একই (title-এর পাশাপাশি short description-ও search-এর অংশ); Buy shared sign-in dialog খোলে, page error 0। আগে না-খোলা page 15-এর অনুরোধ ইচ্ছাকৃতভাবে ব্যর্থ করে retry screen দেখা হয়েছে; Try again-এর পরে একই page 15-এর 15টি আসল card ফেরত এসেছে। Full rerun-এর দুই থামা পরীক্ষার ভুল অনুমানের কারণে ছিল: সব matching title-এ search শব্দ থাকবে ধরে নেওয়া, এবং একটি আগেই cache/preload হওয়া পেজে request failure ধরে নেওয়া। এই দুই ক্ষেত্রে app-এর নিয়ম ও নতুন uncached page অনুযায়ী আলাদা focused checks পাস হয়েছে; কোনো timeout বাড়িয়ে বা app-এর search বদলে পরীক্ষাকে পাশ করানো হয়নি।
 
 ## যে ফাইলগুলো বদলেছে
 
