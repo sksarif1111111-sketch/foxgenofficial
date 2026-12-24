@@ -3,7 +3,7 @@ import { AddToCart } from "./store-cart";
 import { Link } from "@tanstack/react-router";
 import type { ShopCatalog } from "@/lib/shop.functions";
 import type { ProductCardData } from "@/lib/storefront.functions";
-import { ProductLogo } from "@/components/site/product-logo";
+import { ProductStage } from "@/components/site/product-stage";
 import { Button } from "@/components/ui/button";
 import { cleanProductText } from "@/lib/product-content";
 import { useCurrency } from "@/components/site/currency-provider";
@@ -50,13 +50,13 @@ export function ProductCard({ product, onOpen }: { product: ProductCardData; onO
         {product.image_url && failedImage !== product.image_url ? (
           <img src={product.image_url} alt="" onError={() => setFailedImage(product.image_url)} loading="lazy" decoding="async" className="h-full w-full object-contain" />
         ) : (
-          <ProductLogo name={cleanProductText(product.name)} logoUrl={product.logo_url} emoji={null} size="lg" />
+          <ProductStage name={cleanProductText(product.name)} logo={product.logo_url} />
         )}
       </div>
       <div className="catalog-card-content">
         <div><StockPill product={product} /></div>
         <h3 className="catalog-card-name">{cleanProductText(product.name)}</h3>
-        <div className="catalog-card-price">
+        <div className="catalog-card-price" data-robot-avoid="">
           {!parts ? <span className="caption-3 text-muted-foreground">Price on request</span> : (
             <>
               <span className="catalog-card-amount">{parts.primary}</span>

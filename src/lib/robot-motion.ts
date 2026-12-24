@@ -28,6 +28,16 @@ export function robotWidth(vw: number) {
   return vw < ROBOT_MOTION.mobileBreakpoint ? ROBOT_MOTION.mobileWidth : ROBOT_MOTION.desktopWidth;
 }
 
+/** Find a clear 44px compact control, respecting the purchase floor and protected controls. */
+export function compactDock(vw: number, vh: number, floor: number, blocked: Array<{ left: number; right: number; top: number; bottom: number }>) {
+  for (let top = vh - floor - 56; top >= 96; top -= 56) {
+    for (const left of [vw - 56, 12]) {
+      if (!blocked.some(r => left < r.right + 8 && left + 44 > r.left - 8 && top < r.bottom + 8 && top + 44 > r.top - 8)) return { left, top };
+    }
+  }
+  return null;
+}
+
 export function walkRange(vw: number) {
   const w = robotWidth(vw);
   const max = Math.max(ROBOT_MOTION.edge, vw - w - ROBOT_MOTION.edge);

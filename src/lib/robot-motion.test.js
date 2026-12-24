@@ -1,7 +1,15 @@
 import { describe, expect, it } from "bun:test";
-import { avoidSpans, canChat, canFall, canPoint, clampX, gaitPose, pawPose, pickTarget, pointDirection, reachableTarget, wanderTarget, walkRange } from "./robot-motion";
+import { avoidSpans, canChat, canFall, canPoint, clampX, compactDock, gaitPose, pawPose, pickTarget, pointDirection, reachableTarget, wanderTarget, walkRange } from "./robot-motion";
 
 describe("Foxy mascot", () => {
+  it("keeps its compact control above the purchase floor and away from prices", () => {
+    const dock = compactDock(390, 674, 100, [{ left: 300, right: 390, top: 500, bottom: 574 }]);
+    expect(dock).toEqual({ left: 12, top: 518 });
+    expect(dock.top + 44).toBeLessThan(574);
+  });
+  it("does not put a compact control on a completely protected surface", () => {
+    expect(compactDock(320, 674, 0, [{ left: 0, right: 320, top: 0, bottom: 674 }])).toBeNull();
+  });
   it("uses short walking bouts rather than crossing the entire screen", () => {
     expect(wanderTarget(600, 1280, () => 0.8)).toBeCloseTo(734.64);
     expect(wanderTarget(600, 1280, () => 0.2)).toBeCloseTo(523.44);

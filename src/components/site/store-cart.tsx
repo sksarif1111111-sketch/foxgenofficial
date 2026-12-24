@@ -110,7 +110,7 @@ function CartOrder({ product, quantity }: { product: Product; quantity: number }
   }, currency)?.primary;
   const name = cleanProductText(product.name);
   return <>
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+    <div data-robot-avoid="" className="mt-2 flex flex-wrap items-center justify-between gap-2">
       <div role="group" aria-label={"Quantity for " + name} className="inline-flex items-center rounded-lg border border-border">
         <Button variant="ghost" className="size-11 p-0" disabled={quantity <= min} aria-label={"Decrease " + name} onClick={() => setCartUnits(product, Math.min(max, quantity - 1))}><Minus size={16} /></Button>
         <output className="title-3 min-w-8 text-center tabular-nums">{quantity}</output>

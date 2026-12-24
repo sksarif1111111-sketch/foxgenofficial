@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Lightning, ShieldCheck, Snowflake, Sparkle, Tag } from "@phosphor-icons/react/dist/ssr";
-import { ProductLogo } from "@/components/site/product-logo";
+import { ProductStage } from "@/components/site/product-stage";
 import type { ProductCardData } from "@/lib/storefront.functions";
 import { useCurrency } from "@/components/site/currency-provider";
 import { cleanProductText } from "@/lib/product-content";
@@ -96,7 +96,7 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
                   {product.duration_label && <span>{product.duration_label}</span>}
                   <span className="inline-flex items-center gap-1"><ShieldCheck size={14} weight="fill" /> Checked by a person</span>
                 </p>
-                <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <p data-robot-avoid="" className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                   {parts ? (
                     <>
                       <span className="caption-3 pb-soft uppercase tracking-wider">Now at</span>
@@ -112,7 +112,7 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
                     <Tag size={14} weight="fill" className="mr-1 inline align-[-2px]" />Extra {season.percent}% off at checkout with code <span className="whitespace-nowrap font-mono tracking-wider text-[var(--pb-ink)]">{season.code}</span>
                   </p>
                 )}
-                <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
+                <div data-robot-avoid="" className="mt-4 flex flex-wrap gap-2 sm:mt-5">
                   <Link data-robot-avoid="" to="/shop" search={{ product: product.id, buy: true }} tabIndex={active ? 0 : -1} className="pb-buy button-sm inline-flex items-center gap-2 rounded-xl px-4 py-2.5 sm:px-5">
                     Buy now <ArrowRight size={14} weight="bold" />
                   </Link>
@@ -130,13 +130,7 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
                 <Spark className="pb-spark bottom-3 right-1 [animation-delay:900ms]" size={14} weight="fill" />
                 <Spark className="pb-spark right-6 top-0 hidden [animation-delay:1600ms] sm:block" size={10} weight="fill" />
                 <div className="pb-tile">
-                  {product.image_url ? (
-                    <img src={product.image_url} alt="" width={128} height={128} loading={i === 0 ? "eager" : "lazy"} decoding="async" className="size-14 rounded-2xl object-contain sm:size-28" />
-                  ) : (
-                    <span className="block sm:scale-125">
-                      <ProductLogo name={name} logoUrl={product.logo_url} emoji={null} size="xl" />
-                    </span>
-                  )}
+                  <BannerMedia key={product.id} product={product} eager={i === 0} />
                 </div>
               </div>
             </div>
@@ -145,4 +139,10 @@ export function ProductBanner({ products, offers = [], loading = false, label = 
       </div>
     </section>
   );
+}
+
+function BannerMedia({ product, eager }: { product: ProductCardData; eager: boolean }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (product.image_url && failed !== product.image_url) return <img src={product.image_url} alt="" width={128} height={128} loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setFailed(product.image_url)} className="size-14 rounded-2xl object-contain sm:size-28" />;
+  return <div className="pb-fallback-media"><ProductStage name={cleanProductText(product.name)} logo={product.logo_url} eager={eager} /></div>;
 }

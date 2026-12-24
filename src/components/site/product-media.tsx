@@ -3,14 +3,14 @@ import { Copy, CornersOut, MagnifyingGlassMinus, MagnifyingGlassPlus, ShareNetwo
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { BRAND } from "@/lib/brand";
-import { ProductLogo } from "./product-logo";
+import { ProductStage } from "./product-stage";
 
 export function ProductImage({ name, image, logo }: { name: string; image: string | null; logo: string | null }) {
   const [failed, setFailed] = useState(false);
   const [zoom, setZoom] = useState(false);
   const canvas = useRef<HTMLDivElement>(null);
   if (!image || failed) {
-    return <div className="product-detail-image"><ProductLogo name={name} logoUrl={logo} emoji={null} size="showcase" /></div>;
+    return <div className="product-detail-image product-detail-fallback"><ProductStage name={name} logo={logo} detail eager /></div>;
   }
   const toggleZoom = () => {
     setZoom(!zoom);

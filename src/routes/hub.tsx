@@ -93,12 +93,13 @@ function HubPage() {
       <div className="min-h-screen bg-background">
       <SiteNav />
       <main id="main" className="container-page flex justify-center py-16 sm:py-24">
-        <div className="w-full max-w-md rounded-3xl border border-border bg-card p-7 shadow-lift sm:p-9">
+        <div className="rewards-entry w-full max-w-md rounded-3xl border border-border bg-card p-7 shadow-lift sm:p-9">
+        <img src="/images/foxy/rewards-gift.webp" alt="" width={440} height={440} className="rewards-gift-art" />
         <span className="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-ember">
           <Gift className="size-6" />
         </span>
         <p className="eyebrow mt-6 text-primary">Free rewards</p>
-        <h1 className="mt-2 text-3xl font-bold">FoxGEN Rewards Hub</h1>
+        <h1 className="mt-2 text-3xl font-bold">{BRAND.name} Rewards Hub</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           {error ?? "Open the Telegram bot, tap “My account” and use the web dashboard link to sign in."}
         </p>
@@ -160,8 +161,9 @@ function HubPage() {
     <div className="min-h-screen bg-background">
     <SiteNav />
     <main id="main" className="container-page max-w-6xl py-10">
-      <header className="mb-8 rounded-3xl border border-border bg-card p-6 shadow-soft sm:p-8">
-        <div className="flex items-center gap-4">
+      <header className="rewards-header mb-8 rounded-3xl border border-border bg-card p-6 shadow-soft sm:p-8">
+        <img src="/images/foxy/rewards-gift.webp" alt="" width={440} height={440} className="rewards-gift-art" />
+        <div className="flex min-w-0 items-center gap-4">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/40 bg-primary/10 text-lg font-black text-primary">
             {avatarFailed ? (
               state.profile.initials
@@ -175,7 +177,7 @@ function HubPage() {
             )}
           </div>
           <div>
-            <h1 className="text-2xl font-bold sm:text-3xl">{links["brand_name"] || "FoxGEN Rewards Hub"}</h1>
+            <h1 className="text-2xl font-bold sm:text-3xl">{links["brand_name"] || `${BRAND.name} Rewards Hub`}</h1>
             <p className="text-sm font-semibold">{state.profile.name}{state.profile.username ? ` · @${state.profile.username}` : ""}</p>
             <p className="text-sm text-muted-foreground">{links["brand_description"] || "Earn. Refer. Unlock."}</p>
           </div>

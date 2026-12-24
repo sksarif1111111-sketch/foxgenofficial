@@ -1,7 +1,7 @@
 import { lazy, Suspense, type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ASSISTANT_OPEN_EVENT, ASSISTANT_SIGNAL_EVENT, type AssistantSignal } from "@/lib/assistant-events";
 import { foxyChirp, registerTap, unlockFoxySound } from "@/lib/foxy-sound";
-import { avoidSpans, canChat, canFall, canPoint, clampX, gaitPose, pickTarget, pointDirection, reachableTarget, ROBOT_MOTION, robotWidth, wanderTarget } from "@/lib/robot-motion";
+import { avoidSpans, canChat, canFall, canPoint, clampX, compactDock, gaitPose, pickTarget, pointDirection, reachableTarget, ROBOT_MOTION, robotWidth, wanderTarget } from "@/lib/robot-motion";
 
 import foxyFull from "@/assets/foxy-full.webp.asset.json";
 import foxyHead from "@/assets/foxy-rig-head.webp.asset.json";
@@ -130,6 +130,8 @@ export function AssistantRobot() {
   const [burst, setBurst] = useState<{ kind: "hearts" | "sparkles"; id: number } | null>(null);
   const [reduced, setReduced] = useState(false);
   const [clearance, setClearance] = useState(false);
+  const [bubbleBlocked, setBubbleBlocked] = useState(false);
+  const [dock, setDock] = useState<{ left: number; top: number } | null>(null);
   actRef.current = act;
 
   const setDir = useCallback((d: 1 | -1) => {
@@ -313,7 +315,7 @@ export function AssistantRobot() {
     return () => window.removeEventListener(ASSISTANT_SIGNAL_EVENT, onSignal);
   }, [pop]);
 
-  const paused = !mounted || mini || hidden || hover || chatOpen || dragging || sleeping;
+  const paused = !mounted || mini || clearance || hidden || hover || chatOpen || dragging || sleeping;
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
 
@@ -366,6 +368,12 @@ export function AssistantRobot() {
       const blocked = blockedSpans();
       const free = avoidSpans(xRef.current, vw, blocked);
       setClearance(blocked.some(([l, r]) => free < r + 8 && free + robotWidth(vw) > l - 8));
+      const protectedRects = Array.from(document.querySelectorAll(AVOID_SELECTOR))
+        .filter(el => !el.closest(".robot-root, .assistant-pop"))
+        .map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+      setDock(compactDock(vw, window.innerHeight, floor, protectedRects));
+      const speech = layerRef.current?.querySelector(".foxy-bubble")?.getBoundingClientRect();
+      setBubbleBlocked(Boolean(speech && protectedRects.some(r => speech.left < r.right && speech.right > r.left && speech.top < r.bottom && speech.bottom > r.top)));
       if (Math.abs(free - xRef.current) > 2 && !BUSY_ACTS.includes(actRef.current) && !dragRef.current && !chatOpen) {
         freeze();
         moveTo(free, 0, yRef.current);
@@ -753,18 +761,20 @@ export function AssistantRobot() {
               ? "curious"
               : "normal");
 
-  const showBubble = !clearance && !chatOpen && !mini && (bubble !== null || hover);
+  const showBubble = !bubbleBlocked && !clearance && !chatOpen && !mini && (bubble !== null || hover);
   const bubbleText = bubble ?? HOVER_LINE;
   const bubblePos =
     align === "left" ? "left-[22%] foxy-bubble-left" : align === "right" ? "right-[22%] foxy-bubble-right" : "left-1/2 -translate-x-1/2 foxy-bubble-center";
 
-  if (mini && mounted) {
+  if ((mini || clearance) && mounted && !chatOpen) {
+    if (!dock) return null;
     return (
       <button
         type="button"
-        onClick={() => minimise(false)}
+        onClick={() => { if (clearance) toggleChat(); else minimise(false); }}
         aria-label={`Show ${BRAND.short} assistant`}
         title="Show Foxy"
+        style={{ left: dock.left, top: dock.top, right: "auto", bottom: "auto" }}
         className="foxy-mini pointer-events-auto fixed bottom-3 right-3 z-30 flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <MiniFace festive={Boolean(season)} />

@@ -57,7 +57,8 @@ function TutorialsPage() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteNav />
       <header className="border-b border-border bg-card">
-        <div className="container-page py-10 sm:py-14">
+        <div className="container-page secondary-art-header py-10 sm:py-14">
+          <img src="/images/foxy/support-guide.webp" alt="" width={600} height={400} className="support-guide-art" />
           <p className="eyebrow text-primary">Buying guide</p>
           <h1 className="mt-2 text-3xl font-bold sm:text-5xl">How to buy on {BRAND.name}</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">From choosing an AI product to receiving it safely — everything step by step.</p>

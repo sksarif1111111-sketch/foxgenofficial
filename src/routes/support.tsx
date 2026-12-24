@@ -55,7 +55,8 @@ function SupportPage() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteNav />
       <header className="border-b border-border bg-card">
-        <div className="container-page py-10 sm:py-14">
+        <div className="container-page secondary-art-header py-10 sm:py-14">
+          <img src="/images/foxy/support-guide.webp" alt="" width={600} height={400} className="support-guide-art" />
           <p className="eyebrow text-primary">Support</p>
           <h1 className="mt-2 text-3xl font-bold sm:text-5xl">We're here to help</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">Questions about an order, a licence or the extension? Reach us on the channel you prefer.</p>
