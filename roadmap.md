@@ -1,5 +1,12 @@
 # Roadmap
 
+## Winter campaign extension and polish (Dec 25 2026)
+- [x] Extend only FOXYWINTER10 to 25 Dec 2026–10 Jan 2027 inclusive IST; retain 10% and both channels.
+- [x] Add a generated matching popup illustration; four mobile/desktop theme checks cover loaded art, dates, copy, close and Shop link.
+- [x] Remove opening music, retain touch-triggered assistant sounds; browser oscillator counts confirm silence until assistant touch. 16 sound/date tests pass.
+- [x] Refine typography wrapping, kerning and paragraph leading without rewriting product facts; support checked on mobile/desktop in both themes.
+- [ ] Owner copy preference: current choice keeps wording and refines its appearance; broader rewriting waits for the answer.
+
 ## Email verification guidance and first-visit theme (Dec 25 2026)
 - [x] Clarify the emailed-link instructions in the shared customer form; preserve verification and sign-in behavior.
 - [x] Use light when device theme is unavailable; fresh light/dark visits, device changes and remembered manual choices checked in browser; 15 theme/auth-policy tests pass.

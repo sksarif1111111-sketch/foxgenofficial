@@ -8,6 +8,15 @@ test("the Winter Offer poster shows coupon FOXYWINTER10 at 10% off every product
   expect(liveSeasonOffer([winter], "Winter Offer", "foxywinter10", now)).toEqual({ name: "Winter Offer", code: "FOXYWINTER10", percent: 10, endsAt: "2026-12-31T18:29:59Z", allProducts: true });
 });
 
+test("extended 10% offer runs from 25 December through the end of 10 January IST", () => {
+  const extended = { ...winter, starts_at: "2026-12-25T00:00:00+05:30", ends_at: "2027-01-11T00:00:00+05:30" };
+  const at = time => liveSeasonOffer([extended], "Winter Offer", "FOXYWINTER10", new Date(time));
+  expect(at("2026-12-24T23:59:59+05:30")).toBeNull();
+  expect(at("2026-12-25T00:00:00+05:30").percent).toBe(10);
+  expect(at("2027-01-10T23:59:59+05:30").percent).toBe(10);
+  expect(at("2027-01-11T00:00:00+05:30")).toBeNull();
+});
+
 test("the poster never advertises a coupon that checkout would refuse", () => {
   expect(liveSeasonOffer([winter], "Winter Offer", "FOXYWINTER10", new Date("2026-12-31T18:30:00Z"))).toBeNull();
   expect(liveSeasonOffer([{ ...winter, active: false }], "Winter Offer", "FOXYWINTER10", now)).toBeNull();

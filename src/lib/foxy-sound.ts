@@ -1,5 +1,5 @@
 /**
- * Storefront opening jingle bells and festive Santa robot tones.
+ * Touch-triggered festive Santa robot tones; no opening music.
  * Pure Web Audio synthesis — zero audio files, instant playback.
  */
 export type FoxyChirp = "pet" | "pickup" | "land" | "dizzy" | "angry";
@@ -96,7 +96,6 @@ const VOICE_VOLUME = 0.065;
 const BELL_VOLUME = 0.09;
 let ctx: AudioContext | null = null;
 let phraseIndex = 0;
-let openingPlayed = false;
 let noiseBuffer: AudioBuffer | null = null;
 
 function ensureContext(): AudioContext | null {
@@ -196,60 +195,11 @@ export function unlockFoxySound(): void {
   if (audio && audio.state === "suspended") void audio.resume().catch(() => undefined);
 }
 
-/** Plays the festive "tung tung tung tung" Jingle Bells opening chime once per page load. */
-export function playOpeningJingle(): boolean {
-  if (openingPlayed) return false;
-  const audio = ensureContext();
-  if (!audio || audio.state !== "running") return false;
-  openingPlayed = true;
-  const start = audio.currentTime + 0.02;
-  for (const note of OPENING_JINGLE_NOTES) playBellStrike(audio, start, note, 1.0);
-  return true;
-}
+/** Opening music is disabled; interaction sounds remain separate. */
+export function playOpeningJingle(): boolean { return false; }
 
-/**
- * Attempts to play the opening Jingle Bells immediately when the storefront loads.
- * If the browser blocks autoplay before a user gesture, plays automatically on the very first tap/key
- * (unless that first tap was directly on a robot, which plays its own Santa chime instead).
- */
-export function armOpeningJingle(): () => void {
-  if (typeof window === "undefined" || openingPlayed) return () => undefined;
-  const audio = ensureContext();
-  if (audio?.state === "running") {
-    playOpeningJingle();
-    return () => undefined;
-  }
-  const trigger = (event: Event) => {
-    cleanup();
-    const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest('[data-robot-sound="true"]')) {
-      openingPlayed = true;
-      return;
-    }
-    if (openingPlayed) return;
-    openingPlayed = true;
-    withRunningAudio((running) => {
-      const start = running.currentTime + 0.02;
-      for (const note of OPENING_JINGLE_NOTES) playBellStrike(running, start, note, 1.0);
-    });
-  };
-  const cleanup = () => {
-    window.removeEventListener("pointerdown", trigger, true);
-    window.removeEventListener("keydown", trigger, true);
-  };
-  window.addEventListener("pointerdown", trigger, { capture: true, passive: true });
-  window.addEventListener("keydown", trigger, { capture: true });
-  // Also try resuming right away for browsers that already permit autoplay.
-  if (audio && audio.state === "suspended") {
-    void audio.resume().then(() => {
-      if (audio.state === "running" && !openingPlayed) {
-        cleanup();
-        playOpeningJingle();
-      }
-    }).catch(() => undefined);
-  }
-  return cleanup;
-}
+/** No autoplay or first-interaction listener is registered. */
+export function armOpeningJingle(): () => void { return () => undefined; }
 
 function playSantaRobot(audio: AudioContext, pitchOffset: number): void {
   const idx = nextSantaPhrase(phraseIndex);
@@ -262,19 +212,16 @@ function playSantaRobot(audio: AudioContext, pitchOffset: number): void {
 }
 
 export function foxyChirp(kind: FoxyChirp): void {
-  openingPlayed = true;
   withRunningAudio((audio) => play(audio, kind));
 }
 
 /** Festive Santa / Jingle Bells + cute robot voice reaction when the Home hero robot is tapped. */
 export function heroRobotChime(): void {
-  openingPlayed = true;
   withRunningAudio((audio) => playSantaRobot(audio, 0.92));
 }
 
 /** Test-only helper to reset module state between unit tests. */
 export function resetSoundStateForTest(): void {
-  openingPlayed = false;
   phraseIndex = 0;
 }
 
