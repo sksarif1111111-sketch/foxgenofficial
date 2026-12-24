@@ -61,3 +61,4 @@
 
 - Instant bot alerts use the durable queue documented in `src/lib/AGENTS.md`; mobile editors follow `src/components/admin/AGENTS.md`.
 - Extension manifests list the main store domain in host_permissions, connect-src.
+- Search metadata is decided in pure helpers (`shop-seo.ts`, `product-seo.ts`, `sitemap.ts`); `/sitemap.xml` is a server route reusing `shopProductRows`, and a view is either canonical or noindex, never both; keeps crawler output tied to the live listing rule.

@@ -1,5 +1,11 @@
 # Roadmap
 
+## SEO-only brief (Dec 24 2026)
+- [x] Distinct category titles/descriptions from live product names; filtered and personal Shop views noindex without canonical.
+- [x] Canonicals on remaining public pages; Product + BreadcrumbList data without Offer (price differs by visitor country).
+- [x] Live `/sitemap.xml` (8 pages, 8 categories, 351 products); 39 tests, first-HTML and browser checks pass; report saved.
+- [ ] Publish, then connect Search Console and submit the sitemap — owner-controlled.
+
 ## SEO Master Brief — Part 2
 - [x] Inspect current Shop/Home/Offers loading, card links, root/router and Part 1 safeguards.
 - [x] Await sanitized listing cards in loaders; render products in direct HTML and hydrate from the same data.
