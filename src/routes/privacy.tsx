@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { BRAND } from "@/lib/brand";
 import { LegalPage } from "@/components/site/legal-page";
 
 export const Route = createFileRoute("/privacy")({
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/privacy")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
+    links: [{ rel: "canonical", href: `${BRAND.site}/privacy` }],
   }),
   component: PrivacyPage,
 });

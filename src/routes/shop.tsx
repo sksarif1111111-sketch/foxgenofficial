@@ -9,7 +9,8 @@ import { createFileRoute, Link, useNavigate, notFound, redirect } from "@tanstac
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { shopListingOptions } from "@/lib/storefront.queries";
-import { parsePageParam, shopListingPath, type ListingSort } from "@/lib/shop-listing";
+import { parsePageParam, type ListingSort } from "@/lib/shop-listing";
+import { shopHead } from "@/lib/shop-seo";
 import { StorefrontError, StorefrontMissing } from "@/components/site/storefront-error";
 import {
   ArrowLeft,
@@ -77,24 +78,23 @@ export const Route = createFileRoute("/shop")({
   },
   errorComponent: StorefrontError,
   notFoundComponent: StorefrontMissing,
-  head: ({ loaderData, match }) => ({
-    links: loaderData ? [{ rel: "canonical", href: BRAND.site + shopListingPath({ category: match.search.category, page: match.search.page }) }] : [],
-    meta: [
-      { title: `AI Tools & Software Subscriptions${loaderData && loaderData.page > 1 ? ` — Page ${loaderData.page}` : ""} — Foxy AI Hub` },
-      ...(!loaderData || match.search.q || match.search.product || match.search.cart || match.search.view ? [{ name: "robots", content: "noindex, follow" }] : []),
-      {
-        name: "description",
-        content:
-          "Browse AI subscriptions, ChatGPT, Lovable, premium software and OTT plans. Compare live prices and availability before ordering from Foxy AI Hub.",
-      },
-      { property: "og:title", content: "AI Tools & Software Subscriptions — Foxy AI Hub" },
-      { property: "og:description", content: "Premium software and AI tools with owner-reviewed payments and email delivery." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:image", content: BRAND_SHARE_IMAGE },
-      { name: "twitter:image", content: BRAND_SHARE_IMAGE },
-    ],
-  }),
+  head: ({ loaderData, match }) => {
+    const seo = shopHead({ search: match.search, data: loaderData });
+    return {
+      links: seo.canonicalPath ? [{ rel: "canonical", href: BRAND.site + seo.canonicalPath }] : [],
+      meta: [
+        { title: seo.title },
+        ...(seo.index ? [] : [{ name: "robots", content: "noindex, follow" }]),
+        { name: "description", content: seo.description },
+        { property: "og:title", content: seo.title },
+        { property: "og:description", content: seo.description },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { property: "og:image", content: BRAND_SHARE_IMAGE },
+        { name: "twitter:image", content: BRAND_SHARE_IMAGE },
+      ],
+    };
+  },
   component: ShopPage,
 });
 

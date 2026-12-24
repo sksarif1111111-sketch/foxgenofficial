@@ -19,6 +19,7 @@ export const Route = createFileRoute("/extension")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: `${BRAND.site}/extension` }],
   }),
   component: DownloadPage,
 });

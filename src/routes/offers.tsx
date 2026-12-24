@@ -1,4 +1,4 @@
-import { BRAND_SHARE_IMAGE } from "@/lib/brand";
+import { BRAND, BRAND_SHARE_IMAGE } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CalendarClock, RefreshCw, Tag } from "lucide-react";
@@ -29,6 +29,7 @@ export const Route = createFileRoute("/offers")({
       { property: "og:image", content: BRAND_SHARE_IMAGE },
       { name: "twitter:image", content: BRAND_SHARE_IMAGE },
     ],
+    links: loaderData && loaderData.offers !== null && loaderData.deals !== null ? [{ rel: "canonical", href: `${BRAND.site}/offers` }] : [],
   }),
   component: OffersPage,
 });

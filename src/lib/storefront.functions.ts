@@ -31,6 +31,8 @@ export type ShopListing = {
   category: string | null;
   q: string | null;
   outOfRange: boolean;
+  /** Brand and access words found in this category's product names; null without a known category. */
+  facts: { brands: string[]; kinds: string[] } | null;
 };
 
 async function websiteRows() {
@@ -48,6 +50,8 @@ export const shopListing = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<ShopListing> => {
     const { toProductCard } = await import("@/lib/shop.server");
     const { categoryCounts, listProducts, listingPage } = await import("@/lib/shop-listing");
+    const { categoryFacts, isKnownCategory } = await import("@/lib/shop-seo");
+    const { categoryOf } = await import("@/lib/store-categories");
     const rows = await websiteRows();
     const slice = listingPage(listProducts(rows, { category: data.category, q: data.q, sort: data.sort }), data.page);
     return {
@@ -61,6 +65,7 @@ export const shopListing = createServerFn({ method: "GET" })
       category: data.category ?? null,
       q: data.q ?? null,
       outOfRange: slice.outOfRange,
+      facts: isKnownCategory(data.category) ? categoryFacts(data.category, rows.filter((p) => categoryOf(p.name) === data.category).map((p) => p.name)) : null,
     };
   });
 

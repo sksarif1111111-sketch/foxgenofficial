@@ -21,6 +21,7 @@ export const Route = createFileRoute("/hub")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: `${BRAND.site}/hub` }],
   }),
   component: HubPage,
 });

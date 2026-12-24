@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { ProductDocumentation } from "@/components/site/product-documentation";
 import { cleanProductText, productSections, deliveryMethodLabel } from "@/lib/product-content";
 import { BRAND } from "@/lib/brand";
+import { jsonLdScript, productJsonLd } from "@/lib/product-seo";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { publicSiteInfo } from "@/lib/site.functions";
@@ -42,7 +43,18 @@ export const Route = createFileRoute("/product/$productId")({
     if (p?.image_url && /^https:\/\//.test(p.image_url)) {
       meta.push({ property: "og:image", content: p.image_url }, { name: "twitter:image", content: p.image_url });
     }
-    return { meta, ...(p ? { links: [{ rel: "canonical", href: `${BRAND.site}/product/${p.id}` }] } : {}) };
+    if (!p) return { meta };
+    const category = categoryOf(p.name);
+    const graph = productJsonLd({
+      site: BRAND.site, storeName: BRAND.name, id: p.id, name: cleanProductText(p.name), description: cleanProductText(p.short_description) || null,
+      image: p.image_url ?? p.logo_url, duration: cleanProductText(p.duration_label) || null, category: { id: category, label: categoryLabel(category) },
+      rating: loaderData.stats ? { average: loaderData.stats.ratingAvg, count: loaderData.stats.ratingCount } : null,
+    });
+    return {
+      meta,
+      links: [{ rel: "canonical", href: `${BRAND.site}/product/${p.id}` }],
+      scripts: [{ type: "application/ld+json", children: jsonLdScript(graph) }],
+    };
   },
   errorComponent: ProductError,
   notFoundComponent: ProductMissing,
