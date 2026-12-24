@@ -1,5 +1,12 @@
 # Roadmap
 
+## SEO Master Brief — Part 2
+- [x] Inspect current Shop/Home/Offers loading, card links, root/router and Part 1 safeguards.
+- [ ] Await sanitized listing cards in loaders; render products in direct HTML and hydrate from the same data.
+- [ ] Add stable 24-card page URLs, totals, category/search/sort preservation and retryable failures.
+- [ ] Verify JavaScript-disabled and hydrated pages, filters, Back and Buy; save completion report and commit.
+- [ ] Publish — owner-controlled; Part 3 waits for the next request.
+
 ## SEO Master Brief — Part 1
 - [x] Read both attachments, inspect existing public content and compare direct live HTML.
 - [x] Apply shared public-content allowlists and accurate payment-review wording without catalogue writes.

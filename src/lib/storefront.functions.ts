@@ -10,6 +10,10 @@ export type ProductCardData = {
   logo_url: string | null;
   price_usdt: number | null;
   price_inr: number | null;
+  emoji: string | null;
+  duration_label: string | null;
+  featured: boolean;
+  stock_label: string;
   availability: string;
   purchasable: boolean;
   max_units: number;
@@ -39,13 +43,13 @@ async function websiteRows() {
 /** One server-made page of the Shop list. Throws when the catalogue cannot be read, so an outage is never shown as an empty store. */
 export const shopListing = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) =>
-    z.object({ page: z.number().int().min(1).max(999_999), category: z.string().max(40).optional(), q: z.string().max(80).optional() }).parse(input),
+    z.object({ page: z.number().int().min(1).max(999_999), sort: z.enum(["recommended", "low", "high"]).optional(), category: z.string().max(40).optional(), q: z.string().max(80).optional() }).parse(input),
   )
   .handler(async ({ data }): Promise<ShopListing> => {
     const { toProductCard } = await import("@/lib/shop.server");
     const { categoryCounts, listProducts, listingPage } = await import("@/lib/shop-listing");
     const rows = await websiteRows();
-    const slice = listingPage(listProducts(rows, { category: data.category, q: data.q }), data.page);
+    const slice = listingPage(listProducts(rows, { category: data.category, q: data.q, sort: data.sort }), data.page);
     return {
       cards: slice.items.map(toProductCard),
       page: data.page,
@@ -61,7 +65,7 @@ export const shopListing = createServerFn({ method: "GET" })
   });
 
 export type HomeStorefront =
-  | { ok: true; cards: ProductCardData[]; inStock: number; groups: Array<{ id: string; label: string; count: number }>; offers: PublicOffer[] | null }
+  | { ok: true; cards: ProductCardData[]; inStock: number; groups: Array<{ id: string; label: string; count: number }>; offers: PublicOffer[] | null; methods: string[]; reviewMinutes: number; lastSupplierSync: string | null }
   | { ok: false };
 
 export const HOME_CARD_COUNT = 24;
@@ -69,14 +73,20 @@ export const HOME_CARD_COUNT = 24;
 /** Home's first products: in stock only, featured first, with live offers checked against the same read. */
 export const homeStorefront = createServerFn({ method: "GET" }).handler(async (): Promise<HomeStorefront> => {
   try {
-    const { toProductCard } = await import("@/lib/shop.server");
+    const { toProductCard, websitePaymentMethods, reviewMinutes, lastSupplierSync } = await import("@/lib/shop.server");
+    const { paymentDisplayName } = await import("@/lib/payment-display");
     const { categoryCounts } = await import("@/lib/shop-listing");
     const { livePublicOffers } = await import("@/lib/offers.server");
     const rows = await websiteRows();
     const live = rows.filter((p) => p.purchasable);
     const featuredFirst = [...live].sort((a, b) => Number(b.featured) - Number(a.featured));
-    const offers = await livePublicOffers(rows).catch(() => null);
-    return { ok: true, cards: featuredFirst.slice(0, HOME_CARD_COUNT).map(toProductCard), inStock: live.length, groups: categoryCounts(live), offers };
+    const [offers, methods, minutes, lastSync] = await Promise.all([
+      livePublicOffers(rows).catch(() => null), websitePaymentMethods().catch(() => []), reviewMinutes(), lastSupplierSync().catch(() => null),
+    ]);
+    // The compact public pool preserves Home category filters and logo rows; only 20/24 cards are drawn.
+    return { ok: true, cards: featuredFirst.map(toProductCard), inStock: live.length, groups: categoryCounts(live), offers,
+      methods: methods.filter((m) => m.provider !== "wallet").map((m) => paymentDisplayName({ provider: String(m.provider), name: String(m.name) })),
+      reviewMinutes: minutes, lastSupplierSync: lastSync };
   } catch (error) {
     console.error("home storefront unavailable", error instanceof Error ? error.message : "unknown");
     return { ok: false };

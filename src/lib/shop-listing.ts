@@ -45,12 +45,6 @@ export function listingPage<T>(list: readonly T[], page: number): { items: T[]; 
   return { items: outOfRange ? [] : list.slice(start, start + LIST_STEP), total: list.length, pageCount, outOfRange };
 }
 
-/** Next page link for the first page while more products were already opened by scrolling. */
-export function nextPageAfter(page: number, shown: number, pageCount: number): number | null {
-  const next = page === 1 ? Math.max(1, Math.ceil(shown / LIST_STEP)) + 1 : page + 1;
-  return next <= pageCount ? next : null;
-}
-
 /** Canonical path for a listing view; page one and unknown categories fall back to the base listing. */
 export function shopListingPath(input: { category?: string | undefined; page?: number | undefined }): string {
   const params: string[] = [];

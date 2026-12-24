@@ -5,8 +5,12 @@ import { useCustomerSession } from "@/components/site/customer-session";
 import { SignInButton, useCustomerSignIn } from "@/components/site/customer-auth-dialog";
 import { customerPlaceOrder, customerSubmitPayment, customerConfirmEmails, customerCancelOrder, customerMyOrders } from "@/lib/customer-shop.functions";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, notFound, redirect } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { shopListingOptions } from "@/lib/storefront.queries";
+import { parsePageParam, shopListingPath, type ListingSort } from "@/lib/shop-listing";
+import { StorefrontError, StorefrontMissing } from "@/components/site/storefront-error";
 import {
   ArrowLeft,
   Check,
@@ -47,14 +51,12 @@ import { CouponBox, type AppliedCoupon } from "@/components/site/coupon-box";
 import { useCurrency } from "@/components/site/currency-provider";
 import { StoreInstallCard } from "@/components/site/store-install";
 
-const LIST_STEP = 24;
-/** Remembers how far the list was opened, so Back from a product returns to the same place. Browser only. */
-const shownMemory = { key: "|all|recommended", count: LIST_STEP };
-
-type ShopSearch = { product?: string; category?: string; q?: string; buy?: boolean; cart?: boolean; view?: "orders" };
+type ShopSearch = { product?: string; category?: string; q?: string; sort?: ListingSort; page?: number; buy?: boolean; cart?: boolean; view?: "orders" };
 
 export const Route = createFileRoute("/shop")({
   validateSearch: (s: Record<string, unknown>): ShopSearch => ({
+    page: parsePageParam(s.page),
+    sort: s.sort === "low" || s.sort === "high" ? s.sort : undefined,
     product: typeof s.product === "string" ? s.product : undefined,
     category: typeof s.category === "string" ? s.category : undefined,
     q: typeof s.q === "string" && s.q.trim() ? s.q.trim().slice(0, 80) : undefined,
@@ -62,10 +64,24 @@ export const Route = createFileRoute("/shop")({
     cart: s.cart === true || s.cart === "true" ? true : undefined,
     view: s.view === "orders" ? "orders" : undefined,
   }),
-  head: () => ({
-    links: [{ rel: "canonical", href: BRAND.site + "/shop" }],
+  loaderDeps: ({ search }) => ({ page: search.page, category: search.category, q: search.q, sort: search.sort }),
+  loader: async ({ context, deps, location }) => {
+    if (deps.page === 1) {
+      const url = new URL(location.href, BRAND.site);
+      url.searchParams.delete("page");
+      throw redirect({ href: url.pathname + url.search, statusCode: 301 });
+    }
+    const result = await context.queryClient.ensureQueryData(shopListingOptions({ ...deps, page: deps.page ?? 1 }));
+    if (result.outOfRange) throw notFound();
+    return result;
+  },
+  errorComponent: StorefrontError,
+  notFoundComponent: StorefrontMissing,
+  head: ({ loaderData, match }) => ({
+    links: loaderData ? [{ rel: "canonical", href: BRAND.site + shopListingPath({ category: match.search.category, page: match.search.page }) }] : [],
     meta: [
-      { title: "AI Tools & Software Subscriptions — Foxy AI Hub" },
+      { title: `AI Tools & Software Subscriptions${loaderData && loaderData.page > 1 ? ` — Page ${loaderData.page}` : ""} — Foxy AI Hub` },
+      ...(!loaderData || match.search.q || match.search.product || match.search.cart || match.search.view ? [{ name: "robots", content: "noindex, follow" }] : []),
       {
         name: "description",
         content:
@@ -192,6 +208,9 @@ function ShopPage() {
 function ShopFlow() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/shop" });
+  const initialListing = Route.useLoaderData();
+  const listingQ = useQuery({ ...shopListingOptions({ page: search.page ?? 1, category: search.category, q: search.q, sort: search.sort }), initialData: initialListing });
+  const listing = listingQ.data;
   const loadCatalog = useServerFn(shopCatalog);
   const { user, ready } = useCustomerSession();
   const openSignIn = useCustomerSignIn();
@@ -235,7 +254,7 @@ function ShopFlow() {
   useEffect(() => {
     setQuery(search.q ?? "");
   }, [search.q]);
-  const [sort, setSort] = useState<keyof typeof SORTS>("recommended");
+  const sort = search.sort ?? "recommended";
   const category = search.category ?? "all";
 
   useEffect(() => {
@@ -248,8 +267,10 @@ function ShopFlow() {
   }, []);
 
   useEffect(() => {
+    // Payment methods and complete product text are needed only for the existing checkout flow, not the crawlable listing.
+    if (!search.product) return;
     void loadCatalog({ data: undefined }).then(setCatalog).catch(() => setError("Could not load the store right now."));
-  }, [loadCatalog]);
+  }, [loadCatalog, search.product]);
 
   // Deep link from Home: /shop?product=<id> opens that product.
   useEffect(() => {
@@ -328,51 +349,10 @@ function ShopFlow() {
     return catalog.methods.filter((m) => m.provider !== "wallet" && (m.currency === "INR" ? product.price_inr !== null : true));
   }, [catalog, product]);
 
-  const categories = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const p of catalog?.products ?? []) counts.set(categoryOf(p.name), (counts.get(categoryOf(p.name)) ?? 0) + 1);
-    return [...STORE_CATEGORIES, MORE_CATEGORY].map((c) => ({ id: c.id as string, label: c.label, count: counts.get(c.id) ?? 0 })).filter((c) => c.count > 0);
-  }, [catalog]);
-
-  // A long catalogue is drawn a screenful at a time: more cards are added shortly before the visitor reaches the end.
-  const [shown, setShown] = useState(() => shownMemory.count);
-  const moreRef = useRef<HTMLDivElement>(null);
-  const listKey = `${query.trim().toLowerCase()}|${category}|${sort}`;
-  useEffect(() => {
-    if (shownMemory.key === listKey) return;
-    shownMemory.key = listKey;
-    shownMemory.count = LIST_STEP;
-    setShown(LIST_STEP);
-  }, [listKey]);
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    let list = (catalog?.products ?? []).filter(
-      (p) =>
-        (category === "all" || categoryOf(p.name) === category) &&
-        (!q || p.name.toLowerCase().includes(q) || (p.short_description ?? "").toLowerCase().includes(q)),
-    );
-    if (sort !== "recommended") {
-      list = [...list].sort((a, b) => {
-        const av = a.price_usdt ?? Number.POSITIVE_INFINITY;
-        const bv = b.price_usdt ?? Number.POSITIVE_INFINITY;
-        return sort === "low" ? av - bv : (b.price_usdt ?? -1) - (a.price_usdt ?? -1);
-      });
-    } else {
-      list = [...list].sort((a, b) => Number(b.purchasable) - Number(a.purchasable));
-    }
-    return list;
-  }, [catalog, category, query, sort]);
-  const listTotal = visible.length;
-  useEffect(() => {
-    const el = moreRef.current;
-    if (!el || shown >= listTotal) return;
-    const io = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      setShown((n) => { const next = Math.min(n + LIST_STEP, listTotal); shownMemory.count = next; return next; });
-    }, { rootMargin: "1200px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [shown, listTotal, step]);
+  const categories = listing.categories;
+  const visible = listing.cards;
+  const page = listing.page;
+  const nextPage = page < listing.pageCount ? page + 1 : null;
 
   const run = async (fn: () => Promise<void>) => {
     if(actionLock.current)return;actionLock.current=true;
@@ -394,7 +374,7 @@ function ShopFlow() {
     pendingStep.current = null;
     setMethod(null);
     setError(null);
-    if (search.product || search.view) void navigate({ search: { category: search.category, q: search.q } });
+    if (search.product || search.view) void navigate({ search: { category: search.category, q: search.q, sort: search.sort, page: search.page } });
   };
 
   const unitPrice = method
@@ -492,7 +472,7 @@ function ShopFlow() {
             {step === "list" && <p className="mt-1 text-sm text-muted-foreground">AI tools, premium software and OTT subscriptions. Compare plans, prices and availability.</p>}
             {step === "list" && (
               <p className="mt-1 text-sm text-muted-foreground">
-                {catalog ? `${catalog.products.length} products · ${catalog.products.filter((p) => p.purchasable).length} in stock` : "Loading catalogue…"}
+                {`${listing.allCount} products · ${listing.inStock} in stock`}
               </p>
             )}
           </div>
@@ -523,7 +503,7 @@ function ShopFlow() {
         {/* LIST */}
         {step === "list" && (
           <div className="space-y-6">
-            {catalog && !query && category === "all" && <ProductBanner products={catalog.products} label="Products available now" />}
+            {!query && category === "all" && <ProductBanner products={visible} label="Products available now" />}
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
               <label className="relative flex-1">
                 <span className="sr-only">Search products</span>
@@ -533,6 +513,8 @@ function ShopFlow() {
                   maxLength={80}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") void navigate({ search: (prev) => ({ ...prev, q: query.trim() || undefined, page: undefined }) }); }}
+                  onBlur={() => { if (query.trim() !== (search.q ?? "")) void navigate({ search: (prev) => ({ ...prev, q: query.trim() || undefined, page: undefined }) }); }}
                   placeholder="Search products"
                   className="h-11 w-full rounded-xl border border-input bg-card pl-10 pr-4 text-base shadow-soft outline-none focus:border-primary focus:ring-2 focus:ring-ring/20"
                 />
@@ -540,7 +522,7 @@ function ShopFlow() {
               <div className="flex gap-2">
                 <select
                   value={sort}
-                  onChange={(e) => setSort(e.target.value as keyof typeof SORTS)}
+                  onChange={(e) => void navigate({ search: (prev) => ({ ...prev, sort: e.target.value === "recommended" ? undefined : e.target.value as ListingSort, page: undefined }) })}
                   aria-label="Sort products"
                   className="h-11 flex-1 rounded-xl border border-input bg-card px-3 text-sm shadow-soft md:flex-none"
                 >
@@ -553,7 +535,7 @@ function ShopFlow() {
                 <Button variant="ghost"
                   type="button"
                   aria-label="Refresh products"
-                  onClick={() => void loadCatalog({ data: undefined }).then(setCatalog)}
+                  onClick={() => void listingQ.refetch()}
                   className="inline-flex size-11 items-center justify-center rounded-xl border border-input bg-card shadow-soft hover:bg-muted"
                 >
                   <RefreshCw className="size-4" />
@@ -561,12 +543,12 @@ function ShopFlow() {
               </div>
             </div>
             <div role="group" aria-label="Filter products by category" className="flex gap-2 overflow-x-auto pb-2 sm:flex-wrap">
-              {[{ id: "all", label: "All", count: catalog?.products.length ?? 0 }, ...categories].map((c) => (
+              {[{ id: "all", label: "All", count: listing.allCount }, ...categories].map((c) => (
                 <Button variant="ghost"
                   key={c.id}
                   aria-pressed={category === c.id}
                   type="button"
-                  onClick={() => void navigate({ search: (prev) => ({ ...prev, category: c.id === "all" ? undefined : c.id }) })}
+                  onClick={() => void navigate({ search: (prev) => ({ ...prev, category: c.id === "all" ? undefined : c.id, page: undefined }) })}
                   className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition ${
                     category === c.id ? "border-ink bg-ink text-ink-foreground" : "border-border bg-card hover:border-foreground/20"
                   }`}
@@ -576,12 +558,11 @@ function ShopFlow() {
                 </Button>
               ))}
             </div>
-            {!catalog ? (
-              <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6">
-                {Array.from({ length: 12 }).map((_, i) => (
-                  <div key={i} className="h-80 animate-pulse rounded-2xl border border-border bg-card" />
-                ))}
-              </div>
+            {listingQ.isError ? (
+              <p role="alert" className="body-5 text-destructive">Products could not be refreshed. <Button variant="link" onClick={() => void listingQ.refetch()}>Try again</Button></p>
+            ) : null}
+            {listing.outOfRange ? (
+              <p role="alert" className="body-5">This page is no longer available. <Link to="/shop" className="underline">Back to the shop</Link></p>
             ) : visible.length === 0 ? (
               <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
                 <PackageOpen className="size-10 text-muted-foreground" />
@@ -600,12 +581,17 @@ function ShopFlow() {
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6">
-                {visible.slice(0, shown).map((item) => (
+                {visible.map((item) => (
                   <ProductCard key={item.id} product={item} />
                 ))}
-                {shown < visible.length && <div ref={moreRef} aria-hidden="true" data-testid="more-products" className="col-span-full h-px" />}
+
               </div>
             )}
+            {listing.total > 0 && <nav aria-label="Product pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              {page > 1 ? <Link to="/shop" search={{ category: search.category, q: search.q, sort: search.sort, page: page === 2 ? undefined : page - 1 }} className={btnGhost} rel="prev">Previous page</Link> : <span />}
+              <span className="caption-2 text-muted-foreground">Page {page} of {listing.pageCount} · {listing.total} matching products</span>
+              {nextPage ? <Link to="/shop" search={{ category: search.category, q: search.q, sort: search.sort, page: nextPage }} className={btnGhost} rel="next">Next page</Link> : <span />}
+            </nav>}
           </div>
         )}
 

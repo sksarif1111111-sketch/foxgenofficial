@@ -3,7 +3,7 @@ import { useHydrated } from "@tanstack/react-router";
 import { Confetti, ShoppingBagOpen, Tag, Timer } from "@phosphor-icons/react/dist/ssr";
 import { ACTIVE_OFFER } from "@/config/offers";
 import { countdownParts, festiveOfferStatus, msUntilNextChange } from "@/lib/festive-offer";
-import type { CatalogProduct } from "@/components/site/product-card";
+import type { ProductCardData } from "@/lib/storefront.functions";
 import { ProductLogo } from "@/components/site/product-logo";
 import { BuyNowLink } from "@/components/site/site-nav";
 import { Reveal } from "@/components/home/reveal";
@@ -29,7 +29,7 @@ export function useFestiveOffer() {
 }
 
 /** Finds the catalogue product named in the offer so the real product visual can be shown. */
-export function findOfferProduct(products: CatalogProduct[], name: string) {
+export function findOfferProduct(products: ProductCardData[], name: string) {
   const n = name.trim().toLowerCase();
   return products.find((p) => p.name.trim().toLowerCase() === n) ?? products.find((p) => p.name.toLowerCase().includes(n)) ?? null;
 }
@@ -91,7 +91,7 @@ export function PrimaryCta({ live, className = "" }: { live: boolean; className?
   );
 }
 
-function ProductVisual({ product, loading, size }: { product: CatalogProduct | null; loading: boolean; size: "lg" | "xl" }) {
+function ProductVisual({ product, loading, size }: { product: ProductCardData | null; loading: boolean; size: "lg" | "xl" }) {
   if (loading) return <div className="absolute inset-0 animate-pulse bg-muted" aria-hidden="true" />;
   if (product?.image_url) {
     return <img src={product.image_url} alt={`${ACTIVE_OFFER.productName} product image`} className="absolute inset-0 h-full w-full object-cover" />;
@@ -131,7 +131,7 @@ function Prices({ animated, size }: { animated: boolean; size: "hero" | "card" }
 }
 
 /** Hero visual while an offer is live: product visual, discount badge, struck original price and offer price. */
-export function HeroOfferVisual({ product, loading }: { product: CatalogProduct | null; loading: boolean }) {
+export function HeroOfferVisual({ product, loading }: { product: ProductCardData | null; loading: boolean }) {
   return (
     <div className="min-w-0 rounded-3xl border border-border bg-card p-2 shadow-lift">
       <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-muted">
@@ -151,7 +151,7 @@ export function HeroOfferVisual({ product, loading }: { product: CatalogProduct 
 }
 
 /** Offer section below the benefits: one product card that rises and fades in once on scroll. */
-export function FestiveOfferSection({ product, loading }: { product: CatalogProduct | null; loading: boolean }): ReactNode {
+export function FestiveOfferSection({ product, loading }: { product: ProductCardData | null; loading: boolean }): ReactNode {
   return (
     <section aria-labelledby="festive-title" className="container-page pb-16 lg:pb-24">
       <Reveal as="article" className="grid gap-2 rounded-3xl border border-border bg-card p-2 md:grid-cols-2">

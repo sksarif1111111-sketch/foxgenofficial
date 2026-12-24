@@ -184,6 +184,10 @@ export function toProductCard(p: ShopProduct) {
   return {
     id: p.id,
     name: p.name,
+    emoji: null,
+    duration_label: publicProductContent(p).duration_label,
+    featured: p.featured,
+    stock_label: p.stock_label,
     image_url: p.image_url,
     logo_url: p.logo_url,
     price_usdt: p.price_usdt,

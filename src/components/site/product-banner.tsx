@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Lightning, ShieldCheck, Snowflake, Sparkle, Tag } from "@phosphor-icons/react/dist/ssr";
 import { ProductLogo } from "@/components/site/product-logo";
-import type { CatalogProduct } from "@/components/site/product-card";
+import type { ProductCardData } from "@/lib/storefront.functions";
 import { useCurrency } from "@/components/site/currency-provider";
 import { cleanProductText } from "@/lib/product-content";
 import { bannerSlides, type BannerOfferLike } from "@/lib/product-banner";
@@ -14,7 +14,7 @@ const TONE_COUNT = 5;
 const SLIDE_MS = 5000;
 
 /** Flipkart-style rotating banner of real, in-stock products with their current price. */
-export function ProductBanner({ products, offers = [], loading = false, label = "Products available now" }: { products: CatalogProduct[]; offers?: BannerOfferLike[]; loading?: boolean; label?: string }) {
+export function ProductBanner({ products, offers = [], loading = false, label = "Products available now" }: { products: ProductCardData[]; offers?: BannerOfferLike[]; loading?: boolean; label?: string }) {
   const slides = useMemo(() => bannerSlides(products, offers), [products, offers]);
   const { currency, priceParts } = useCurrency();
   const season = useSeasonOffer();

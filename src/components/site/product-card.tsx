@@ -25,7 +25,7 @@ export function StockPill({ product }: { product: Pick<ProductCardData, "purchas
 }
 
 /** Country-aware display only; the payment method still determines the charged currency. */
-export function PriceTag({ product, size = "md" }: { product: CatalogProduct; size?: "md" | "lg" }) {
+export function PriceTag({ product, size = "md" }: { product: Pick<ProductCardData, "price_usdt" | "price_inr">; size?: "md" | "lg" }) {
   const { currency, priceParts } = useCurrency();
   const parts = priceParts(product, currency);
   if (!parts) return <span className="text-sm font-medium text-muted-foreground">Price on request</span>;

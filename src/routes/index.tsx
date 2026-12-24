@@ -18,8 +18,8 @@ import {
   Warning,
 } from "@phosphor-icons/react/dist/ssr";
 import { paymentDisplayName } from "@/lib/payment-display";
-import { shopCatalog } from "@/lib/shop.functions";
-import { publicOffers } from "@/lib/offers.functions";
+import { homeStorefrontOptions } from "@/lib/storefront.queries";
+import { StorefrontError, StorefrontMissing } from "@/components/site/storefront-error";
 import { publicSiteInfo } from "@/lib/site.functions";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -55,8 +55,12 @@ const FAQ_SCHEMA: Array<{ q: string; a: string }> = [
 ];
 
 export const Route = createFileRoute("/")({
-  head: () => ({
+  loader: ({ context }) => context.queryClient.ensureQueryData(homeStorefrontOptions()),
+  errorComponent: StorefrontError,
+  notFoundComponent: StorefrontMissing,
+  head: ({ loaderData }) => ({
     meta: [
+      ...(!loaderData?.ok ? [{ name: "robots", content: "noindex, follow" }] : []),
       { title: "Foxy AI Hub — AI Store & Premium Software Subscriptions" },
       {
         name: "description",
@@ -102,15 +106,15 @@ const HOME_PRODUCTS = 24;
 const HOME_GRID = "grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[112.5rem]:grid-cols-6 max-[112.5rem]:[&>*:nth-child(n+21)]:hidden";
 
 function Home() {
-  const loadCatalog = useServerFn(shopCatalog);
-  const loadOffers = useServerFn(publicOffers);
   const loadSite = useServerFn(publicSiteInfo);
-  const catalog = useQuery({ queryKey: ["home-catalog"], queryFn: () => loadCatalog(), refetchInterval: 60_000 });
-  const offers = useQuery({ queryKey: ["public-offers"], queryFn: () => loadOffers() });
+  const catalog = useQuery({ ...homeStorefrontOptions(), initialData: Route.useLoaderData() });
+  const homeData = catalog.data?.ok ? catalog.data : null;
+  const available = homeData !== null;
+  const loadFailed = !available || catalog.isError;
   const site = useQuery({ queryKey: ["site-info"], queryFn: () => loadSite() });
   const [selection, setGroup] = useState("all");
 
-  const products = catalog.data?.products ?? [];
+  const products = homeData?.cards ?? [];
   const live = useMemo(() => products.filter((p) => p.purchasable), [products]);
   const groups = useMemo(() => GROUPS.map((g) => ({ ...g, count: live.filter((p) => categoryOf(p.name) === g.id).length })).filter((g) => g.count > 0), [live]);
   const featuredFirst = useMemo(() => [...live].sort((a, b) => Number(b.featured) - Number(a.featured)), [live]);
@@ -119,7 +123,7 @@ function Home() {
   const shown = filtered.slice(0, HOME_PRODUCTS);
   // Sliding rows follow the live catalogue: add, rename, restock or remove a product and the rows update.
   const showcase = useMemo(() => animationCatalogue(live).map(p => ({ ...p, liveProductId: p.id })), [live]);
-  const promos = useMemo(() => (offers.data?.offers ?? []).filter(o => live.some(p => p.id === o.product?.id)), [offers.data, live]);
+  const promos = useMemo(() => (homeData?.offers ?? []).filter(o => live.some(p => p.id === o.product?.id)), [homeData?.offers, live]);
   const festive = useFestiveOffer();
   // The seasonal hero stands in only when no dated festive offer already owns the hero.
   const season = useSeasonOffer();
@@ -127,12 +131,12 @@ function Home() {
   const festiveProduct = useMemo(() => (festive.live ? findOfferProduct(products, festive.offer.productName) : null), [festive.live, festive.offer.productName, products]);
 
   const links = site.data?.links ?? {};
-  const methods = (catalog.data?.methods ?? []).filter((m) => m.provider !== "wallet").map(paymentDisplayName);
-  const reviewMinutes = catalog.data?.reviewMinutes ?? null;
+  const methods = homeData?.methods ?? [];
+  const reviewMinutes = homeData?.reviewMinutes ?? null;
   const members = site.data?.stats.members ?? null;
 
   const faqs: FaqItem[] = [
-    { q: FAQ_SCHEMA[0]!.q, a: <>{FAQ_SCHEMA[0]!.a} Right now {catalog.data ? `${live.length} products are in stock` : "the catalogue is loading"}. <Link to="/shop" className="text-primary underline">Explore all offers</Link>.</> },
+    { q: FAQ_SCHEMA[0]!.q, a: <>{FAQ_SCHEMA[0]!.a} Right now {available ? `${live.length} products are in stock` : "availability could not be checked"}. <Link to="/shop" className="text-primary underline">Explore all offers</Link>.</> },
     { q: FAQ_SCHEMA[1]!.q, a: <>{FAQ_SCHEMA[1]!.a}{methods.length > 0 && <> Current payment methods: {methods.join(", ")}.</>}</> },
     { q: FAQ_SCHEMA[2]!.q, a: FAQ_SCHEMA[2]!.a },
     { q: "How long does delivery take?", a: <>We guarantee delivery within 30 minutes after successful payment confirmation, subject to product availability and order verification. The 30 minutes start when the payment is confirmed, not when a screenshot or reference is submitted. If your order is late, our team contacts you personally and completes the delivery. <Link to="/terms" hash="delivery" className="text-primary underline">Read the delivery policy</Link> or <Link to="/support" className="text-primary underline">contact support</Link> with your order number.</> },
@@ -214,13 +218,13 @@ function Home() {
           {/* Moving showcase of real products, directly under the hero as before */}
           <div className="mt-8 animate-fade-up [animation-delay:300ms] lg:mt-14">
             <ShowcaseMarquee products={showcase} loading={catalog.isLoading} />
-            {catalog.data?.lastSupplierSync && (
+            {homeData?.lastSupplierSync && (
               <p className="caption-5 container-page mt-4 flex items-center gap-2 text-muted-foreground">
                 <span className="relative inline-flex size-2">
                   <span className="absolute inset-0 rounded-full bg-success animate-glow-ping" />
                   <span className="relative size-2 rounded-full bg-success" />
                 </span>
-                Stock checked {timeAgo(catalog.data.lastSupplierSync)}
+                Stock checked {timeAgo(homeData.lastSupplierSync)}
               </p>
             )}
           </div>
@@ -230,7 +234,7 @@ function Home() {
         <TrustStatsBand
           members={members}
           membersError={site.isError}
-          inStock={catalog.data ? live.length : null}
+          inStock={available ? live.length : null}
           reviewMinutes={reviewMinutes}
         />
 
@@ -301,7 +305,7 @@ function Home() {
 
             {catalog.isLoading ? (
               <div className={HOME_GRID}>{Array.from({ length: HOME_PRODUCTS }).map((_, i) => <OfferCardSkeleton key={i} />)}</div>
-            ) : catalog.isError ? (
+            ) : loadFailed ? (
               <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <p className="body-5 flex items-center gap-2 text-destructive"><Warning size={18} /> Offers could not be loaded. Check your connection and try again.</p>
                 <button type="button" onClick={() => void catalog.refetch()} className="button-sm rounded-full border border-border bg-background px-3 py-2 hover:bg-muted">Try again</button>

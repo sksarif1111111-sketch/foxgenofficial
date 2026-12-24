@@ -1,10 +1,9 @@
 import { BRAND_SHARE_IMAGE } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, CalendarClock, RefreshCw, Tag } from "lucide-react";
-import { publicOffers } from "@/lib/offers.functions";
-import { shopCatalog } from "@/lib/shop.functions";
+import { offersStorefrontOptions } from "@/lib/storefront.queries";
+import { StorefrontError, StorefrontMissing } from "@/components/site/storefront-error";
 import { SiteNav } from "@/components/site/site-nav";
 import { SeasonStrip } from "@/components/site/season";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -15,8 +14,12 @@ import { supplierIsStale } from "@/lib/offers";
 import { shortDate, timeAgo } from "@/lib/format";
 
 export const Route = createFileRoute("/offers")({
-  head: () => ({
+  loader: ({ context }) => context.queryClient.ensureQueryData(offersStorefrontOptions()),
+  errorComponent: StorefrontError,
+  notFoundComponent: StorefrontMissing,
+  head: ({ loaderData }) => ({
     meta: [
+      ...(!loaderData || loaderData.offers === null || loaderData.deals === null ? [{ name: "robots", content: "noindex, follow" }] : []),
       { title: "Latest Offers — Foxy AI Hub" },
       { name: "description", content: "Current FOXY AI HUB offers and live supplier deals on AI tools and premium software, with verified prices and stock." },
       { property: "og:title", content: "Latest Offers — Foxy AI Hub" },
@@ -31,17 +34,11 @@ export const Route = createFileRoute("/offers")({
 });
 
 function OffersPage() {
-  const loadOffers = useServerFn(publicOffers);
-  const loadCatalog = useServerFn(shopCatalog);
   const { currency, priceParts } = useCurrency();
-  const offersQ = useQuery({ queryKey: ["public-offers"], queryFn: () => loadOffers() });
-  const catalogQ = useQuery({ queryKey: ["home-catalog"], queryFn: () => loadCatalog() });
-  const offers = offersQ.data?.offers ?? [];
-  const supplierDeals = (catalogQ.data?.products ?? [])
-    .filter((p) => p.source !== "manual" && p.purchasable)
-    .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""))
-    .slice(0, 12);
-  const lastSync = catalogQ.data?.lastSupplierSync ?? null;
+  const storefrontQ = useQuery({ ...offersStorefrontOptions(), initialData: Route.useLoaderData() });
+  const offers = storefrontQ.data.offers ?? [];
+  const supplierDeals = storefrontQ.data.deals ?? [];
+  const lastSync = storefrontQ.data.lastSupplierSync;
   const stale = supplierIsStale(lastSync);
 
   return (
@@ -64,12 +61,12 @@ function OffersPage() {
             <Tag className="size-5 text-primary" />
             <h2 className="text-2xl font-bold">FOXY AI HUB offers</h2>
           </div>
-          {offersQ.isLoading ? (
+          {storefrontQ.isLoading ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-72 animate-pulse rounded-2xl border border-border bg-card" />)}
             </div>
-          ) : offersQ.isError ? (
-            <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">Offers could not be loaded right now. Please refresh in a moment.</p>
+          ) : storefrontQ.data.offers === null ? (
+            <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">Offers could not be loaded right now. <button type="button" className="underline" onClick={() => void storefrontQ.refetch()}>Try again</button></p>
           ) : offers.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
               <p className="font-semibold">No promotions are running right now</p>
@@ -145,16 +142,18 @@ function OffersPage() {
             </div>
             <Link to="/shop" className="text-sm font-semibold hover:text-primary">Browse all products →</Link>
           </div>
-          {catalogQ.isLoading ? (
+          {storefrontQ.isLoading ? (
             <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-80 animate-pulse rounded-2xl border border-border bg-card" />)}
             </div>
+          ) : storefrontQ.data.deals === null ? (
+            <p role="alert" className="body-5 text-destructive">Supplier products could not be checked. <button type="button" className="underline" onClick={() => void storefrontQ.refetch()}>Try again</button></p>
           ) : supplierDeals.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">No supplier products are in stock right now.</div>
           ) : (
             <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
               {supplierDeals.map((p) => (
-                <ProductCard key={p.id} product={p} footnote={`Updated ${timeAgo(p.updated_at)} · Supplier API`} />
+                <ProductCard key={p.id} product={p}  />
               ))}
             </div>
           )}
