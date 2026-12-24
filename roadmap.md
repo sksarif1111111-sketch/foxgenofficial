@@ -3,7 +3,7 @@
 ## SEO Master Brief — Part 1
 - [x] Read both attachments, inspect existing public content and compare direct live HTML.
 - [x] Apply shared public-content allowlists and accurate payment-review wording without catalogue writes.
-- [ ] Verify public HTML, hydrated product/catalogue responses, cart and checkout entry; save baseline and completion report.
+- [x] Verify public HTML, hydrated product/catalogue responses, cart and signed-out checkout entry; 30 focused tests and 360/1280px checks pass; baseline/report saved.
 - [ ] Publish — owner-controlled; Parts 2–5 wait for the owner’s next numbered request, Part 6 waits for published confirmation.
 
 ## Binance recipient and website QR (Dec 19 2026)
