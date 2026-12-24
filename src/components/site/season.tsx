@@ -3,10 +3,10 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Check, Copy, ShoppingBagOpen, Snowflake, Timer } from "@phosphor-icons/react/dist/ssr";
-import { SEASON_OFFER } from "@/config/season-offer";
+import { CHRISTMAS_CREATIVE, SEASON_OFFER } from "@/config/season-offer";
 import { countdownParts } from "@/lib/festive-offer";
 import { publicSeasonOffer } from "@/lib/season-offer.functions";
-import { seasonPosterPath, seasonSavingsLabel, seasonTimeLeft, type SeasonOffer } from "@/lib/season-offer";
+import { seasonCreativeLive, seasonPosterPath, seasonSavingsLabel, seasonTimeLeft, type SeasonOffer } from "@/lib/season-offer";
 
 const SEASON_KEY = ["season-offer"] as const;
 const MAX_TIMEOUT = 2_147_483_647;
@@ -16,11 +16,20 @@ const MAX_TIMEOUT = 2_147_483_647;
  * whole campaign appears and disappears together and the coupon is asked for once.
  */
 export function useSeasonOffer(): SeasonOffer | null {
+  return useSeasonOfferState().offer;
+}
+
+/**
+ * The same cached answer with its status: `settled` once the coupon has been asked for (or the page never
+ * asks), and `christmas` while the live offer may wear the Christmas artwork. One request, no extra timer.
+ */
+export function useSeasonOfferState(): { offer: SeasonOffer | null; settled: boolean; christmas: boolean } {
   const load = useServerFn(publicSeasonOffer);
   const pathname = useLocation({ select: (l) => l.pathname });
   const allowed = seasonPosterPath(pathname);
-  const { data } = useQuery({ queryKey: SEASON_KEY, queryFn: () => load(), staleTime: 5 * 60_000, enabled: allowed });
-  return allowed && data ? data : null;
+  const { data, isFetched } = useQuery({ queryKey: SEASON_KEY, queryFn: () => load(), staleTime: 5 * 60_000, enabled: allowed });
+  const offer = allowed && data ? data : null;
+  return { offer, settled: !allowed || isFetched, christmas: seasonCreativeLive(offer, CHRISTMAS_CREATIVE, Date.now()) };
 }
 
 /** Three depths of snow: most flakes are far away, a few drift close to the glass. */

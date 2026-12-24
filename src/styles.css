@@ -2254,3 +2254,49 @@ body::before {
 .hm-restored .hm-orbit-logo { width: calc(var(--u) * 6.2); height: calc(var(--u) * 6.2); }
 .hm-restored .hm-floor-glow { top: 72%; }
 .hm-restored .hm-slot { display: none; }
+
+/* ---------- Christmas hero panel and everyday hero artwork (pictures are decoration only) ---------- */
+:root {
+  --xmas-ink: #000a23;
+  --xmas-snow: oklch(0.985 0.008 250);
+  --xmas-muted: oklch(0.88 0.03 258);
+  --xmas-gold: oklch(0.84 0.12 84);
+  --xmas-gold-light: oklch(0.93 0.08 90);
+}
+.xmas-hero {
+  position: relative; isolation: isolate; display: flex; flex-direction: column; overflow: clip;
+  border-radius: 16px; background: var(--xmas-ink); color: var(--xmas-snow); box-shadow: var(--shadow-lift);
+}
+.xmas-hero-copy { position: relative; z-index: 1; padding: 20px; }
+.xmas-hero-label { color: var(--xmas-gold); letter-spacing: 0.28em; }
+.xmas-hero-title { font-size: clamp(2.125rem, 1rem + 3.2vw, 4.25rem); line-height: 1.05; font-weight: 700; letter-spacing: -0.025em; text-wrap: balance; }
+.xmas-gold { color: var(--xmas-gold); }
+.xmas-hero-text { font-size: 1rem; line-height: 1.6; color: var(--xmas-muted); }
+.xmas-btn {
+  display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 12px; padding: 10px 20px; transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms;
+}
+.xmas-btn:focus-visible { outline: 2px solid var(--xmas-snow); outline-offset: 2px; }
+.xmas-btn-gold { background: linear-gradient(to bottom, var(--xmas-gold-light), var(--xmas-gold)); color: var(--xmas-ink); }
+.xmas-btn-ghost { border: 1px solid color-mix(in oklch, var(--xmas-snow) 60%, transparent); color: var(--xmas-snow); background: color-mix(in oklch, var(--xmas-ink) 55%, transparent); }
+@media (hover: hover) { .xmas-btn:hover { transform: translateY(-2px); } }
+.xmas-hero-media { position: relative; aspect-ratio: 1.66; pointer-events: none; }
+.xmas-hero-media::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 10%; z-index: 1; background: linear-gradient(to bottom, var(--xmas-ink), transparent); }
+.xmas-hero-media > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }
+@media (width >= 1024px) {
+  .xmas-hero { border-radius: 24px; aspect-ratio: 2.5; justify-content: center; }
+  .xmas-hero-copy { width: 50%; padding: 4.5%; }
+  .xmas-hero-text { font-size: 1.125rem; }
+  .xmas-hero-media { position: absolute; inset: 0; z-index: 0; aspect-ratio: auto; }
+  .xmas-hero-media::before { display: none; }
+  .xmas-hero-media > img { object-fit: contain; object-position: right bottom; }
+}
+.hero-everyday-art {
+  position: absolute; inset: -8rem 0 -2rem 0; z-index: 0; pointer-events: none;
+  background: url("/images/foxy/home-light.webp") right top / cover no-repeat;
+  opacity: 0.8; mask-image: linear-gradient(to bottom, black 60%, transparent);
+  animation: hero-art-in 700ms ease both;
+}
+.dark .hero-everyday-art { background-image: url("/images/foxy/home-dark.webp"); opacity: 0.75; }
+@keyframes hero-art-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hero-everyday-art, .xmas-btn { animation: none; transition: none; } }

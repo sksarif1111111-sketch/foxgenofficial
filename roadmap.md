@@ -1,5 +1,11 @@
 # Roadmap
 
+## Owner master prompt with pictures (Dec 25 2026)
+- [x] Phase 1 Home: Christmas hero panel (real coupon, snow globe), "Explore tools" scene, light/dark studio background on the regular hero; checked at 320–1440px in both themes, 15 tests pass.
+- [ ] Phase 2 Offers and pop-up: sale picture, coupon wrapping, offers empty message — waits for the owner's go-ahead; pop-up picture (christmas-popup) not yet supplied.
+- [ ] Phase 3 Customer login pictures — after phase 2.
+- [ ] Phase 4 Product stage, support and rewards pictures (black backgrounds to be cleaned) — after phase 3.
+
 ## Product management PDF prices
 - [x] Add a top download control for all published or in-stock published product names and current selling prices; PDF only.
 - [x] Verify full-list selection, separate USDT/INR prices, real Admin downloads (14/6 unique PDF pages), mobile dialog and 7 tests.

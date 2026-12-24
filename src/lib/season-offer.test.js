@@ -47,3 +47,17 @@ test("The Big Winter Sale headline reads 10% to 20% off, and falls back to the l
   expect(seasonSavingsLabel(10, null)).toBe("10% off");
   expect(seasonSavingsLabel(15, { from: 20, to: 10 })).toBe("15% off");
 });
+
+test("Christmas artwork shows only for its own campaign, inside its dates and never past the coupon's end", () => {
+  const { seasonCreativeLive } = require("./season-offer");
+  const creative = { campaign: "Winter Offer", showFrom: "2026-12-24T00:00:00+05:30", showUntil: "2027-01-01T00:00:00+05:30" };
+  const offer = { name: "Winter Offer", endsAt: "2026-12-31T18:29:59Z" };
+  const christmasDay = Date.parse("2026-12-25T06:00:00Z");
+  expect(seasonCreativeLive(offer, creative, christmasDay)).toBe(true);
+  expect(seasonCreativeLive(null, creative, christmasDay)).toBe(false);
+  expect(seasonCreativeLive({ ...offer, name: "Spring Offer" }, creative, christmasDay)).toBe(false);
+  expect(seasonCreativeLive(offer, creative, Date.parse("2026-12-20T06:00:00Z"))).toBe(false);
+  expect(seasonCreativeLive(offer, creative, Date.parse("2026-12-31T18:29:59Z"))).toBe(false);
+  expect(seasonCreativeLive({ ...offer, endsAt: "2026-12-26T00:00:00Z" }, creative, Date.parse("2026-12-27T00:00:00Z"))).toBe(false);
+  expect(seasonCreativeLive({ ...offer, endsAt: null }, creative, Date.parse("2027-01-02T00:00:00Z"))).toBe(false);
+});

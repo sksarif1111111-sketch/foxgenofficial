@@ -26,3 +26,15 @@ export const SEASON_OFFER = {
   footerGreeting: "Warm wishes and hot deals from Foxy AI Hub.",
   greetings: ["Happy winter! How can I help you? ❄️", "Looking for a hot winter deal?", "Let me help you find the best winter offers!", "Stay warm and enjoy exclusive savings!"],
 } as const;
+
+/**
+ * Christmas artwork (snow globe hero and the matching sale pictures). Presentation only: it never
+ * switches a coupon on or extends it. It shows only for the campaign named here, inside these dates,
+ * and never past the coupon's own end; any other campaign keeps the regular artwork.
+ */
+export const CHRISTMAS_CREATIVE = {
+  campaign: SEASON_OFFER.name,
+  label: "Christmas Sale",
+  showFrom: "2026-12-24T00:00:00+05:30",
+  showUntil: "2027-01-01T00:00:00+05:30",
+} as const;

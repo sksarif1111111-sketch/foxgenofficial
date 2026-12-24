@@ -38,7 +38,8 @@ import { timeAgo } from "@/lib/format";
 import { BRAND, BRAND_SHARE_IMAGE } from "@/lib/brand";
 import { openAssistant } from "@/lib/assistant-events";
 import { SEASON_OFFER } from "@/config/season-offer";
-import { SeasonSale, SeasonScenery, useSeasonOffer } from "@/components/site/season";
+import { SeasonSale, SeasonScenery, useSeasonOfferState } from "@/components/site/season";
+import { ChristmasHero } from "@/components/home/christmas-hero";
 
 const ease = "ease-[cubic-bezier(0.22,1,0.36,1)]";
 
@@ -126,8 +127,10 @@ function Home() {
   const promos = useMemo(() => (homeData?.offers ?? []).filter(o => live.some(p => p.id === o.product?.id)), [homeData?.offers, live]);
   const festive = useFestiveOffer();
   // The seasonal hero stands in only when no dated festive offer already owns the hero.
-  const season = useSeasonOffer();
-  const seasonHero = season && !festive.live ? season : null;
+  const seasonState = useSeasonOfferState();
+  const seasonHero = seasonState.offer && !festive.live ? seasonState.offer : null;
+  // Christmas artwork only for the campaign and dates it was made for; every other state keeps the regular hero.
+  const christmasHero = seasonHero && seasonState.christmas ? seasonHero : null;
   const festiveProduct = useMemo(() => (festive.live ? findOfferProduct(products, festive.offer.productName) : null), [festive.live, festive.offer.productName, products]);
 
   const links = site.data?.links ?? {};
@@ -154,9 +157,15 @@ function Home() {
 
       <main id="main">
         {/* HERO — existing copy and buttons on the left, white studio 3D scene behind/right */}
-        <section aria-labelledby="hero-title" className="hero-studio season-hero relative -mt-20 overflow-hidden pb-8 pt-28 sm:pt-32 lg:pb-12">
+        <section aria-labelledby="hero-title" className={`hero-studio relative isolate -mt-20 overflow-hidden pb-8 lg:pb-12 ${christmasHero ? "pt-24" : "season-hero pt-28 sm:pt-32"}`}>
+          {christmasHero ? (
+            <ChristmasHero offer={christmasHero} scene={() => <HeroMotionScene products={live} loading={catalog.isLoading} />} />
+          ) : (
+          <div className="relative">
           {seasonHero && <SeasonScenery className="winter-scenery-hero" />}
-          <div className="container-page">
+          {/* Quiet studio artwork behind the regular hero; only the active theme's picture is requested. */}
+          {seasonState.settled && <div aria-hidden="true" className="hero-everyday-art" />}
+          <div className="container-page relative">
             <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-6">
               <div className="relative z-10 min-w-0 animate-fade-up">
                 {seasonHero ? (
@@ -214,9 +223,11 @@ function Home() {
               </HeroMotionScene>
             </div>
           </div>
+          </div>
+          )}
 
           {/* Moving showcase of real products, directly under the hero as before */}
-          <div className="mt-8 animate-fade-up [animation-delay:300ms] lg:mt-14">
+          <div className="relative mt-8 animate-fade-up [animation-delay:300ms] lg:mt-14">
             <ShowcaseMarquee products={showcase} loading={catalog.isLoading} />
             {homeData?.lastSupplierSync && (
               <p className="caption-5 container-page mt-4 flex items-center gap-2 text-muted-foreground">

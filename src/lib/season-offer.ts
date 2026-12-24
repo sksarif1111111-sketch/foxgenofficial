@@ -48,3 +48,21 @@ export function seasonSavingsLabel(percent: number, range: { from: number; to: n
   if (range && range.from > 0 && range.to > range.from && range.to <= 100) return `${range.from}% to ${range.to}% off`;
   return `${percent}% off`;
 }
+
+export type SeasonCreative = { campaign: string; showFrom: string; showUntil: string };
+
+/**
+ * Whether a campaign's special artwork may show: the live offer must be that campaign, the moment must be
+ * inside the artwork's dates, and the coupon must not have ended. Display only; never validates a coupon.
+ */
+export function seasonCreativeLive(offer: Pick<SeasonOffer, "name" | "endsAt"> | null, creative: SeasonCreative, now: number): boolean {
+  if (!offer || offer.name !== creative.campaign) return false;
+  const from = Date.parse(creative.showFrom);
+  const until = Date.parse(creative.showUntil);
+  if (!Number.isFinite(from) || !Number.isFinite(until) || now < from || now >= until) return false;
+  if (offer.endsAt) {
+    const end = Date.parse(offer.endsAt);
+    if (!Number.isFinite(end) || now >= end) return false;
+  }
+  return true;
+}
