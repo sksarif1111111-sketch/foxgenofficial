@@ -54,9 +54,9 @@ describe("public product response boundary", () => {
     expect(content.description).toBeNull(); expect(content.features).toEqual(["Customer feature"]);
     expect(content.extra_sections).toEqual([{ title: "Support", text: "Contact support" }]);
   });
-  it("omits unknown key-value fields and their continuation, retaining approved facts", () => {
-    const result = publicProductText("Duration: 3 Months\nrate: INTERNAL_RATE_FIXTURE\nPRIVATE_NESTED_FIXTURE\nWarranty: No warranty\nraw_config=INTERNAL_CONFIG_FIXTURE\n\nDo not share access.");
-    expect(result).toBe("Duration: 3 Months\nWarranty: No warranty\n\nDo not share access.");
+  it("preserves human headings, warranty exclusions, feature details and URLs", () => {
+    const text = "✅ Full access: GPT-4o\n✅ Private account\nRules:\n- Do not change the password\n- Warranty void if shared\nWarranty: 30 days\nWarranty void if:\n- You change email\n- You share login\nVisit https://example.com/activate";
+    expect(publicProductText(text)).toBe(text);
     expect(publicExtraSections([{ title: "Private config", text: "INTERNAL_CONFIG_FIXTURE" }])).toEqual([]);
   });
   it("does not rewrite product capabilities, auto-pay requirements, abbreviations or warranty exclusions", () => {

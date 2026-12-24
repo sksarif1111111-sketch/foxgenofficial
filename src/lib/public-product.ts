@@ -21,17 +21,6 @@ export function publicExtraSections(sections: readonly unknown[] | null | undefi
   });
 }
 
-/** Approved labels inside human-readable plan text; unapproved colon fields and their continuation omit by default. */
-const PUBLIC_LABELS = new Set([
-  ...PUBLIC_SECTIONS, "product name", "name", "duration", "plan duration", "validity", "warranty duration",
-  "delivery format", "delivery method", "format", "account format", "account format is", "account type",
-  "access type", "subscription type", "plan", "credits", "included credits", "renewal", "renewal interval",
-  "replacement policy", "supported platforms", "devices", "note", "notes", "important", "warning",
-  "login guide", "login", "getting started", "product information", "canva education features",
-  "strict warranty policy", "available formats", "current account formats", "access link",
-  "delivery time", "activation method", "activation steps", "installation instructions",
-  "device compatibility", "region restrictions", "renewal conditions", "warranty policy", "warranty terms",
-]);
 const SPEED = /\b(?:auto(?:matic(?:ally)?)?|instant(?:ly)?|immediate(?:ly)?)\b/i;
 const DELIVERY = /\bdeliver(?:y|ed|ies)?\b|\barrives?\b/i;
 const speedClaim = (text: string) => SPEED.test(text) && DELIVERY.test(text);
@@ -44,16 +33,10 @@ export function publicProductText(value: unknown): string | null {
   if (/^\s*[\[{]/.test(value)) {
     try { JSON.parse(value); return null; } catch { /* Normal prose with brackets is allowed. */ }
   }
-  let omitContinuation = false;
   return value.split(/\r\n?|\n/).flatMap((line) => {
-    if (!line.trim()) { omitContinuation = false; return [line]; }
-    const field = line.match(/^\s*(?:[^\p{L}\p{N}]|\{ce:[^}]+\})*([\p{L}][\p{L}\p{N} _&/-]{0,65})[:=]\s*(.*)$/u);
-    if (field && field[1] && !/^https?$/i.test(field[1])) {
-      const key = keyOf(field[1]);
-      if (key === "delivery type") { omitContinuation = false; return [PAYMENT_REVIEW]; }
-      omitContinuation = !PUBLIC_LABELS.has(key) && !/^step \d+$/.test(key);
-      if (omitContinuation) return [];
-    } else if (omitContinuation) return [];
+    // This is customer prose, not raw supplier configuration. Do not guess that an
+    // unfamiliar heading (Rules / Warranty void if / Full access) is private data.
+    if (/^[^\p{L}]*delivery type\s*:/iu.test(line)) return [PAYMENT_REVIEW];
     if (!speedClaim(line)) return [line];
     const parts = line.split(/\s*[•|]\s*|(?<=[.!?])\s+/);
     const kept = parts.filter((part) => !speedClaim(part));
