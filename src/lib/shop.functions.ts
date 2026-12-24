@@ -118,7 +118,7 @@ export const shopProductDetail = createServerFn({ method: "GET" })
     const cat = categoryOf(full.name);
     const related = rows.filter((p) => p.id !== full.id && p.purchasable && categoryOf(p.name) === cat).slice(0, 4).map(toCatalogProduct);
     return {
-      product: { ...toCatalogProduct(full), installation_instructions: full.installation_instructions, tutorial_url: full.tutorial_url, warranty_label: full.warranty_label ?? null, activation_method: full.activation_method, delivery_time: full.delivery_time },
+      product: { ...toCatalogProduct(full), tutorial_url: full.tutorial_url },
       related,
       // Match the public method labels to the options offered for this product in /shop.
       methods: (methods as Array<Record<string, unknown>>)

@@ -43,3 +43,5 @@
 - Telegram carts live in `shop_bot_carts` and are mutated/checked out only by service-only locking RPCs behind the verified webhook profile; callback request IDs fence Add retries, cart revisions fence payment retries, and multi-item orders reuse payment/proof/delivery handlers to preserve channel isolation.
 - Admin list downloads are CSV from `/api/admin/export/$kind` (Admin session checked in the handler, all rows paged, cells formula-safe via `toCsv`); product supplier/order-source fields come only from `productSources`, so the list and the files agree.
 - A price typed in the Products editor on a live reseller product is saved through `ownerTypedPrice` as `markup_fixed` (+ `markup_fixed_inr` when INR was typed too), the same rule as "My price"; otherwise the next supplier check restores the percentage price.
+
+- Public website product content is projected through `publicProductContent` before serialization, including nested sections; keep raw `shapeProduct` data for Telegram/Admin/CRM contracts so SEO cleanup cannot alter fulfilment.

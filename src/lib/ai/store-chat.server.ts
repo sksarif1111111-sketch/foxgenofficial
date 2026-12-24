@@ -1,7 +1,6 @@
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 import { createLovableAiGatewayProvider, getLovableAiGatewayRunId, withLovableAiGatewayRunIdHeader } from "./gateway.server";
-import { shopProductRows } from "@/lib/shop.server";
-import { publicProductText } from "@/lib/public-product";
+import { shopProductRows, toCatalogProduct } from "@/lib/shop.server";
 
 const MODEL = "google/gemini-3-flash-preview";
 const MAX_MESSAGES = 40;
@@ -32,9 +31,9 @@ export async function handleStoreChat(request: Request) {
 
   let catalog = "";
   try {
-    const products = await shopProductRows("website");
+    const products = (await shopProductRows("website")).map(toCatalogProduct);
     catalog = products
-      .map((p) => `- ${p.name} | price: ${p.price_label} | stock: ${p.stock_label}${publicProductText(p.short_description) ? ` | ${publicProductText(p.short_description)}` : ""}`)
+      .map((p) => `- ${p.name} | price: ${p.price_label} | stock: ${p.stock_label}${p.short_description ? ` | ${p.short_description}` : ""}`)
       .join("\n");
   } catch {
     catalog = "(product list unavailable right now)";

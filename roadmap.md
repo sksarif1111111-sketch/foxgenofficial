@@ -1,5 +1,11 @@
 # Roadmap
 
+## SEO Master Brief — Part 1
+- [x] Read both attachments, inspect existing public content and compare direct live HTML.
+- [x] Apply shared public-content allowlists and accurate payment-review wording without catalogue writes.
+- [ ] Verify public HTML, hydrated product/catalogue responses, cart and checkout entry; save baseline and completion report.
+- [ ] Publish — owner-controlled; Parts 2–5 wait for the owner’s next numbered request, Part 6 waits for published confirmation.
+
 ## Binance recipient and website QR (Dec 19 2026)
 - [x] Website and Telegram Binance UID 1243916662, recipient/account name FOXY AI HUB and payment instructions updated; both live rows verified.
 - [x] Original owner-uploaded Binance Receive QR on single-product and cart payment screens; exact amount entry and Order ID/screenshot instructions.

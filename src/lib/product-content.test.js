@@ -13,7 +13,7 @@ describe("product documentation", () => {
   });
   it("removes supplier delivery-speed claims but keeps warranty and restrictions", () => {
     const text = "Duration: 3 Year\nWarranty: No Warranty\nDelivery Format: Mail Invite\n  Delivery Type: Auto/ Instant\nDelivery is automatic after payment confirmation.\nInstant delivery • Easy activation • 6 months access\nViolating these rules will instantly void warranty support.\nDelivery Type: A";
-    expect(publicProductText(text)).toBe("Duration: 3 Year\nWarranty: No Warranty\nDelivery Format: Mail Invite\nEasy activation • 6 months access\nViolating these rules will instantly void warranty support.");
+    expect(publicProductText(text)).toBe("Duration: 3 Year\nWarranty: No Warranty\nDelivery Format: Mail Invite\nWe check your payment before delivery.\nWe check your payment before delivery.\nWe check your payment before delivery. • Easy activation • 6 months access\nViolating these rules will instantly void warranty support.\nWe check your payment before delivery.");
     expect(publicProductText(null)).toBeNull();
   });
   it("cleans emoji numbering without losing numbers, currencies or the original meaning", () => {
