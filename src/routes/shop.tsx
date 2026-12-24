@@ -254,6 +254,13 @@ function ShopFlow() {
   useEffect(() => {
     setQuery(search.q ?? "");
   }, [search.q]);
+  useEffect(() => {
+    if (query.trim() === (search.q ?? "")) return;
+    const timer = window.setTimeout(() => {
+      void navigate({ search: (prev) => ({ ...prev, q: query.trim() || undefined, page: undefined }), replace: true, resetScroll: false });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [query, search.q, navigate]);
   const sort = search.sort ?? "recommended";
   const category = search.category ?? "all";
 
@@ -503,7 +510,7 @@ function ShopFlow() {
         {/* LIST */}
         {step === "list" && (
           <div className="space-y-6">
-            {!query && category === "all" && <ProductBanner products={visible} label="Products available now" />}
+            {!listingQ.isError && !query && category === "all" && <ProductBanner products={visible} label="Products available now" />}
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
               <label className="relative flex-1">
                 <span className="sr-only">Search products</span>
@@ -561,7 +568,7 @@ function ShopFlow() {
             {listingQ.isError ? (
               <p role="alert" className="body-5 text-destructive">Products could not be refreshed. <Button variant="link" onClick={() => void listingQ.refetch()}>Try again</Button></p>
             ) : null}
-            {listing.outOfRange ? (
+            {listingQ.isError ? null : listing.outOfRange ? (
               <p role="alert" className="body-5">This page is no longer available. <Link to="/shop" className="underline">Back to the shop</Link></p>
             ) : visible.length === 0 ? (
               <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
@@ -587,7 +594,7 @@ function ShopFlow() {
 
               </div>
             )}
-            {listing.total > 0 && <nav aria-label="Product pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            {!listingQ.isError && listing.total > 0 && <nav aria-label="Product pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
               {page > 1 ? <Link to="/shop" search={{ category: search.category, q: search.q, sort: search.sort, page: page === 2 ? undefined : page - 1 }} className={btnGhost} rel="prev">Previous page</Link> : <span />}
               <span className="caption-2 text-muted-foreground">Page {page} of {listing.pageCount} · {listing.total} matching products</span>
               {nextPage ? <Link to="/shop" search={{ category: search.category, q: search.q, sort: search.sort, page: nextPage }} className={btnGhost} rel="next">Next page</Link> : <span />}

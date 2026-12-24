@@ -108,7 +108,7 @@ const HOME_GRID = "grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4
 function Home() {
   const loadSite = useServerFn(publicSiteInfo);
   const catalog = useQuery({ ...homeStorefrontOptions(), initialData: Route.useLoaderData() });
-  const homeData = catalog.data?.ok ? catalog.data : null;
+  const homeData = !catalog.isError && catalog.data?.ok ? catalog.data : null;
   const available = homeData !== null;
   const loadFailed = !available || catalog.isError;
   const site = useQuery({ queryKey: ["site-info"], queryFn: () => loadSite() });

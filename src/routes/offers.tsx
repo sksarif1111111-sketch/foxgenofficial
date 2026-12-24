@@ -65,7 +65,7 @@ function OffersPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-72 animate-pulse rounded-2xl border border-border bg-card" />)}
             </div>
-          ) : storefrontQ.data.offers === null ? (
+          ) : storefrontQ.isError || storefrontQ.data.offers === null ? (
             <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">Offers could not be loaded right now. <button type="button" className="underline" onClick={() => void storefrontQ.refetch()}>Try again</button></p>
           ) : offers.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
@@ -146,7 +146,7 @@ function OffersPage() {
             <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-80 animate-pulse rounded-2xl border border-border bg-card" />)}
             </div>
-          ) : storefrontQ.data.deals === null ? (
+          ) : storefrontQ.isError || storefrontQ.data.deals === null ? (
             <p role="alert" className="body-5 text-destructive">Supplier products could not be checked. <button type="button" className="underline" onClick={() => void storefrontQ.refetch()}>Try again</button></p>
           ) : supplierDeals.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">No supplier products are in stock right now.</div>
