@@ -1,5 +1,9 @@
 # Roadmap
 
+## Product management PDF prices
+- [x] Add a top download control for all published or in-stock published product names and current selling prices; PDF only.
+- [x] Verify full-list selection, separate USDT/INR prices, real Admin downloads (14/6 unique PDF pages), mobile dialog and 7 tests.
+
 ## SEO-only brief (Dec 24 2026)
 - [x] Distinct category titles/descriptions from live product names; filtered and personal Shop views noindex without canonical.
 - [x] Canonicals on remaining public pages; Product + BreadcrumbList data without Offer (price differs by visitor country).

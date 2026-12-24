@@ -16,6 +16,7 @@ import { memberLabel } from "@/lib/member-number";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { QuickProductEditor } from "@/components/admin/quick-product-editor";
+import { ProductPriceDownload } from "@/components/admin/product-price-download";
 import { useServerFn } from "@tanstack/react-start";
 import { adminSaveSettings } from "@/lib/hubadmin.functions";
 import {
@@ -838,6 +839,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
     <section className="space-y-4">
       <QuickProductEditor open={quickOpen} onOpenChange={setQuickOpen} onSaved={() => void load()} />
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <ProductPriceDownload disabled={busy} />
         <Button variant="outline" type="button" disabled={busy} onClick={() => setQuickOpen(true)}>Quick prices & images</Button>
         <Button variant="ghost" type="button" className={ghostBtn} disabled={busy} onClick={() => void act(async () => {
           const preview = await fSetupAll({ data: { apply: false } });
