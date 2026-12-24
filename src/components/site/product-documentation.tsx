@@ -13,6 +13,10 @@ export function DocumentText({ text }: { text: string }) {
     if (/^#{1,6}\s/.test(line)) {
       nodes.push(<h3 key={i} className="title-4 pt-2 text-foreground">{line.replace(/^#{1,6}\s*/, "")}</h3>); i++; continue;
     }
+    // Existing standalone labels get visual hierarchy without changing their wording.
+    if (line.length <= 80 && /:$/.test(line) && !/^[-*•▪\d]/.test(line) && !line.includes("://")) {
+      nodes.push(<h3 key={i} className="title-4 text-foreground">{line}</h3>); i++; continue;
+    }
     const ordered = /^\d+[.)]\s+/.test(line);
     const bullet = /^[-*•▪]\s*/.test(line);
     if (ordered || bullet) {
@@ -26,7 +30,7 @@ export function DocumentText({ text }: { text: string }) {
     }
     nodes.push(<p key={i}>{line}</p>); i++;
   }
-  return <div className="product-document body-5 space-y-3 text-muted-foreground">{nodes.map((node, i) => <Fragment key={i}>{node}</Fragment>)}</div>;
+  return <div className="product-document body-6 text-muted-foreground">{nodes.map((node, i) => <Fragment key={i}>{node}</Fragment>)}</div>;
 }
 
 export function ProductDocumentation({ sections, tutorialUrl }: { sections: ProductSection[]; tutorialUrl?: string | null }) {

@@ -49,7 +49,7 @@ export function ProductCard({ product, onOpen }: { product: ProductCardData; onO
       </div>
       <div className="catalog-card-content">
         <div><StockPill product={product} /></div>
-        <h3 className="catalog-card-name">{cleanProductText(product.name)}</h3>
+        <h3 className="catalog-card-name" title={cleanProductText(product.name)}>{cleanProductText(product.name)}</h3>
         <div className="catalog-card-price" data-robot-avoid="">
           {!parts ? <span className="caption-3 text-muted-foreground">Price on request</span> : (
             <>

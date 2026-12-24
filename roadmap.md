@@ -5,7 +5,8 @@
 - [x] Add a generated matching popup illustration; four mobile/desktop theme checks cover loaded art, dates, copy, close and Shop link.
 - [x] Remove opening music, retain touch-triggered assistant sounds; browser oscillator counts confirm silence until assistant touch. 16 sound/date tests pass.
 - [x] Refine typography wrapping, kerning and paragraph leading without rewriting product facts; support checked on mobile/desktop in both themes.
-- [ ] Owner copy preference: current choice keeps wording and refines its appearance; broader rewriting waits for the answer.
+- [x] Owner clarified orderly professional text including products: preserve facts and wording; align headings, paragraph measure, document lists and three-line product names.
+- [x] Verify final typography at 390/1280px in both themes: full title hints, three-line names, ChatGPT documentation, Home/Shop/Support without overflow or page errors; 18 content/boundary/banner tests pass. Standalone existing document labels get heading hierarchy without rewriting facts.
 
 ## Email verification guidance and first-visit theme (Dec 25 2026)
 - [x] Clarify the emailed-link instructions in the shared customer form; preserve verification and sign-in behavior.
