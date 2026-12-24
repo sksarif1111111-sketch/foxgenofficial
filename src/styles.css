@@ -2283,6 +2283,19 @@ body::before {
 .xmas-hero-media { position: relative; aspect-ratio: 1.66; pointer-events: none; }
 .xmas-hero-media::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 10%; z-index: 1; background: linear-gradient(to bottom, var(--xmas-ink), transparent); }
 .xmas-hero-media > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; }
+@media (width < 768px) {
+  .xmas-hero-copy { padding: 16px; }
+  .xmas-hero-label { font-size: 11px; letter-spacing: 0.2em; }
+  .xmas-hero-title { margin-top: 8px; font-size: clamp(1.625rem, 7vw, 2rem); line-height: 1.12; }
+  .xmas-hero-text { margin-top: 12px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+  .xmas-hero-actions { margin-top: 16px; gap: 8px; }
+  .xmas-hero-actions .xmas-btn { flex: 1 1 auto; min-height: 44px; padding: 8px; font-size: 13px; gap: 4px; }
+  .xmas-hero-actions .xmas-btn svg { flex-shrink: 0; }
+  .xmas-hero-media { aspect-ratio: auto; height: clamp(140px, 42vw, 176px); }
+}
+@media (width < 360px) {
+  .xmas-hero-actions .xmas-btn { flex-basis: 100%; }
+}
 @media (width >= 1024px) {
   .xmas-hero { border-radius: 24px; aspect-ratio: 2.5; justify-content: center; }
   .xmas-hero-copy { width: 50%; padding: 4.5%; }

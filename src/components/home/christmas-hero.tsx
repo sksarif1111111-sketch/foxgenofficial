@@ -22,11 +22,11 @@ export function ChristmasHero({ offer }: { offer: SeasonOffer }) {
           <p className="xmas-hero-text mt-4">
             Use <span className="font-mono font-semibold tracking-wide" data-testid="christmas-hero-code">{offer.code}</span> at checkout.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/" hash="winter-sale" className="xmas-btn xmas-btn-gold button-md max-[380px]:w-full">
+          <div className="xmas-hero-actions mt-6 flex flex-wrap gap-3">
+            <Link to="/" hash="winter-sale" className="xmas-btn xmas-btn-gold button-md">
               <Ticket size={18} weight="bold" aria-hidden="true" /> Get the code
             </Link>
-            <Link to="/shop" className="xmas-btn xmas-btn-ghost button-md max-[380px]:w-full">
+            <Link to="/shop" className="xmas-btn xmas-btn-ghost button-md">
               Shop all products <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
