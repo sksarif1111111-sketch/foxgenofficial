@@ -57,6 +57,26 @@ describe("existing theme preference rules", () => {
     expect(env.classes.has("dark")).toBe(false);
     expect(env.meta.content).toBe("#ffffff");
   });
+  it("defaults to light when the device theme cannot be read", () => {
+    const env = environment();
+    env.context.matchMedia = () => { throw Error("unavailable"); };
+    runInNewContext(THEME_BOOT_SCRIPT, env.context);
+    expect(env.classes.has("dark")).toBe(false);
+    expect(env.meta.content).toBe("#ffffff");
+  });
+  it("follows later device changes until a manual choice is saved", () => {
+    const env = environment();
+    let changed;
+    const query = { matches: false, addEventListener: (_, listener) => { changed = listener; } };
+    env.context.matchMedia = () => query;
+    runInNewContext(THEME_BOOT_SCRIPT, env.context);
+    query.matches = true;
+    changed();
+    expect(env.classes.has("dark")).toBe(true);
+    env.values.set(THEME_KEY, "light");
+    changed();
+    expect(env.classes.has("dark")).toBe(false);
+  });
   it("keeps a saved dark choice on a light device", () => {
     const env = environment("dark", false);
     runInNewContext(THEME_BOOT_SCRIPT, env.context);

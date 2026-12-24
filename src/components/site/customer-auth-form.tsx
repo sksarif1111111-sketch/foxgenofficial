@@ -81,11 +81,11 @@ export function CustomerAuthForm({ redirect, onComplete }: { redirect: string; o
     if (result.error) { setError(/confirm/i.test(result.error.message) ? "Verify your email before signing in. Create account again to request verification." : "Email or password is incorrect."); return; }
     await complete();
   }); };
-  const heading = mode === "signup" ? "A little hello, a new account" : mode === "verify" ? "Verify your email" : mode === "forgot" ? "Forgot your password?" : "Welcome back";
+  const heading = mode === "signup" ? "A little hello, a new account" : mode === "verify" ? "Check your email" : mode === "forgot" ? "Forgot your password?" : "Welcome back";
   return <div className="customer-auth-form">
     <div className="mb-4 flex items-center gap-3 pr-6"><BrandIcon size={40} priority /><div><p className="title-4 font-bold">{BRAND.name}</p><p className="caption-3 text-muted-foreground">Your store, your account</p></div></div>
     <DialogTitle className="heading-6 text-foreground">{heading}</DialogTitle>
-    <DialogDescription className="body-6 mb-4 mt-2 break-words">{mode === "verify" ? email : mode === "signup" ? "Make yourself at home." : mode === "forgot" ? "We’ll send you a secure reset link." : "Sign in to view your orders and account."}</DialogDescription>
+    <DialogDescription className="body-6 mb-4 mt-2 break-words">{mode === "verify" ? `We sent a verification link to ${email.trim().toLowerCase()}. Open it to activate your account.` : mode === "signup" ? "Make yourself at home." : mode === "forgot" ? "We’ll send you a secure reset link." : "Sign in to view your orders and account."}</DialogDescription>
     {(mode === "login" || mode === "signup") && <>
       <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
         <Button variant={mode === "login" ? "outline" : "ghost"} type="button" aria-pressed={mode === "login"} className="button-sm h-9" disabled={busy} onClick={() => switchMode("login")}>Sign in</Button>
@@ -102,10 +102,11 @@ export function CustomerAuthForm({ redirect, onComplete }: { redirect: string; o
       {mode !== "verify" && <div className="space-y-2"><Label htmlFor="customer-email">Email address</Label><div className="relative"><EnvelopeSimple className="absolute left-3 top-3.5 text-muted-foreground" size={18}/><Input id="customer-email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={e => setEmail(e.target.value)} className="h-11 bg-card pl-10" placeholder="you@example.com"/></div></div>}
       {(mode === "login" || mode === "signup") && <div className="space-y-2"><div className="flex items-center justify-between"><Label htmlFor="customer-password">Password</Label>{mode === "login" && <Button type="button" variant="link" className="caption-3 h-auto p-0" disabled={busy} onClick={() => switchMode("forgot")}>Forgot password?</Button>}</div><div className="relative"><LockKey className="absolute left-3 top-3.5 text-muted-foreground" size={18}/><Input id="customer-password" type={show ? "text" : "password"} autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={mode === "signup" ? 8 : undefined} maxLength={200} required value={password} onChange={e => setPassword(e.target.value)} className="h-11 bg-card pl-10 pr-10" placeholder={mode === "signup" ? "At least 8 characters" : "Enter your password"}/><Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1 size-9" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow(!show)}>{show ? <EyeSlash size={18}/> : <Eye size={18}/>}</Button></div></div>}
       {mode === "verify" && <ol className="body-6 list-decimal space-y-2 rounded-lg border border-border bg-card p-4 pl-8 text-foreground">
-        <li>Open the email from {BRAND.name}. Check the spam folder too.</li>
-        <li>Tap the <strong>Verify Email</strong> button inside it.</li>
-        <li>Come back here and continue. No code is needed.</li>
+        <li>Open the inbox for <strong className="break-all">{email.trim().toLowerCase()}</strong> and find the email from {BRAND.name}.</li>
+        <li>Tap the verification link or <strong>Verify Email</strong> button in that email.</li>
+        <li>Return here and tap <strong>I have verified my email</strong> to continue.</li>
       </ol>}
+      {mode === "verify" && <p className="caption-2 text-muted-foreground">Can’t find the email? Check Spam or Junk. You can resend it when the timer ends. Used the wrong address? Go back to sign in, then choose Create account with the correct email.</p>}
       {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {notice && <p role="status" className="rounded-lg bg-muted p-3 text-sm text-foreground">{notice}</p>}
       <Button type="submit" disabled={busy} className="h-11 w-full gap-2">{busy ? "Please wait…" : mode === "signup" ? "Create account" : mode === "verify" ? "I have verified my email" : mode === "forgot" ? "Send reset link" : "Sign in"}<ArrowRight size={18}/></Button>

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Email verification guidance and first-visit theme (Dec 25 2026)
+- [x] Clarify the emailed-link instructions in the shared customer form; preserve verification and sign-in behavior.
+- [x] Use light when device theme is unavailable; fresh light/dark visits, device changes and remembered manual choices checked in browser; 15 theme/auth-policy tests pass.
+- [x] Check the verification screen and unverified-account guard with mocked sending in both device themes. Actual inbox delivery was not tested.
+- [ ] Owner clarification: email issue type and whether first visit should briefly show light before following device; current interpretation uses clearer link instructions and immediate device theme.
+
 ## Product artwork stage correction (Dec 25 2026)
 - [x] Show the shared plate under uploaded images and fallback logos in cards, detail previews and banners; preserve original full-image zoom.
 - [x] Verify ChatGPT Plus 25DW (9.99), Lovable, Duolingo, Gmail and Coursera in light/dark phone/desktop views (20 card checks); original-image zoom, banner stage, failed-image fallback and cart/sign-in entry checked. 22 existing logo/content/banner/cart tests passed; catalogue data unchanged.
