@@ -114,7 +114,7 @@ export function SeasonAmbience() {
 const pad = (v: number) => String(v).padStart(2, "0");
 
 /** Real time left on the coupon. Shown after mount only, and not at all without an end date. */
-export function SeasonCountdown({ endsAt, className = "" }: { endsAt: string | null; className?: string }) {
+export function SeasonCountdown({ endsAt, className = "", blocks = false }: { endsAt: string | null; className?: string; blocks?: boolean }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
@@ -124,6 +124,13 @@ export function SeasonCountdown({ endsAt, className = "" }: { endsAt: string | n
   const left = now === null ? null : seasonTimeLeft(endsAt, now);
   if (!endsAt || left === null) return null;
   const { days, hours, minutes, seconds } = countdownParts(left);
+  if (blocks) return (
+    <time dateTime={endsAt} className={`winter-entry-countdown ${className}`} aria-label={`${days} days ${hours} hours ${minutes} minutes ${seconds} seconds remaining`}>
+      {[[days, "Days"], [hours, "Hours"], [minutes, "Minutes"], [seconds, "Seconds"]].map(([value, label]) => (
+        <span key={label} className="winter-entry-time"><strong>{pad(Number(value))}</strong><span>{label}</span></span>
+      ))}
+    </time>
+  );
   return (
     <time dateTime={endsAt} className={`font-mono tabular-nums ${className}`}>
       {days > 0 && `${days}d `}{pad(hours)}h {pad(minutes)}m {pad(seconds)}s
@@ -132,7 +139,7 @@ export function SeasonCountdown({ endsAt, className = "" }: { endsAt: string | n
 }
 
 /** Coupon code with a copy button. The code stays readable if copying is blocked. */
-export function SeasonCode({ code, className = "" }: { code: string; className?: string }) {
+export function SeasonCode({ code, className = "", premium = false }: { code: string; className?: string; premium?: boolean }) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const copied = status === "copied";
   const copy = async () => {
@@ -142,7 +149,7 @@ export function SeasonCode({ code, className = "" }: { code: string; className?:
     <div className={`winter-code season-code-layout items-center gap-3 rounded-xl p-3 ${className}`}>
       <span className="title-2 season-code-value min-w-0 select-text font-mono" data-testid="season-code">{code}</span>
       <button type="button" onClick={copy} className="button-sm winter-copy inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        {copied ? <Check size={16} weight="bold" /> : <Copy size={16} weight="bold" />} {copied ? "Copied" : "Copy coupon"}
+        {copied ? <Check size={16} weight="bold" /> : <Copy size={16} weight="bold" />} {copied ? (premium ? "Copied!" : "Copied") : (premium ? "Copy Coupon" : "Copy coupon")}
       </button>
       <span role="status" className="caption-4 season-copy-status">{copied ? "Coupon copied." : status === "failed" ? "Copy unavailable. Select the code to copy it manually." : ""}</span>
     </div>

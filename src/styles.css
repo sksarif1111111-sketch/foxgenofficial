@@ -2360,19 +2360,77 @@ body::before {
 .winter-poster [data-slot="dialog-close"], .winter-poster > button { min-width: 44px; min-height: 44px; }
 .winter-poster { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
 .winter-popup-art { aspect-ratio: 3 / 2; max-height: 160px; }
-.winter-entry { display: flex; flex-direction: column; width: min(420px, calc(100vw - 24px)); max-width: 420px; max-height: calc(100dvh - 24px); }
+/* Premium entry modal: isolated from every other seasonal surface. */
+.winter-entry {
+  --entry-panel: oklch(0.19 0.055 265); --entry-deep: oklch(0.13 0.045 265);
+  display: flex; flex-direction: column; width: min(480px, calc(100vw - 28px)); max-width: 480px; max-height: 90dvh;
+  padding: 0; border-radius: 24px; color: var(--xmas-snow);
+  border: 1px solid color-mix(in oklch, var(--xmas-gold-light) 30%, transparent);
+  background: radial-gradient(ellipse at 100% 30%, color-mix(in oklch, var(--xmas-gold) 9%, transparent), transparent 55%), linear-gradient(145deg, var(--entry-panel), var(--entry-deep));
+  box-shadow: 0 30px 100px color-mix(in oklch, var(--entry-deep) 80%, transparent), inset 0 1px color-mix(in oklch, var(--xmas-snow) 14%, transparent);
+}
 .winter-entry::before, .winter-entry::after { content: none; }
-.winter-entry > button { top: 6px; right: 8px; display: flex; align-items: center; justify-content: center; border-radius: 50%; opacity: 1; background: var(--winter-night-deep); }
-.winter-entry-brand { border-bottom: 1px solid color-mix(in oklch, var(--winter-snow) 12%, transparent); padding-right: 64px; }
-.winter-entry-art { height: clamp(110px, 23dvh, 180px); overflow: hidden; background: var(--winter-night-deep); }
-.winter-entry .winter-entry-art img { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: center 48%; }
-.winter-entry-eyebrow { color: var(--xmas-gold); }
-.winter-entry-saving { font-size: clamp(36px, 7dvh, 52px); font-weight: 700; letter-spacing: -0.04em; line-height: 1; color: var(--xmas-gold); }
-.winter-entry-saving span { font-size: 0.6em; letter-spacing: -0.02em; }
-.winter-entry-actions { background: var(--winter-night-deep); }
-.winter-entry-cta { background: var(--xmas-gold); color: var(--xmas-ink); }
-.winter-entry .winter-code { background: color-mix(in oklch, var(--winter-snow) 6%, var(--winter-night-deep)); border: 1px solid color-mix(in oklch, var(--winter-snow) 22%, transparent); }
-@media (height < 600px) { .winter-entry-art { height: 90px; } .winter-entry-copy { padding-top: 12px; } }
+.winter-poster-overlay { background: color-mix(in oklch, var(--xmas-ink) 72%, transparent); backdrop-filter: blur(6px); }
+.winter-entry > button { top: 8px; right: 8px; display: flex; align-items: center; justify-content: center; border-radius: 50%; opacity: 1; color: var(--xmas-snow); border: 1px solid color-mix(in oklch, var(--xmas-snow) 20%, transparent); background: var(--entry-deep); z-index: 3; }
+.winter-entry > button svg { width: 19px; height: 19px; }
+.winter-entry-brand { padding: 14px 60px 14px 20px; }
+.winter-entry-brand-name { font-size: 12px; font-weight: 650; letter-spacing: .06em; }
+.winter-entry-brand-name span { display: block; margin-top: 3px; font-size: 9px; letter-spacing: .16em; color: var(--xmas-gold-light); }
+.winter-entry-art { position: relative; height: clamp(100px, 19dvh, 170px); overflow: hidden; background: var(--entry-deep); }
+.winter-entry-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 70%, var(--entry-panel)); pointer-events: none; }
+.winter-entry .winter-entry-art img { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: center; }
+.winter-entry .winter-entry-copy { padding: 8px 20px 0; }
+.winter-entry-eyebrow { color: var(--xmas-gold-light); font-size: 9px; letter-spacing: .18em; }
+.winter-entry-title { margin-top: 6px; font-size: 26px; font-weight: 600; line-height: 1.12; letter-spacing: -.025em; }
+.winter-entry-saving { margin-top: 5px; font-size: clamp(42px, 7dvh, 58px); font-weight: 750; letter-spacing: -.045em; line-height: 1.08; color: var(--xmas-gold); background: linear-gradient(110deg, var(--xmas-gold) 25%, var(--xmas-gold-light) 45%, var(--xmas-gold) 65%); background-size: 220% 100%; background-clip: text; -webkit-text-fill-color: transparent; animation: entry-shimmer 7s ease-in-out infinite; }
+.winter-entry-saving span { font-size: .7em; letter-spacing: -.025em; }
+.winter-entry .winter-muted { color: var(--xmas-muted); }
+.winter-entry-copy > p.body-6 { margin-top: 6px; font-size: 13px; line-height: 1.45; }
+.winter-entry-categories { margin-top: 8px; font-size: 10px; color: var(--xmas-muted); white-space: nowrap; }
+.winter-entry-categories span { color: var(--xmas-gold); margin: 0 3px; }
+.winter-entry-coupon { margin-top: 14px; padding: 10px 12px; border: 1px dashed color-mix(in oklch, var(--xmas-gold) 70%, transparent); border-radius: 12px; background: color-mix(in oklch, var(--entry-deep) 80%, transparent); text-align: left; }
+.winter-entry-coupon > p { font-size: 10px; color: var(--xmas-muted); margin-bottom: 5px; }
+.winter-entry .winter-code { min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; padding: 0; border: none; background: transparent; }
+.winter-entry .season-code-value { width: auto; white-space: nowrap; overflow-wrap: normal; font-size: clamp(13px, 3.6vw, 18px); letter-spacing: 0; color: var(--xmas-gold-light); }
+.winter-entry .winter-copy { min-height: 44px; padding: 8px; font-size: 11px; background: color-mix(in oklch, var(--xmas-snow) 9%, transparent); border: 1px solid color-mix(in oklch, var(--xmas-gold) 25%, transparent); color: var(--xmas-snow); transition: background .2s, transform .2s; }
+.winter-entry .winter-copy:has(svg polyline) { animation: entry-copy .3s ease; }
+.winter-entry .season-copy-status { grid-column: 1 / -1; font-size: 10px; color: var(--xmas-gold-light); }
+.winter-entry-expiry { margin-top: 12px; }
+.winter-entry-expiry > p { font-size: 11px; color: var(--xmas-muted); }
+.winter-entry-countdown { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin-top: 8px; }
+.winter-entry-time { display: flex; flex-direction: column; gap: 3px; border-radius: 10px; padding: 9px 4px; background: color-mix(in oklch, var(--xmas-snow) 5%, transparent); border: 1px solid color-mix(in oklch, var(--xmas-snow) 10%, transparent); }
+.winter-entry-time strong { font-size: 22px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.winter-entry-time > span { font-size: 8px; text-transform: uppercase; letter-spacing: .1em; color: var(--xmas-muted); }
+.winter-entry .winter-entry-actions { padding: 14px 22px 12px; gap: 3px; }
+.winter-entry-cta { background: linear-gradient(115deg,var(--xmas-gold-light),var(--xmas-gold)); color: var(--xmas-ink); box-shadow: 0 4px 18px color-mix(in oklch, var(--xmas-gold) 16%, transparent); transition: transform .2s, filter .2s; font-size: 14px; font-weight: 650; }
+.winter-entry-cta:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.winter-entry-cta:active, .winter-entry .winter-copy:active { transform: scale(.98); }
+.winter-entry .winter-flake:nth-child(n+9) { display: none; }
+.winter-entry .winter-snow { z-index: 2; opacity: .45; }
+@keyframes entry-shimmer { 0%,100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+@keyframes entry-copy { 50% { transform: scale(1.04); } }
+@media (width < 640px) {
+  .winter-entry-art { height: 120px; }
+  .winter-entry-brand { padding-top: 10px; padding-bottom: 10px; }
+  .winter-entry-title { font-size: 23px; }
+  .winter-entry-saving { font-size: 44px; }
+  .winter-entry-coupon { margin-top: 10px; padding-top: 8px; padding-bottom: 8px; }
+  .winter-entry-expiry { margin-top: 9px; }
+  .winter-entry .winter-entry-actions { padding-top: 10px; padding-bottom: 8px; }
+}
+@media (height < 700px) {
+  .winter-entry-art { height: 110px; }
+  .winter-entry-copy { padding-top: 6px; }
+  .winter-entry-title { font-size: 22px; }
+  .winter-entry-saving { font-size: 40px; }
+  .winter-entry-coupon { margin-top: 10px; }
+  .winter-entry-actions { padding-top: 10px; padding-bottom: 8px; }
+}
+@media (height < 550px) { .winter-entry-art { height: 84px; } }
+@media (prefers-reduced-motion: reduce) {
+  .winter-entry, .winter-entry *, .winter-poster-overlay { animation: none !important; transition: none !important; }
+  .winter-entry .winter-snow { display: none; }
+}
 @media (width < 640px) {
   .winter-popup-art { max-height: 120px; }
   .winter-popup-content .winter-percent { font-size: 2.5rem; }
