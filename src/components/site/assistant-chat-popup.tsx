@@ -68,7 +68,7 @@ export default function AssistantChatPopup({ onClose, side = "right" }: { onClos
       data-side={side}
       className={`assistant-pop fixed bottom-[86px] z-[60] ${side === "left" ? "left-4" : "right-4"} flex w-[min(320px,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-lift sm:w-[370px]`}
     >
-      <div className="flex items-center gap-3 border-b border-border bg-accent/60 px-4 py-3">
+      <div className="flex shrink-0 items-center gap-2 border-b border-border bg-accent/60 px-3 py-2">
         <span className="relative flex size-9 items-center justify-center">
           <BrandIcon size={34} />
           <span className="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-card bg-success" />
@@ -135,7 +135,7 @@ function ChatBody({ threadId, initialMessages }: { threadId: string; initialMess
 
   return (
     <>
-      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
+      <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
         <Bubble from="assistant">Hi, I'm Foxy! What can I help you with?</Bubble>
         {messages.length === 0 && (
           <div className="flex flex-wrap gap-2 pt-1">
@@ -164,7 +164,7 @@ function ChatBody({ threadId, initialMessages }: { threadId: string; initialMess
         )}
         {error && <p className="body-6 rounded-xl bg-destructive/10 px-3 py-2 text-destructive">{error}</p>}
       </div>
-      <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-border p-3">
+      <form onSubmit={onSubmit} className="flex shrink-0 items-end gap-2 border-t border-border p-3">
         <textarea
           ref={inputRef}
           rows={1}

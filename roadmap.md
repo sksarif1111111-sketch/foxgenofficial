@@ -1,5 +1,12 @@
 # Roadmap
 
+## Assistant recovery and entry poster (Dec 25 2026)
+- [x] Reproduce compact assistant click: it restored the mascot at the opposite edge without opening chat.
+- [x] Retain the mascot layer, open chat directly from compact mode and constrain compact docking to the bottom band.
+- [x] Redesign the entry poster with loaded artwork, clear offer hierarchy, always-visible expiry and reachable close/actions; keep the live coupon unchanged.
+- [x] Eight browser checks at 320×480, 360×653, 856×755 and 1280×1800 in both themes: touch compact opening, repeated reopening, scrolling, copy and close. Additional Home/Shop/Product checks pass; 30 focused motion/offer/sound tests pass. Physical phone keyboard and AI replies were not exercised.
+- [x] Defer Home's relative stock-check age until hydration to prevent an existing minute-boundary mismatch from recreating the page.
+
 ## Winter campaign extension and polish (Dec 25 2026)
 - [x] Extend only FOXYWINTER10 to 25 Dec 2026–10 Jan 2027 inclusive IST; retain 10% and both channels.
 - [x] Add a generated matching popup illustration; four mobile/desktop theme checks cover loaded art, dates, copy, close and Shop link.

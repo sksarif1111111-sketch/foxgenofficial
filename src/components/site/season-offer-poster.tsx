@@ -38,36 +38,42 @@ export function SeasonOfferPoster() {
     <>
       <SeasonAmbience />
       <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
-        <DialogContent className="winter-poster max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-[400px] gap-0 overflow-hidden p-0 sm:p-0" overlayClassName="winter-poster-overlay">
+        <DialogContent className="winter-poster winter-entry gap-0 overflow-hidden p-0 sm:p-0" overlayClassName="winter-poster-overlay">
           <Snowfall />
-          {/* The decoration is clipped by the poster itself; only on a very short screen does the content scroll, without a visible bar. */}
-          <div className="winter-popup-content relative z-[1] flex max-h-[90dvh] flex-col items-center overflow-y-auto px-5 pb-5 pt-5 text-center sm:px-6">
-            <img src={popupArt.url} alt="" width={720} height={480} decoding="async" className="winter-popup-art mb-3 w-full rounded-xl object-contain" />
-            <BrandIcon size={44} alt={BRAND.name} priority />
-            <p className="caption-3 mt-3 inline-flex items-center gap-1.5 uppercase tracking-wider">
-              <Snowflake size={14} weight="bold" className="winter-twinkle" aria-hidden="true" /> {BRAND.name} · {SEASON_OFFER.edition}
+          <div className="winter-entry-brand relative z-[1] flex shrink-0 items-center gap-2 px-5 py-3">
+            <BrandIcon size={28} alt={BRAND.name} />
+            <span className="caption-2 font-semibold">{BRAND.name}</span>
+          </div>
+          <div className="winter-popup-content relative z-[1] min-h-0 overflow-y-auto">
+            <div className="winter-entry-art">
+              <img src={popupArt.url} alt="Christmas snow globe and festive gifts" width={720} height={480} fetchPriority="high" decoding="async" />
+            </div>
+            <div className="winter-entry-copy px-5 pb-2 pt-4 text-center sm:px-6">
+            <p className="winter-entry-eyebrow caption-3 inline-flex items-center gap-1.5 uppercase tracking-wider">
+              <Snowflake size={14} weight="bold" aria-hidden="true" /> {SEASON_OFFER.edition}
             </p>
-            <DialogTitle className="heading-6 winter-muted mt-2">Winter offer now available</DialogTitle>
-            <p className="winter-percent mt-2 font-mono tabular-nums">{offer.percent}% off</p>
-            <DialogDescription className="body-6 winter-muted mt-2 max-w-[300px]">
+            <DialogTitle className="title-2 mt-2">Winter offer now available</DialogTitle>
+            <p className="winter-entry-saving mt-2 tabular-nums">{offer.percent}% <span>off</span></p>
+            <DialogDescription className="body-6 winter-muted mx-auto mt-2 max-w-[300px]">
               {offer.allProducts ? "On every product in the store." : "On selected products in the store."} Enter this coupon at checkout.
             </DialogDescription>
             <SeasonCode code={offer.code} className="mt-4 w-full text-left" />
             {until && (
               <p className="caption-2 winter-muted mt-3">
-                Valid until {until}
                 <SeasonCountdown endsAt={offer.endsAt} className="caption-4 mt-1 block before:content-['Ends_in_']" />
               </p>
             )}
-            <div className="mt-4 grid w-full gap-2">
-              <Link to="/shop" onClick={close} className="btn-glow button-md inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3">
+            </div>
+          </div>
+            <div className="winter-entry-actions relative z-[1] grid w-full shrink-0 gap-1 px-5 pb-3 pt-3 sm:px-6">
+              {until && <p className="caption-3 winter-muted pb-2 text-center">Valid until {until}</p>}
+              <Link to="/shop" onClick={close} className="winter-entry-cta button-md inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-6 py-3">
                 <ShoppingBagOpen size={18} weight="bold" /> {SEASON_OFFER.dealsCta}
               </Link>
-              <button type="button" onClick={close} className="button-sm winter-muted rounded-xl px-4 py-2 underline-offset-4 hover:underline">
+              <button type="button" onClick={close} className="button-sm winter-muted min-h-11 rounded-xl px-4 py-2 underline-offset-4 hover:underline">
                 Continue shopping
               </button>
             </div>
-          </div>
         </DialogContent>
       </Dialog>
     </>

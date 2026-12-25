@@ -2,6 +2,9 @@ import { describe, expect, it } from "bun:test";
 import { avoidSpans, canChat, canFall, canPoint, clampX, compactDock, gaitPose, pawPose, pickTarget, pointDirection, reachableTarget, wanderTarget, walkRange } from "./robot-motion";
 
 describe("Foxy mascot", () => {
+  it("never climbs into the middle of the page when both bottom corners are protected", () => {
+    expect(compactDock(856, 755, 0, [{ left: 0, right: 856, top: 620, bottom: 755 }])).toBeNull();
+  });
   it("keeps its compact control above the purchase floor and away from prices", () => {
     const dock = compactDock(390, 674, 100, [{ left: 300, right: 390, top: 500, bottom: 574 }]);
     expect(dock).toEqual({ left: 12, top: 518 });

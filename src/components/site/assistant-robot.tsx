@@ -206,6 +206,8 @@ export function AssistantRobot() {
       setDragging(false);
       setSleeping(false);
       setMini(false);
+      try { localStorage.setItem(MINI_KEY, "0"); } catch { /* private mode */ }
+      setAct("idle");
       setChatSide(xRef.current + robotWidth(window.innerWidth) / 2 < window.innerWidth / 2 ? "left" : "right");
       setChatOpen(true);
     };
@@ -767,12 +769,15 @@ export function AssistantRobot() {
   const bubblePos =
     align === "left" ? "left-[22%] foxy-bubble-left" : align === "right" ? "right-[22%] foxy-bubble-right" : "left-1/2 -translate-x-1/2 foxy-bubble-center";
 
-  if ((mini || clearance) && mounted && !chatOpen) {
-    if (!dock) return null;
-    return (
+  const compact = (mini || clearance) && mounted && !chatOpen;
+
+  // Keep the moving layer mounted: replacing it used to lose its transform and jump to x=0.
+  return (
+    <>
+      {compact && dock && (
       <button
         type="button"
-        onClick={() => { if (clearance) toggleChat(); else minimise(false); }}
+        onClick={() => window.dispatchEvent(new Event(ASSISTANT_OPEN_EVENT))}
         aria-label={`Show ${BRAND.short} assistant`}
         title="Show Foxy"
         style={{ left: dock.left, top: dock.top, right: "auto", bottom: "auto" }}
@@ -780,11 +785,7 @@ export function AssistantRobot() {
       >
         <MiniFace festive={Boolean(season)} />
       </button>
-    );
-  }
-
-  return (
-    <>
+      )}
       {chatOpen && (
         <Suspense fallback={null}>
           <AssistantChatPopup onClose={closeChat} side={chatSide} />
@@ -800,7 +801,8 @@ export function AssistantRobot() {
           data-press={press ? "true" : undefined}
           data-nod={nod && chatOpen ? "true" : undefined}
           data-paused={hidden ? "true" : undefined}
-          data-clearance={clearance ? "true" : undefined}
+          data-clearance={clearance && !chatOpen ? "true" : undefined}
+          style={{ visibility: compact ? "hidden" : undefined }}
           className={`robot-root group pointer-events-none fixed bottom-1 left-0 z-30 transition-opacity duration-500 sm:bottom-2 ${mounted ? "opacity-100" : "opacity-0"}`}
         >
           <span

@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, ClientOnly } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
@@ -235,7 +235,7 @@ function Home() {
                   <span className="absolute inset-0 rounded-full bg-success animate-glow-ping" />
                   <span className="relative size-2 rounded-full bg-success" />
                 </span>
-                Stock checked {timeAgo(homeData.lastSupplierSync)}
+                Stock checked <ClientOnly fallback="recently">{timeAgo(homeData.lastSupplierSync)}</ClientOnly>
               </p>
             )}
           </div>
