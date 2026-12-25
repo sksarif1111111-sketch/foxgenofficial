@@ -48,3 +48,4 @@
 
 - Search metadata is decided in pure helpers (`shop-seo.ts`, `product-seo.ts`, `sitemap.ts`); `/sitemap.xml` is a server route reusing `shopProductRows`, and a view is either canonical or noindex, never both; keeps crawler output tied to the live listing rule.
 - Campaign artwork (Christmas pictures) is gated only by `seasonCreativeLive` + `CHRISTMAS_CREATIVE` via `useSeasonOfferState` (same cached offer, no extra request or timer); it never validates a coupon, and unknown campaigns keep regular artwork.
+- List pages (Home, Shop, Offers) read products with `LISTING_COLUMNS`; only the product page and chat read full rows, so long text never slows a list. The root loader carries display preferences and the season offer, and components seed their queries from it, so the first page neither refetches them nor swaps its top section.

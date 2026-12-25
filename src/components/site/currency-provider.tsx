@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useMatch } from "@tanstack/react-router";
 import { useCustomerSession } from "@/components/site/customer-session";
 import { displayPreferencesQuery } from "@/lib/display-preferences.functions";
 import { productPriceParts, resolveDisplayCurrency, type DisplayCurrency } from "@/lib/currency";
@@ -16,8 +17,12 @@ const CurrencyContext = createContext<CurrencyContextValue>({
   priceParts: productPriceParts,
 });
 
+const FALLBACK = { detectedCountry: null, inrRate: 100 };
+
 export function CurrencyProvider({ children }: { children: ReactNode }) {
-  const { data } = useSuspenseQuery(displayPreferencesQuery);
+  // The first page already carries this answer; asking again would hold the whole page until it returned.
+  const carried = useMatch({ from: "__root__", select: (match) => match.loaderData?.preferences });
+  const { data = carried ?? FALLBACK } = useQuery({ ...displayPreferencesQuery, ...(carried ? { initialData: carried } : {}) });
   const { user } = useCustomerSession();
   const metadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
   const accountCountry = typeof metadata["country_code"] === "string" ? metadata["country_code"] : null;

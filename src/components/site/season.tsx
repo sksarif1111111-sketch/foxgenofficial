@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useMatch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Check, Copy, ShoppingBagOpen, Snowflake, Timer } from "@phosphor-icons/react/dist/ssr";
 import { CHRISTMAS_CREATIVE, SEASON_OFFER } from "@/config/season-offer";
 import { countdownParts } from "@/lib/festive-offer";
-import { publicSeasonOffer } from "@/lib/season-offer.functions";
+import { seasonOfferQuery } from "@/lib/season-offer.functions";
 import { seasonCreativeLive, seasonPosterPath, seasonSavingsLabel, seasonTimeLeft, type SeasonOffer } from "@/lib/season-offer";
 
-const SEASON_KEY = ["season-offer"] as const;
+const SEASON_KEY = seasonOfferQuery.queryKey;
 const MAX_TIMEOUT = 2_147_483_647;
 
 /**
@@ -24,13 +23,14 @@ export function useSeasonOffer(): SeasonOffer | null {
  * asks), and `christmas` while the live offer may wear the Christmas artwork. One request, no extra timer.
  */
 export function useSeasonOfferState() {
-  const load = useServerFn(publicSeasonOffer);
   const pathname = useLocation({ select: (l) => l.pathname });
   const allowed = seasonPosterPath(pathname);
-  const { data, isFetched, isPending, isError, refetch } = useQuery({ queryKey: SEASON_KEY, queryFn: () => load(), staleTime: 5 * 60_000, enabled: allowed });
+  // The first page carries the answer, so the right top section is drawn at once instead of swapping in later.
+  const carried = useMatch({ from: "__root__", select: (match) => match.loaderData?.season });
+  const { data, isFetched, isPending, isError, refetch } = useQuery({ ...seasonOfferQuery, enabled: allowed, ...(carried ? { initialData: carried.offer } : {}) });
   const expired = Boolean(data?.endsAt && Date.parse(data.endsAt) <= Date.now());
   const offer = allowed && data && !expired ? data : null;
-  return { offer, settled: !allowed || isFetched, pending: allowed && isPending, error: allowed && isError, retry: refetch, christmas: seasonCreativeLive(offer, CHRISTMAS_CREATIVE, Date.now()) };
+  return { offer, settled: !allowed || isFetched || data !== undefined, pending: allowed && isPending, error: allowed && isError, retry: refetch, christmas: seasonCreativeLive(offer, CHRISTMAS_CREATIVE, Date.now()) };
 }
 
 /** Three depths of snow: most flakes are far away, a few drift close to the glass. */

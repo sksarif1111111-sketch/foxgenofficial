@@ -2,19 +2,21 @@ import { db, getSettings } from "@/lib/hub.server";
 import { resolveInrRate } from "@/lib/currency";
 import { offerIsLive, sortOffers } from "@/lib/offers";
 import type { PublicOffer } from "@/lib/offers.functions";
-import { shopProductRows, toCatalogProduct, type ShopProduct } from "@/lib/shop.server";
+import { LISTING_COLUMNS, shopProductRows, toCatalogProduct, type ShopProduct } from "@/lib/shop.server";
 
 /** Live offers with their linked product checked against the website listing. Pass rows already read for this request to avoid a second catalogue read. */
-export async function livePublicOffers(rows?: ShopProduct[]): Promise<PublicOffer[]> {
-  const { data, error } = await db.from("store_offers").select("*").eq("status", "active").limit(100);
+export async function livePublicOffers(rows?: ShopProduct[] | Promise<ShopProduct[]>): Promise<PublicOffer[]> {
+  // A catalogue read the same request already started keeps running while the offers are read.
+  const [{ data, error }, given] = await Promise.all([db.from("store_offers").select("*").eq("status", "active").limit(100), rows]);
   if (error) throw new Error("Offers are temporarily unavailable.");
   const live = sortOffers((data ?? []).filter((o) => offerIsLive(o)));
   if (!live.length) return [];
-  const listed = rows ?? (await shopProductRows("website", resolveInrRate((await getSettings())["inr_per_usd"] ?? 100)));
-  const products = new Map(listed.map((p) => [p.id, toCatalogProduct(p)]));
+  const listed = given ?? (await shopProductRows("website", resolveInrRate((await getSettings())["inr_per_usd"] ?? 100), LISTING_COLUMNS));
+  const byId = new Map(listed.map((p) => [p.id, p]));
   const offers: PublicOffer[] = [];
   for (const o of live) {
-    const p = o.product_id ? products.get(o.product_id) : undefined;
+    const linked = o.product_id ? byId.get(o.product_id) : undefined;
+    const p = linked ? toCatalogProduct(linked) : undefined;
     if (o.product_id && !p) continue; // linked product is unpublished or archived
     offers.push({
       id: o.id,

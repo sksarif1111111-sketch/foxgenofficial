@@ -37,9 +37,10 @@ export type ShopListing = {
 
 async function websiteRows() {
   const { getSettings } = await import("@/lib/hub.server");
-  const { shopProductRows } = await import("@/lib/shop.server");
+  const { shopProductRows, LISTING_COLUMNS } = await import("@/lib/shop.server");
   const { resolveInrRate } = await import("@/lib/currency");
-  return shopProductRows("website", resolveInrRate((await getSettings())["inr_per_usd"] ?? 100));
+  // Cards only: descriptions and other long text are read on the product page, not for every list.
+  return shopProductRows("website", resolveInrRate((await getSettings())["inr_per_usd"] ?? 100), LISTING_COLUMNS);
 }
 
 /** One server-made page of the Shop list. Throws when the catalogue cannot be read, so an outage is never shown as an empty store. */
@@ -82,12 +83,13 @@ export const homeStorefront = createServerFn({ method: "GET" }).handler(async ()
     const { paymentDisplayName } = await import("@/lib/payment-display");
     const { categoryCounts } = await import("@/lib/shop-listing");
     const { livePublicOffers } = await import("@/lib/offers.server");
-    const rows = await websiteRows();
+    // Every read starts together; the page waits for the slowest one, not for their sum.
+    const pending = websiteRows();
+    const [rows, offers, methods, minutes, lastSync] = await Promise.all([
+      pending, livePublicOffers(pending).catch(() => null), websitePaymentMethods().catch(() => []), reviewMinutes(), lastSupplierSync().catch(() => null),
+    ]);
     const live = rows.filter((p) => p.purchasable);
     const featuredFirst = [...live].sort((a, b) => Number(b.featured) - Number(a.featured));
-    const [offers, methods, minutes, lastSync] = await Promise.all([
-      livePublicOffers(rows).catch(() => null), websitePaymentMethods().catch(() => []), reviewMinutes(), lastSupplierSync().catch(() => null),
-    ]);
     // The compact public pool preserves Home category filters and logo rows; only 20/24 cards are drawn.
     return { ok: true, cards: featuredFirst.map(toProductCard), inStock: live.length, groups: categoryCounts(live), offers,
       methods: methods.filter((m) => m.provider !== "wallet").map((m) => paymentDisplayName({ provider: String(m.provider), name: String(m.name) })),
@@ -109,9 +111,11 @@ export type OffersStorefront = {
 export const offersStorefront = createServerFn({ method: "GET" }).handler(async (): Promise<OffersStorefront> => {
   const { toProductCard, lastSupplierSync } = await import("@/lib/shop.server");
   const { livePublicOffers } = await import("@/lib/offers.server");
-  const lastSync = await lastSupplierSync().catch(() => null);
+  const reading = websiteRows();
+  const [lastSync, read] = await Promise.all([lastSupplierSync().catch(() => null), reading.then((rows) => ({ rows }), (error: unknown) => ({ error }))]);
   try {
-    const rows = await websiteRows();
+    if ("error" in read) throw read.error;
+    const rows = read.rows;
     const deals = rows
       .filter((p) => p.source !== "manual" && p.purchasable)
       .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""))

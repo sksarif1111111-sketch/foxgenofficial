@@ -159,13 +159,17 @@ export function shapeProduct(row: Record<string, unknown>, channel: ShopChannel,
   };
 }
 
-/** Website-visible listings. One rule for the list, product page, suggestions and offers; a failed read throws so an outage never looks like an empty store. */
-export async function shopProductRows(channel: ShopChannel, inrRate = 100): Promise<ShopProduct[]> {
+/** Columns a product card, the listing filters and the offer links read; long descriptions stay out so list pages answer quickly. */
+export const LISTING_COLUMNS = "id,name,slug,emoji,featured,created_at,updated_at,reseller_product_id,short_description,image_url,banner_url,logo_url,duration_label,price_usdt,price_inr,price_stars,stock_mode,stock_quantity,max_per_order,min_per_order,availability,shop_order,supplier_removed";
+
+/** Website-visible listings. One rule for the list, product page, suggestions and offers; a failed read throws so an outage never looks like an empty store. Pass LISTING_COLUMNS when only cards are drawn. */
+export async function shopProductRows(channel: ShopChannel, inrRate = 100, columns = "*"): Promise<ShopProduct[]> {
   const rows: Array<Record<string, unknown>> = [];
   for (;;) {
+    // The exact count ends the loop without a second, empty read, even when the database caps a page short.
     const { data, error, count } = await db
       .from("products")
-      .select("*", { count: "exact" })
+      .select(columns, { count: "exact" })
       .eq("shop_published", true)
       .neq("status", "archived")
       .order("shop_order")
@@ -173,8 +177,9 @@ export async function shopProductRows(channel: ShopChannel, inrRate = 100): Prom
       .order("id")
       .range(rows.length, rows.length + 999);
     if (error) throw new Error("catalogue_unavailable");
-    rows.push(...((data ?? []) as Array<Record<string, unknown>>));
-    if (!data?.length || rows.length >= (count ?? 0)) break;
+    const page = (data ?? []) as unknown as Array<Record<string, unknown>>;
+    rows.push(...page);
+    if (!page.length || rows.length >= (count ?? 0)) break;
   }
   return rows.filter((row) => row["supplier_removed"] !== true && hasSellingPrice(row)).map((row) => shapeProduct(row, channel, inrRate));
 }

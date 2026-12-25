@@ -6,7 +6,7 @@ import { SEASON_OFFER } from "@/config/season-offer";
 import { BRAND } from "@/lib/brand";
 import { BrandIcon } from "@/components/site/brand-icon";
 import { SeasonAmbience, SeasonCode, SeasonCountdown, Snowfall, useSeasonOffer } from "@/components/site/season";
-import popupArt from "@/assets/christmas-popup.png.asset.json";
+import popupArt from "@/assets/christmas-popup.webp.asset.json";
 
 const seenKey = (code: string) => `foxy-season-poster:${code}`;
 
@@ -42,7 +42,7 @@ export function SeasonOfferPoster() {
           <Snowfall />
           {/* The decoration is clipped by the poster itself; only on a very short screen does the content scroll, without a visible bar. */}
           <div className="winter-popup-content relative z-[1] flex max-h-[90dvh] flex-col items-center overflow-y-auto px-5 pb-5 pt-5 text-center sm:px-6">
-            <img src={popupArt.url} alt="" width={1536} height={1024} fetchPriority="high" className="winter-popup-art mb-3 w-full rounded-xl object-contain" />
+            <img src={popupArt.url} alt="" width={720} height={480} decoding="async" className="winter-popup-art mb-3 w-full rounded-xl object-contain" />
             <BrandIcon size={44} alt={BRAND.name} priority />
             <p className="caption-3 mt-3 inline-flex items-center gap-1.5 uppercase tracking-wider">
               <Snowflake size={14} weight="bold" className="winter-twinkle" aria-hidden="true" /> {BRAND.name} · {SEASON_OFFER.edition}

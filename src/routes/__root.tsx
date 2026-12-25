@@ -22,6 +22,8 @@ import { CustomerAuthDialog } from "@/components/site/customer-auth-dialog";
 import { SeasonOfferPoster } from "@/components/site/season-offer-poster";
 import { CurrencyProvider } from "@/components/site/currency-provider";
 import { displayPreferencesQuery } from "@/lib/display-preferences.functions";
+import { seasonOfferQuery } from "@/lib/season-offer.functions";
+import { seasonPosterPath } from "@/lib/season-offer";
 import { StoreInstallProvider } from "@/components/site/store-install";
 
 function NotFoundComponent() {
@@ -84,7 +86,16 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: ({ context }) => context.queryClient.ensureQueryData(displayPreferencesQuery),
+  // Both answers travel with the first page, so the page neither waits for them again in the browser nor swaps its top section later.
+  loader: async ({ context, location }) => {
+    const [preferences, season] = await Promise.all([
+      context.queryClient.ensureQueryData(displayPreferencesQuery),
+      seasonPosterPath(location.pathname)
+        ? context.queryClient.ensureQueryData(seasonOfferQuery).then((offer) => ({ offer }), () => null)
+        : null,
+    ]);
+    return { preferences, season };
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
