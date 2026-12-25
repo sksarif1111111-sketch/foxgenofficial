@@ -1,7 +1,7 @@
 import { lazy, Suspense, type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ASSISTANT_OPEN_EVENT, ASSISTANT_SIGNAL_EVENT, type AssistantSignal } from "@/lib/assistant-events";
 import { foxyChirp, registerTap, unlockFoxySound } from "@/lib/foxy-sound";
-import { avoidSpans, canChat, canFall, canPoint, clampX, compactDock, gaitPose, pickTarget, pointDirection, reachableTarget, ROBOT_MOTION, robotWidth, wanderTarget } from "@/lib/robot-motion";
+import { avoidSpans, canPoint, clampX, compactDock, pointDirection, ROBOT_MOTION, robotWidth } from "@/lib/robot-motion";
 
 import foxyFull from "@/assets/foxy-full.webp.asset.json";
 import foxyHead from "@/assets/foxy-rig-head.webp.asset.json";
@@ -24,9 +24,6 @@ const AssistantChatPopup = lazy(() => import("@/components/site/assistant-chat-p
 const HOVER_LINE = "Hi! Need help? 💙";
 const HELLO = "Hi, I'm Foxy! What can I help you with?";
 const BASE_LINES = [HELLO, "Need help choosing? 💙", "Ask me anything!", "How can I help you?"];
-const POINT_LINE = "Need details on this one?";
-const PRODUCT_LINE = "Want to know more about this? Ask me!";
-const CHECKOUT_LINE = "After payment, upload your screenshot + UTR number or Order ID. I'll keep it safe! 📸";
 const SPLASH_LINE = "Oops! I'm okay 😄 How can I help you?";
 const DIZZY_LINE = "Whoa… so dizzy!";
 const ANGRY_LINE = "Hey! Stop hitting me! 😠";
@@ -42,7 +39,6 @@ const BUSY_ACTS: Act[] = ["turn", "held", "land", "drop", "splash", "puddle", "r
 const SPLASH_DROP = 200;
 /** Dropped by hand from higher than this (px) it lands dizzy. */
 const DIZZY_DROP = 90;
-type Token = { cancelled: boolean };
 
 const AVOID_SELECTOR = "[data-robot-avoid], button[type=submit]";
 
@@ -82,8 +78,6 @@ export function AssistantRobot() {
   const suppressClickRef = useRef(false);
   const lastFallRef = useRef<number | null>(null);
   const startedRef = useRef(0);
-  const lineRef = useRef(0);
-  const lastBubbleRef = useRef<number | null>(null);
   const actRef = useRef<Act>("idle");
   const lastPointRef = useRef<number | null>(null);
   const pendingPointRef = useRef<1 | -1 | null>(null);
@@ -121,7 +115,7 @@ export function AssistantRobot() {
   const tapsRef = useRef<number[]>([]);
   const angryTimerRef = useRef<number | undefined>(undefined);
   const [chatSide, setChatSide] = useState<"left" | "right">("right");
-  const [nonce, setNonce] = useState(0);
+  const [, setNonce] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [blink, setBlink] = useState(false);
   const [press, setPress] = useState(false);
@@ -174,7 +168,7 @@ export function AssistantRobot() {
     lastFallRef.current = readNum(sessionStorage, FALL_KEY);
     if (startedRef.current !== now) pendingWaveRef.current = null;
     setMini(localStorage.getItem(MINI_KEY) === "1");
-    moveTo(avoidSpans(window.innerWidth, window.innerWidth, blockedSpans()), 0);
+    moveTo(clampX(window.innerWidth, window.innerWidth), 0);
     setMounted(true);
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onMotion = () => {
@@ -367,20 +361,14 @@ export function AssistantRobot() {
       if (waiting && tryPoint(waiting) !== "wait") waiting = null;
       // Step aside when a "Place order" / "Pay" button ends up under Foxy.
       const vw = window.innerWidth;
-      const blocked = blockedSpans();
-      const free = avoidSpans(xRef.current, vw, blocked);
-      setClearance(blocked.some(([l, r]) => free < r + 8 && free + robotWidth(vw) > l - 8));
+      setClearance(floor > 0);
       const protectedRects = Array.from(document.querySelectorAll(AVOID_SELECTOR))
         .filter(el => !el.closest(".robot-root, .assistant-pop"))
         .map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
       setDock(compactDock(vw, window.innerHeight, floor, protectedRects));
       const speech = layerRef.current?.querySelector(".foxy-bubble")?.getBoundingClientRect();
       setBubbleBlocked(Boolean(speech && protectedRects.some(r => speech.left < r.right && speech.right > r.left && speech.top < r.bottom && speech.bottom > r.top)));
-      if (Math.abs(free - xRef.current) > 2 && !BUSY_ACTS.includes(actRef.current) && !dragRef.current && !chatOpen) {
-        freeze();
-        moveTo(free, 0, yRef.current);
-        setNonce((n) => n + 1);
-      }
+
       const done = !!document.querySelector("[data-foxy-done]");
       if (done && !doneSeen) pop("hearts");
       doneSeen = done;
@@ -394,186 +382,15 @@ export function AssistantRobot() {
     };
   }, [mounted, moveTo, freeze, pop, chatOpen]);
 
-  // The little life script.
+  // Keep the launcher anchored. Autonomous drops/walks could move it off screen or
+  // strand it in a hidden animation when a modal or clearance state interrupted it.
   useEffect(() => {
-    if (paused) return;
-    const token: Token = { cancelled: false };
-    const wait = (ms: number) =>
-      new Promise<void>((resolve, reject) => {
-        if (token.cancelled) return reject(new Error("stop"));
-        window.setTimeout(() => (token.cancelled ? reject(new Error("stop")) : resolve()), ms);
-      });
-    const say = async (text: string, ms: number) => {
-      lastBubbleRef.current = Date.now();
-      setBubble(text);
-      await wait(ms);
-      setBubble(null);
-    };
-    const nextLine = () => {
-      if (document.querySelector('[data-robot-avoid="pay"]')) return CHECKOUT_LINE;
-      if (window.location.pathname.startsWith("/product/") && lineRef.current % 2 === 0) {
-        lineRef.current += 1;
-        return PRODUCT_LINE;
-      }
-      lineRef.current += 1;
-      const lines = linesRef.current;
-      return lines[lineRef.current % lines.length] ?? HELLO;
-    };
-    /** Soft hop turn: squash, hop, mirror while small at the top, land. Never a thin spin. */
-    const turnTo = async (d: 1 | -1) => {
-      if (d === dirRef.current) return;
-      setAct("turn");
-      await wait(150);
-      setDir(d);
-      await wait(160);
-    };
-    const gravity = (fromY: number) =>
-      new Promise<void>((resolve) => {
-        let v = 0;
-        let y = fromY;
-        let last = performance.now();
-        const step = (t: number) => {
-          if (token.cancelled) return resolve();
-          const dt = Math.min((t - last) / 1000, 0.05);
-          last = t;
-          v += 2600 * dt;
-          y = Math.min(0, y + v * dt);
-          moveTo(xRef.current, 0, y);
-          if (y >= 0) resolve();
-          else requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      });
-
-    /** Signature move: drop from the top, splash into jelly-water, reform with a springy bounce. */
-    const dropIn = async () => {
-      lastFallRef.current = Date.now();
-      sessionStorage.setItem(FALL_KEY, String(lastFallRef.current));
-      setBubble(null);
-      const vw = window.innerWidth;
-      const x = avoidSpans(pickTarget(xRef.current, vw), vw, blockedSpans());
-      setAct("drop");
-      moveTo(x, 0, -(window.innerHeight + 40));
-      await wait(30);
-      await gravity(yRef.current);
-      setAct("splash");
-      await wait(560);
-      setAct("puddle");
-      await wait(420);
-      setAct("reform");
-      await wait(640);
-      setAct("dizzy");
-      await wait(1000);
-      setAct("wave");
-      setFaceOverride("happy");
-      await say(SPLASH_LINE, 3600);
-      setFaceOverride(null);
-      setAct("idle");
-      await wait(700);
-    };
-
-    const nav = navigator as Navigator & { deviceMemory?: number };
-    const lowEnd = (nav.hardwareConcurrency ?? 8) <= 2 || (nav.deviceMemory ?? 8) <= 2;
-
-    const run = async () => {
-      if (reduced) {
-        setAct("idle");
-        moveTo(avoidSpans(window.innerWidth, window.innerWidth, blockedSpans()), 0);
-        await wait(2500);
-        for (;;) {
-          await say(nextLine(), 4500);
-          await wait(ROBOT_MOTION.bubbleGapMs);
-        }
-      }
-      if (pendingWaveRef.current) {
-        const line = pendingWaveRef.current;
-        pendingWaveRef.current = null;
-        setAct("wave");
-        setFaceOverride("happy");
-        await say(line, 2800);
-        setFaceOverride(null);
-      } else if (pendingPointRef.current !== null) {
-        const d = pendingPointRef.current;
-        pendingPointRef.current = null;
-        await turnTo(d);
-        setAct("point");
-        if (canChat(Date.now(), lastBubbleRef.current)) await say(window.location.pathname.startsWith("/product/") ? PRODUCT_LINE : POINT_LINE, 2800);
-        else await wait(2400);
-      }
-      setAct("idle");
-      await wait(1000);
-      for (;;) {
-        const vw = window.innerWidth;
-        if (!lowEnd && canFall(Date.now(), startedRef.current, lastFallRef.current)) {
-          await dropIn();
-          continue;
-        }
-        const from = xRef.current;
-        const to = reachableTarget(from, wanderTarget(from, vw), vw, blockedSpans());
-        if (Math.abs(to - from) > 4) {
-          const d: 1 | -1 = to >= from ? 1 : -1;
-          await turnTo(d);
-          const distance = Math.abs(to - from);
-          const stride = robotWidth(vw) * 0.28;
-          const ms = Math.max(680, Math.ceil(distance / stride) * 680);
-          setAct("walk");
-          // Distance-driven paw planting: travel, feet, head and tail share one clock.
-          await new Promise<void>((resolve) => {
-            const start = performance.now();
-            const step = (now: number) => {
-              if (token.cancelled) return resolve();
-              const p = Math.min(1, (now - start) / ms);
-              const eased = p * p * (3 - 2 * p);
-              const travelled = distance * eased;
-              const pose = gaitPose(travelled, stride);
-              const el = layerRef.current;
-              if (el) {
-                for (const [name, value] of Object.entries({ "--gait-bob": pose.bob, "--gait-lean": pose.lean, "--paw-l-x": pose.left.x, "--paw-l-y": pose.left.y, "--paw-l-angle": pose.left.angle, "--paw-r-x": pose.right.x, "--paw-r-y": pose.right.y, "--paw-r-angle": pose.right.angle })) {
-                  el.style.setProperty(name, `${value}${name.endsWith("angle") || name.endsWith("lean") ? "deg" : "px"}`);
-                }
-              }
-              moveTo(from + (to - from) * eased, 0);
-              if (p < 1) requestAnimationFrame(step);
-              else resolve();
-            };
-            requestAnimationFrame(step);
-          });
-          if (token.cancelled) return;
-          setAct("land");
-          await wait(340);
-        }
-        const roll = Math.random();
-        if (roll < 0.06) {
-          // A curious sniff and ear twitch, rather than repeated abrupt mirror flips.
-          setAct("sniff");
-          setFaceOverride("curious");
-          await wait(1800);
-          setFaceOverride(null);
-        } else if (roll < 0.12) {
-          setAct("juggle");
-          await wait(2400);
-        } else if (roll < 0.16) {
-          setAct("peek");
-          await wait(2200);
-        } else if (roll < 0.45 && canChat(Date.now(), lastBubbleRef.current)) {
-          setAct("wave");
-          await say(nextLine(), 3200);
-        } else {
-          setAct("idle");
-          await wait(2200 + Math.random() * 2000);
-        }
-      }
-    };
-    run().catch(() => undefined);
-    return () => {
-      token.cancelled = true;
-      freeze();
-      if (yRef.current !== 0 && !dragRef.current && !dragging) moveTo(xRef.current, 0, 0);
-      setAct("idle");
-      setBubble(null);
-      setFaceOverride(null);
-    };
-  }, [paused, nonce, moveTo, freeze, setDir, reduced, dragging]);
+    if (!mounted || dragging) return;
+    moveTo(clampX(window.innerWidth, window.innerWidth), 0, 0);
+    setAct("idle");
+    setFaceOverride(null);
+    setBubble(null);
+  }, [mounted, dragging, moveTo]);
 
   // While the chat is open Foxy sits beside it.
   useEffect(() => {
@@ -713,7 +530,6 @@ export function AssistantRobot() {
       window.clearTimeout(clickTimerRef.current);
       window.clearTimeout(angryTimerRef.current);
       setPress(false);
-      setChatOpen(false);
       foxyChirp("angry");
       setFaceOverride("angry");
       setBubble(ANGRY_LINE);
@@ -721,7 +537,6 @@ export function AssistantRobot() {
         setFaceOverride(null);
         setBubble((b) => (b === ANGRY_LINE ? null : b));
       }, 2600);
-      return;
     }
     foxyChirp("pet");
     if (chatOpen) {
@@ -733,10 +548,8 @@ export function AssistantRobot() {
     setPress(true);
     pop("sparkles");
     window.clearTimeout(clickTimerRef.current);
-    clickTimerRef.current = window.setTimeout(() => {
-      setPress(false);
-      setChatOpen(true);
-    }, 260);
+    setChatOpen(true);
+    clickTimerRef.current = window.setTimeout(() => setPress(false), 260);
   };
 
   const minimise = (value: boolean) => {
@@ -774,13 +587,13 @@ export function AssistantRobot() {
   // Keep the moving layer mounted: replacing it used to lose its transform and jump to x=0.
   return (
     <>
-      {compact && dock && (
+      {compact && (
       <button
         type="button"
         onClick={() => window.dispatchEvent(new Event(ASSISTANT_OPEN_EVENT))}
         aria-label={`Show ${BRAND.short} assistant`}
         title="Show Foxy"
-        style={{ left: dock.left, top: dock.top, right: "auto", bottom: "auto" }}
+        style={dock ? { left: dock.left, top: dock.top, right: "auto", bottom: "auto" } : undefined}
         className="foxy-mini pointer-events-auto fixed bottom-3 right-3 z-30 flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <MiniFace festive={Boolean(season)} />

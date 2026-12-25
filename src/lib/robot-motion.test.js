@@ -3,15 +3,15 @@ import { avoidSpans, canChat, canFall, canPoint, clampX, compactDock, gaitPose, 
 
 describe("Foxy mascot", () => {
   it("never climbs into the middle of the page when both bottom corners are protected", () => {
-    expect(compactDock(856, 755, 0, [{ left: 0, right: 856, top: 620, bottom: 755 }])).toBeNull();
+    expect(compactDock(856, 755, 0, [{ left: 0, right: 856, top: 620, bottom: 755 }])).toEqual({ left: 800, top: 699 });
   });
   it("keeps its compact control above the purchase floor and away from prices", () => {
     const dock = compactDock(390, 674, 100, [{ left: 300, right: 390, top: 500, bottom: 574 }]);
     expect(dock).toEqual({ left: 12, top: 518 });
     expect(dock.top + 44).toBeLessThan(574);
   });
-  it("does not put a compact control on a completely protected surface", () => {
-    expect(compactDock(320, 674, 0, [{ left: 0, right: 320, top: 0, bottom: 674 }])).toBeNull();
+  it("never removes the chat entry when both corners are occupied", () => {
+    expect(compactDock(320, 674, 0, [{ left: 0, right: 320, top: 0, bottom: 674 }])).toEqual({ left: 264, top: 618 });
   });
   it("uses short walking bouts rather than crossing the entire screen", () => {
     expect(wanderTarget(600, 1280, () => 0.8)).toBeCloseTo(734.64);
