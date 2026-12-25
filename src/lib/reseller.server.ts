@@ -371,7 +371,9 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
         delivery_method: "email_manual",
         max_per_order: 100,
         status: "active",
-        shop_published: true,
+        // New arrivals wait in Admin › Product management › New products until the owner publishes them.
+        shop_published: false,
+        review_pending: true,
         shop_order: 100 + order++,
       }).select("id").single();
       if (e) throw new Error(e.message);

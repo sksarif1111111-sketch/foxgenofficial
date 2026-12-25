@@ -39,12 +39,34 @@ export default function AssistantChatPopup({ onClose, side = "right" }: { onClos
     setThreadId(id);
   };
 
+  // Phone keyboards shrink only the visible area, so keep the whole window (and its Close button) inside it.
+  const popRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const el = popRef.current;
+    if (!vv || !el) return;
+    const fit = () => {
+      const keyboard = vv.scale < 1.05 && vv.height < window.innerHeight - 120;
+      el.style.top = keyboard ? `${Math.round(vv.offsetTop + 8)}px` : "";
+      el.style.bottom = keyboard ? "auto" : "";
+      el.style.height = keyboard ? `${Math.round(vv.height - 16)}px` : "";
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+    };
+  }, []);
+
   return (
     <div
+      ref={popRef}
       role="dialog"
       aria-label="Foxy, FOXGEN assistant chat"
       data-side={side}
-      className={`assistant-pop fixed bottom-[86px] z-[60] ${side === "left" ? "left-4" : "right-4"} flex h-[min(400px,calc(100dvh-112px))] w-[min(320px,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-lift sm:bottom-[124px] sm:h-[min(520px,calc(100dvh-150px))] sm:w-[370px]`}
+      className={`assistant-pop fixed bottom-[86px] z-[60] ${side === "left" ? "left-4" : "right-4"} flex w-[min(320px,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-lift sm:w-[370px]`}
     >
       <div className="flex items-center gap-3 border-b border-border bg-accent/60 px-4 py-3">
         <span className="relative flex size-9 items-center justify-center">
@@ -55,10 +77,10 @@ export default function AssistantChatPopup({ onClose, side = "right" }: { onClos
           <span className="title-4 block font-bold">Foxy</span>
           <span className="caption-4 block text-muted-foreground">Usually replies in seconds</span>
         </span>
-        <Button type="button" variant="ghost" size="icon" onClick={reset} aria-label="Start a new chat" title="New chat" className="size-9 shrink-0 text-muted-foreground">
+        <Button type="button" variant="ghost" size="icon" onClick={reset} aria-label="Start a new chat" title="New chat" className="size-11 shrink-0 text-muted-foreground">
           <ArrowCounterClockwise size={18} weight="bold" />
         </Button>
-        <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close chat" className="size-9 shrink-0 text-muted-foreground">
+        <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close chat" title="Close" className="size-11 shrink-0 text-muted-foreground">
           <X size={18} weight="bold" />
         </Button>
       </div>

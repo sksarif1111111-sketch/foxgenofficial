@@ -17,9 +17,25 @@ export function brandFamily(name: string): string {
 
 export const adminCanBuy = (row: Row) => row["availability"] === "in_stock" && (row["stock_mode"] !== "tracked" || Number(row["stock_quantity"] ?? 0) > 0);
 
-/** In-stock products shown in the store first, hidden in-stock ones next, out-of-stock after, archived last; inside each part the same brand stays together. */
+export type AdminProductGroup = "new" | "published" | "unpublished" | "archived";
+
+/** Which Product management box a product belongs to. New reseller arrivals wait in "new" until the owner decides. */
+export function adminProductGroup(row: Row): AdminProductGroup {
+  if (row["status"] === "archived") return "archived";
+  if (row["shop_published"] === true) return "published";
+  return row["review_pending"] === true ? "new" : "unpublished";
+}
+
+/** Not published although the reseller can deliver it right now. */
+export const resellerStockWaiting = (row: Row) => adminProductGroup(row) === "unpublished" && Boolean(row["reseller_product_id"]) && adminCanBuy(row);
+
+/** Published products on top, unpublished ones below, archived last; in each part in-stock comes first and the same brand stays together. */
 export function orderAdminProducts<T extends Row>(rows: T[]): T[] {
-  const part = (row: T) => row["status"] === "archived" ? 3 : !adminCanBuy(row) ? 2 : row["shop_published"] === false ? 1 : 0;
+  const part = (row: T) => {
+    const group = adminProductGroup(row);
+    if (group === "archived") return 4;
+    return (group === "published" ? 0 : 2) + (adminCanBuy(row) ? 0 : 1);
+  };
   const category = (name: string) => { const i = STORE_CATEGORIES.findIndex((c) => c.id === categoryOf(name)); return i < 0 ? STORE_CATEGORIES.length : i; };
   const items = rows.map((row, index) => {
     const name = String(row["name"] ?? "");

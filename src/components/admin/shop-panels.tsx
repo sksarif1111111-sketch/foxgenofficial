@@ -1,5 +1,5 @@
 import { walletUsd } from "@/lib/wallet-rate";
-import { orderAdminProducts } from "@/lib/admin-product-order";
+import { adminProductGroup, orderAdminProducts, resellerStockWaiting } from "@/lib/admin-product-order";
 import { ProductPasteSetup } from "@/components/admin/product-setup";
 import { buildProductPayload, publishedStatus, type ProductIssue } from "@/lib/product-form";
 import { orderSourceLabel, supplierLabel } from "@/lib/product-source";
@@ -36,6 +36,7 @@ import {
   shopSendDelivery,
   shopSendTelegramDelivery,
   shopSetProductState,
+  shopReviewNewProducts,
   shopSetupAllProducts,
   shopDeleteProduct,
   shopSummary,
@@ -644,10 +645,12 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
   const fSave = useServerFn(shopSaveProduct);
   const fDuplicate = useServerFn(shopDuplicateProduct);
   const fState = useServerFn(shopSetProductState);
+  const fReview = useServerFn(shopReviewNewProducts);
+  const [view, setView] = useState<"all" | "published" | "unpublished" | "stock" | "new">("all");
   const fDeleteProduct = useServerFn(shopDeleteProduct);
   const fMethods = useServerFn(shopPaymentMethods);
   const [query, setQuery] = useState("");
-  const [sourceFilter, setSourceFilter] = useState<"all" | "manual" | "api" | "unpublished" | "featured">("all");
+  const [sourceFilter, setSourceFilter] = useState<"all" | "manual" | "api" | "featured">("all");
   const fSaveMethod = useServerFn(shopSavePaymentMethod);
 
   const [rows, setRows] = useState<Row[]>([]);
@@ -682,13 +685,18 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
     const q = query.trim().toLowerCase();
     return orderAdminProducts(rows.filter((row) => {
       if (q && !String(row["name"] ?? "").toLowerCase().includes(q)) return false;
+      // New reseller arrivals wait in their own box and stay out of every other list.
+      const group = adminProductGroup(row);
+      if ((group === "new") !== (view === "new")) return false;
+      if (view === "published" && group !== "published") return false;
+      if (view === "unpublished" && group !== "unpublished") return false;
+      if (view === "stock" && !resellerStockWaiting(row)) return false;
       if (sourceFilter === "manual") return !row["reseller_product_id"];
       if (sourceFilter === "api") return Boolean(row["reseller_product_id"]);
       if (sourceFilter === "featured") return row["featured"] === true;
-      if (sourceFilter === "unpublished") return row["shop_published"] !== true;
       return true;
     }));
-  }, [rows, query, sourceFilter]);
+  }, [rows, query, sourceFilter, view]);
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     if(actionLock.current)return;actionLock.current=true;setBusy(true);
@@ -806,17 +814,36 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
     } finally {actionLock.current=false;setBusy(false);}
   };
 
-  const stats = useMemo(() => {
-    const live = rows.filter((row) => row["status"] !== "archived");
-    const canBuy = (row: Row) => row["availability"] === "in_stock" && (row["stock_mode"] !== "tracked" || Number(row["stock_quantity"] ?? 0) > 0);
-    const published = live.filter((row) => row["shop_published"] === true);
+  const tabs = useMemo(() => {
+    const count = (test: (row: Row) => boolean) => rows.filter(test).length;
     return [
-      ["Products", live.length],
-      ["Published", published.length],
-      ["Out of stock", published.filter((row) => !canBuy(row)).length],
-      ["Hidden", live.length - published.length],
+      ["all", "All products", count((row) => adminProductGroup(row) !== "new"), "bg-card"],
+      ["published", "Published", count((row) => adminProductGroup(row) === "published"), "admin-row-published"],
+      ["unpublished", "Not published", count((row) => adminProductGroup(row) === "unpublished"), "admin-row-unpublished"],
+      ["stock", "Not published, reseller has stock", count(resellerStockWaiting), "admin-row-unpublished"],
+      ["new", "New reseller products", count((row) => adminProductGroup(row) === "new"), "admin-row-new"],
     ] as const;
   }, [rows]);
+  const waitingIds = useMemo(() => rows.filter((row) => adminProductGroup(row) === "new").map((row) => String(row["id"])), [rows]);
+
+  /** Publish / Keep hidden for a product waiting in the New box; the usual Published/Hidden switch for the rest. */
+  const storeControl = (row: Row) => {
+    const id = String(row["id"]);
+    const published = row["shop_published"] === true;
+    if (adminProductGroup(row) === "new") return (
+      <div className="flex shrink-0 flex-col gap-1.5">
+        <Button type="button" disabled={busy} className="h-9 px-3 text-xs font-bold" onClick={() => void act(() => fReview({ data: { ids: [id], publish: true } }), "Product published to the store and bot.")}>Publish</Button>
+        <Button type="button" variant="outline" disabled={busy} className="h-9 px-3 text-xs font-medium" onClick={() => void act(() => fReview({ data: { ids: [id], publish: false } }), "Kept hidden. You can find it under Not published.")}>Keep hidden</Button>
+      </div>
+    );
+    return (
+      <Button variant="ghost" type="button" disabled={busy}
+        className={`h-8 shrink-0 rounded-full px-3 text-xs font-semibold ${published ? "bg-success/15 text-success" : "bg-destructive/10 text-destructive"}`}
+        onClick={() => void act(() => fState({ data: { id, shop_published: !published } }), published ? "Product hidden from the store and bot." : "Product published to the store and bot.")}>
+        {published ? "Published" : "Not published"}
+      </Button>
+    );
+  };
 
   const rowMenu = (row: Row, large: boolean) => {
     const id = String(row["id"]);
@@ -854,19 +881,29 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
         </Button>
       </div>
 
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {stats.map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-border bg-card px-4 py-3 shadow-soft">
-            <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
-            <dd className="mt-0.5 text-2xl font-bold tabular-nums">{loading ? "–" : value}</dd>
-          </div>
+      <div role="group" aria-label="Product lists" className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+        {tabs.map(([id, label, value, tone]) => (
+          <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}
+            className={`rounded-xl border px-3 py-3 text-left shadow-soft transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone} ${view === id ? "ring-2 ring-primary" : "border-border"} ${id === "new" ? "col-span-2 lg:col-span-1" : ""}`}>
+            <span className="block text-xs font-medium leading-snug text-muted-foreground">{label}</span>
+            <span className="mt-0.5 block text-2xl font-bold tabular-nums text-foreground">{loading ? "–" : value}</span>
+          </button>
         ))}
-      </dl>
+      </div>
+      {view === "new" && (
+        <div className="admin-row-new flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
+          <p className="min-w-0 flex-1 basis-56 text-sm text-foreground">New reseller products wait here and are not shown in the store or bot yet. <strong>Publish</strong> puts a product live straight away.</p>
+          <Button type="button" disabled={busy || !waitingIds.length} className="h-11 font-bold" onClick={() => {
+            if (!window.confirm(`Publish all ${waitingIds.length} new product(s) to the website and Telegram bot now?`)) return;
+            void act(async () => { for (let i = 0; i < waitingIds.length; i += 500) await fReview({ data: { ids: waitingIds.slice(i, i + 500), publish: true } }); }, "All new products published.");
+          }}>Publish all ({waitingIds.length})</Button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products" aria-label="Search products" className="h-11 min-w-0 basis-full rounded-lg border border-input bg-background px-3 text-base sm:flex-1 sm:basis-auto sm:text-sm" />
         <div className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
-          {([["all", "All"], ["manual", "Store managed"], ["api", "Supplier API"], ["featured", "Featured"], ["unpublished", "Hidden"]] as const).map(([id, label]) => (
+          {([["all", "All"], ["manual", "Store managed"], ["api", "Supplier API"], ["featured", "Featured"]] as const).map(([id, label]) => (
             <Button variant="ghost" key={id} type="button" onClick={() => setSourceFilter(id)} className={`h-8 rounded-md px-3 text-xs font-medium ${sourceFilter === id ? "bg-card shadow-soft" : "text-muted-foreground hover:text-foreground"}`}>
               {label}
             </Button>
@@ -886,7 +923,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
           const tracked = row["stock_mode"] === "tracked";
           const inStock = row["availability"] === "in_stock" && (!tracked || Number(row["stock_quantity"] ?? 0) > 0);
           return (
-            <li key={id} className={`rounded-xl border border-border bg-card p-3 shadow-soft ${archived ? "opacity-60" : ""}`}>
+            <li key={id} data-group={adminProductGroup(row)} className={`admin-row-${adminProductGroup(row)} rounded-xl border p-3 shadow-soft ${archived ? "border-border opacity-60" : ""}`}>
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
                 <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-lg">
                   {row["image_url"] || row["logo_url"] ? <img src={String(row["image_url"] || row["logo_url"])} alt="" loading="lazy" className="size-9 object-contain" /> : String(row["emoji"] ?? "") || String(row["name"]).charAt(0)}
@@ -896,15 +933,11 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">{api ? (row["own_stock"] === true ? "Supplier API · my stock" : "Supplier API") : "Store managed"} · {String(row["status"])}{row["duration_label"] ? ` · ${String(row["duration_label"])}` : ""}</p>
                   <ProductSource row={row} />
                 </div>
-                <Button variant="ghost" type="button" disabled={busy}
-                  className={`h-8 shrink-0 rounded-full px-3 text-xs font-medium ${published ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
-                  onClick={() => void act(() => fState({ data: { id, shop_published: !published } }), published ? "Product hidden from the store and bot." : "Product published to the store and bot.")}>
-                  {published ? "Published" : "Hidden"}
-                </Button>
+                {storeControl(row)}
               </div>
               <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                 {([["USDT", row["price_usdt"] == null ? "—" : Number(row["price_usdt"]).toFixed(2)], ["INR", row["display_price_inr"] == null ? "—" : `₹${Number(row["display_price_inr"]).toFixed(2)}`], ["Stars", row["price_stars"] == null ? "—" : String(row["price_stars"])]] as const).map(([label, value]) => (
-                  <div key={label} className="rounded-lg bg-muted/60 px-2 py-1.5">
+                  <div key={label} className="rounded-lg bg-background/70 px-2 py-1.5">
                     <dt className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</dt>
                     <dd className="text-sm font-bold tabular-nums">{value}</dd>
                   </div>
@@ -938,7 +971,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
               const tracked = row["stock_mode"] === "tracked";
               const inStock = row["availability"] === "in_stock" && (!tracked || Number(row["stock_quantity"] ?? 0) > 0);
               return (
-                <tr key={id} className={`align-middle transition-colors hover:bg-muted/30 ${archived ? "opacity-60" : ""}`}>
+                <tr key={id} data-group={adminProductGroup(row)} className={`admin-row-${adminProductGroup(row)} align-middle ${archived ? "opacity-60" : ""}`}>
                   <td className="px-4 py-3">
                     <button type="button" disabled={busy} onClick={() => edit(row)} className="flex w-full min-w-0 items-center gap-3 text-left">
                       <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-base">
@@ -963,11 +996,7 @@ export function ShopProductsPanel({ notify }: { notify: Notify }) {
                     {tracked && <p className="mt-1 text-xs text-muted-foreground">{String(row["stock_quantity"] ?? 0)} left</p>}
                   </td>
                   <td className="px-4 py-3">
-                    <Button variant="ghost" type="button" disabled={busy}
-                      className={`h-8 rounded-full px-3 text-xs font-semibold ${published ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
-                      onClick={() => void act(() => fState({ data: { id, shop_published: !published } }), published ? "Product hidden from the store and bot." : "Product published to the store and bot.")}>
-                      {published ? "Published" : "Hidden"}
-                    </Button>
+                    {storeControl(row)}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1.5">

@@ -668,7 +668,8 @@ export function AssistantRobot() {
     const dx = e.clientX - d.px;
     const dy = e.clientY - d.py;
     if (!d.moved) {
-      if (Math.hypot(dx, dy) < 7) return;
+      // A finger wobbles while tapping: only a clear pull counts as picking Foxy up.
+      if (Math.hypot(dx, dy) < (e.pointerType === "mouse" ? 7 : 16)) return;
       d.moved = true;
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
       setDragging(true);

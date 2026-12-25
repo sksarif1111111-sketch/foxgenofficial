@@ -1392,8 +1392,10 @@ main > section.bg-card, footer {
 /* ---------- Foxy, generated mascot pieces + SVG effects; transform + opacity only ----------
    data-act (what it does) and data-face (expression) on .robot-root swap the rules below. */
 .robot-root { will-change: transform; --ex: 0px; --ey: 0px; bottom: calc(var(--foxy-floor, 0px) + 8px); }
-.assistant-pop { bottom: calc(var(--foxy-floor, 0px) + 96px); }
-@media (width >= 640px) { .assistant-pop { bottom: calc(var(--foxy-floor, 0px) + 124px); } }
+/* The window always fits between the top of the screen and Foxy, so its Close button never leaves the screen. */
+.assistant-pop { bottom: calc(var(--foxy-floor, 0px) + 96px); height: min(400px, calc(100dvh - var(--foxy-floor, 0px) - 108px)); min-height: 0; }
+@media (width >= 640px) { .assistant-pop { bottom: calc(var(--foxy-floor, 0px) + 124px); height: min(520px, calc(100dvh - var(--foxy-floor, 0px) - 136px)); } }
+.foxy-hide::after { content: ""; position: absolute; inset: -10px; }
 .robot-hit { cursor: grab; transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .robot-root[data-act="held"] .robot-hit { cursor: grabbing; }
 .robot-hit:hover { transform: scale(1.08); }
@@ -2433,3 +2435,9 @@ body::before {
   .rewards-header .rewards-gift-art { width: 120px; height: 120px; }
 }
 @media (width < 360px) { .support-guide-art { display: none; } .secondary-art-header { padding-right: 24px; } }
+
+/* Admin › Product management: soft row colours. Published = green, not published = red, new reseller arrival = blue. */
+.admin-row-published { background: color-mix(in oklab, var(--success) 13%, var(--card)); border-color: color-mix(in oklab, var(--success) 30%, var(--border)); }
+.admin-row-unpublished { background: color-mix(in oklab, var(--destructive) 10%, var(--card)); border-color: color-mix(in oklab, var(--destructive) 26%, var(--border)); }
+.admin-row-new { background: color-mix(in oklab, var(--primary) 12%, var(--card)); border-color: color-mix(in oklab, var(--primary) 30%, var(--border)); }
+.admin-row-archived { background: var(--card); }

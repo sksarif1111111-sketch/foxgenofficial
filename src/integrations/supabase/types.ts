@@ -1757,6 +1757,7 @@ export type Database = {
           requirements: NonNullable<Json>
           requires_buyer_email: boolean
           reseller_product_id: string | null
+          review_pending: boolean
           shop_order: number
           shop_published: boolean
           short_description: string | null
@@ -1827,6 +1828,7 @@ export type Database = {
           requirements?: NonNullable<Json>
           requires_buyer_email?: boolean
           reseller_product_id?: string | null
+          review_pending?: boolean
           shop_order?: number
           shop_published?: boolean
           short_description?: string | null
@@ -1896,6 +1898,7 @@ export type Database = {
           requirements?: NonNullable<Json>
           requires_buyer_email?: boolean
           reseller_product_id?: string | null
+          review_pending?: boolean
           shop_order?: number
           shop_published?: boolean
           short_description?: string | null

@@ -415,7 +415,7 @@ export const shopSetProductState = createServerFn({ method: "POST" }).middleware
   .handler(async ({ data }) => {
     const { db, logActivity } = await import("@/lib/hub.server");
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    if (data.shop_published !== undefined) patch["shop_published"] = data.shop_published;
+    if (data.shop_published !== undefined) { patch["shop_published"] = data.shop_published; patch["review_pending"] = false; }
     if (data.featured !== undefined) patch["featured"] = data.featured;
     if (data.status) patch["status"] = data.status;
     // Bringing back a product whose reseller was removed makes it the owner's own stock, or it would be hidden again at once.
@@ -429,6 +429,25 @@ export const shopSetProductState = createServerFn({ method: "POST" }).middleware
     if (error) throw new Error("Could not update this product.");
     await logActivity("shop", "Product state changed", "success", `${data.id} ${JSON.stringify(patch)}`);
     return { ok: true };
+  });
+
+/** Clears new reseller products from the waiting box: publish them straight away, or keep them hidden. */
+export const shopReviewNewProducts = createServerFn({ method: "POST" }).middleware([requireAdminPassword])
+  .inputValidator((input: unknown) => z.object({ ids: z.array(z.string().uuid()).min(1).max(500), publish: z.boolean() }).parse(input))
+  .handler(async ({ data }) => {
+    const { db, logActivity } = await import("@/lib/hub.server");
+    const { data: waiting, error: readError } = await db.from("products").select("id, price_usdt, price_inr").in("id", data.ids).eq("review_pending", true).eq("shop_published", false).neq("status", "archived").eq("supplier_removed", false);
+    if (readError) throw new Error("Could not read the new products. Please retry.");
+    const rows = waiting ?? [];
+    if (!rows.length) return { ok: true, updated: 0 };
+    const ids = rows.map((row) => row.id);
+    const patch = { review_pending: false, updated_at: new Date().toISOString(), ...(data.publish ? { shop_published: true } : {}) };
+    const { error } = await db.from("products").update(patch).in("id", ids).eq("review_pending", true);
+    if (error) throw new Error("Could not update the new products. Please retry.");
+    // The "New product" bot notice was skipped while the product was hidden; queue it now that it is live.
+    if (data.publish) await db.from("reseller_notice_events").insert(rows.map((row) => ({ product_id: row.id, kind: "product_new", new_usd: row.price_usdt, new_inr: row.price_inr })));
+    await logActivity("shop", data.publish ? "New products published" : "New products kept hidden", "success", `${ids.length} product(s)`);
+    return { ok: true, updated: ids.length };
   });
 
 /** Permanently deletes a product that has never been ordered; ordered products must be archived instead. */
