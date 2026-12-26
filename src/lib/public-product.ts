@@ -26,6 +26,29 @@ const DELIVERY = /\bdeliver(?:y|ed|ies)?\b|\barrives?\b/i;
 const speedClaim = (text: string) => SPEED.test(text) && DELIVERY.test(text);
 const PAYMENT_REVIEW = "We check your payment before delivery.";
 
+/** Letters that English product copy never uses: Vietnamese-only letters and tone marks, and non-Latin scripts. */
+const FOREIGN = /[ăđơưĂĐƠƯ\u1EA0-\u1EF9\u0300-\u036F\u0400-\u04FF\u0590-\u06FF\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/u;
+/** A supplier selling to other sellers (bulk pricing, reseller API, private contact), which is not an offer of this store. */
+const SUPPLIER_PROMO = /\bspecial pricing\b|\b(?:bulk|wholesale)\b[^.\n]*\b(?:orders?|pric\w*|discounts?|contact)\b|\breseller api\b|liên hệ riêng/i;
+/** Shown once where untranslated supplier lines were hidden, so a buyer knows conditions exist and can ask before paying. */
+export const SUPPLIER_CONDITIONS_NOTE = "More conditions apply to this product. Please ask support for the details before you buy.";
+
+/**
+ * Display only: hides supplier sales pitches, replaces untranslated foreign-language lines with one notice
+ * (never a guessed translation) and drops a long paragraph that repeats word for word. The saved text is untouched.
+ */
+function customerLines(lines: string[]): string[] {
+  const seen = new Set<string>();
+  let noted = false;
+  return lines.flatMap((line) => {
+    if (SUPPLIER_PROMO.test(line)) return [];
+    if (FOREIGN.test(line)) { if (noted) return []; noted = true; return [SUPPLIER_CONDITIONS_NOTE]; }
+    const key = line.replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
+    if (key.length >= 40) { if (seen.has(key)) return []; seen.add(key); }
+    return [line];
+  });
+}
+
 /** Preserve approved facts and prose. Replace fulfilment-speed claims, not restrictions or tool automation features. */
 export function publicProductText(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -33,7 +56,7 @@ export function publicProductText(value: unknown): string | null {
   if (/^\s*[\[{]/.test(value)) {
     try { JSON.parse(value); return null; } catch { /* Normal prose with brackets is allowed. */ }
   }
-  return value.split(/\r\n?|\n/).flatMap((line) => {
+  return customerLines(value.split(/\r\n?|\n/)).flatMap((line) => {
     // This is customer prose, not raw supplier configuration. Do not guess that an
     // unfamiliar heading (Rules / Warranty void if / Full access) is private data.
     if (/^[^\p{L}]*delivery type\s*:/iu.test(line)) return [PAYMENT_REVIEW];

@@ -64,3 +64,36 @@ describe("public product response boundary", () => {
     expect(publicProductText(text)).toBe(text);
   });
 });
+
+describe("supplier text shown to customers", () => {
+  const supplier = [
+    "✔️ Format: Email | Password | 2FA",
+    "✔️ Lưu ý:",
+    "✔️ Khách login dính Device vui lòng sử dụng tab ẩn danh + proxy",
+    "✔️ 📦 Cần số lượng lớn liên hệ riêng cho em.",
+    "💰 Special Pricing for Bulk Orders",
+    "✔️ 💼 Bulk / Reseller API: Automate redemptions via example.test/docs",
+    "• Warranty: 1 Month",
+    "• Please check the account immediately after receiving it.",
+    "• Please check the account immediately after receiving it.",
+    "• After 30 minutes, no claims or complaints will be accepted (applies to all buyers & resellers).",
+  ].join("\n");
+  const shown = publicProductText(supplier);
+  it("hides untranslated foreign-language lines behind one notice and never guesses a translation", () => {
+    expect(shown).not.toMatch(/Lưu ý|Khách|liên hệ/);
+    expect(shown.split("More conditions apply to this product.").length).toBe(2);
+  });
+  it("removes supplier sales pitches but keeps real conditions and restrictions", () => {
+    expect(shown).not.toMatch(/Special Pricing|Reseller API/);
+    expect(shown).toContain("Format: Email | Password | 2FA");
+    expect(shown).toContain("Warranty: 1 Month");
+    expect(shown).toContain("no claims or complaints will be accepted");
+  });
+  it("shows a repeated paragraph once", () => {
+    expect(shown.split("Please check the account immediately").length).toBe(2);
+  });
+  it("leaves ordinary English text exactly as written", () => {
+    const english = "Use your own email.\nCafé and naïve spellings stay.\nShort line\nShort line";
+    expect(publicProductText(english)).toBe(english);
+  });
+});
