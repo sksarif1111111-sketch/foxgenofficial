@@ -85,6 +85,25 @@ test("supplier text cut at a fixed length never leaves half an emoji, which the 
   expect(JSON.stringify(cut)).not.toContain("\\ud83d");
 });
 
+test("approved English content and 25-day warranty survive supplier refresh while price and stock still follow", async () => {
+  const before = { ...store[0] };
+  const feed = globalThis.fetch;
+  Object.assign(store[0], { supplier_content_locked: true, description: 'Approved English instructions', short_description: 'Email | Password | 2FA', duration_label: '1 Month', warranty_label: '25 Days' });
+  globalThis.fetch = async () => Response.json([{ id: 1, name: 'Gemini Plus 6 months', api_price: 0.5, currency: 'USD', stock: 0, description: 'Supplier replacement', duration_label: '2 Months', warranty_label: '1 Month', public_instructions: 'Supplier instructions' }]);
+  try {
+    await syncSuppliers('manual', 'custom');
+    const write = state.writes.find(w => w.table === 'products');
+    expect(write.patch).toMatchObject({ price_usdt: 0.65, stock_quantity: 0 });
+    for (const key of ['description', 'short_description', 'installation_instructions', 'features', 'extra_sections', 'duration_label', 'warranty_label']) expect(write.patch).not.toHaveProperty(key);
+    expect({ ...store[0], ...write.patch }).toMatchObject({ description: 'Approved English instructions', duration_label: '1 Month', warranty_label: '25 Days' });
+    expect(state.writes.find(w => w.table === 'crm_products').patch.description).toBe('Supplier replacement');
+  } finally {
+    globalThis.fetch = feed;
+    Object.keys(store[0]).forEach(k => delete store[0][k]);
+    Object.assign(store[0], before);
+  }
+});
+
 test("a new supplier product with no usable price is not listed, so nothing appears at a price of zero", async () => {
   const feed = globalThis.fetch;
   globalThis.fetch = async () => Response.json([{ id: 2, name: "No price product", stock: 4 }, { id: 3, name: "Priced product", unit_price_cents: 250, stock: 4 }]);

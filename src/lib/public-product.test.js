@@ -17,7 +17,7 @@ const fixture = {
   delivery_method: "email_manual", extra_sections: [{ title: "Support", text: "Contact the store" }],
 };
 const markers = ["INTERNAL_ID_FIXTURE", "INTERNAL_RATE_FIXTURE", "INTERNAL_CONFIG_FIXTURE", "PRIVATE_NESTED_FIXTURE"];
-const internals = { service_id: markers[0], supplier_rate: markers[1], config: { password: markers[3] } };
+const internals = { service_id: markers[0], supplier_rate: markers[1], config: { password: markers[3] }, supplier_content_locked: true, supplier_original_description: markers[2] };
 
 describe("public product response boundary", () => {
   for (const source of ["manual", "reseller"]) it(`${source} fixture keeps plan, restrictions, prices and purchasing while omitting every internal field`, () => {
@@ -30,6 +30,8 @@ describe("public product response boundary", () => {
     };
     const before = JSON.stringify(row);
     const p = toCatalogProduct(shapeProduct(row, "website"));
+    expect(p).not.toHaveProperty("supplier_content_locked");
+    expect(p).not.toHaveProperty("supplier_original_description");
     const serialized = JSON.stringify(p);
     const rendered = JSON.stringify(productSections(p));
     for (const marker of markers) { expect(serialized.includes(marker)).toBe(false); expect(rendered.includes(marker)).toBe(false); }

@@ -256,7 +256,7 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
     unsaved[supplier] = (unsaved[supplier] ?? 0) + 1;
     console.error("supplier product not saved", supplier, reason.slice(0, 120));
   };
-  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, own_stock, price_usdt, price_inr, margin_override, markup_fixed, markup_fixed_inr, name, stock_mode, stock_quantity, availability, description, short_description, installation_instructions, features, extra_sections, duration_label, warranty_label").not("reseller_product_id", "is", null).order("id").range(from, to));
+  const storeRows = await resellerRows((from, to) => db.from("products").select("id, reseller_product_id, supplier_removed, own_stock, supplier_content_locked, price_usdt, price_inr, margin_override, markup_fixed, markup_fixed_inr, name, stock_mode, stock_quantity, availability, description, short_description, installation_instructions, features, extra_sections, duration_label, warranty_label").not("reseller_product_id", "is", null).order("id").range(from, to));
   // A product's own percentage, set by the owner, wins over its reseller's general percentage.
   const ownMargin = new Map((storeRows ?? []).filter(r => r.margin_override != null).map((r) => [r.reseller_product_id as string, Number(r.margin_override)]));
   // The owner's own price is kept as a fixed difference above cost and wins over every percentage.
@@ -324,12 +324,14 @@ async function syncSuppliersLocked(trigger: "manual" | "auto", only?: SupplierId
       name: wellFormedText(String(p.name).slice(0, 200)),
       ...supplierStock,
       updated_at: now,
-      ...(p.description !== undefined ? { description: plainText(p.description), short_description: plainText(p.description, 160) } : {}),
-      ...(p.delivery_instruction !== undefined ? { installation_instructions: plainText(p.delivery_instruction) } : {}),
-      ...(p.features !== undefined ? { features: p.features } : {}),
-      ...(p.extra_sections !== undefined ? { extra_sections: p.extra_sections } : {}),
-      ...(p.duration_label !== undefined ? { duration_label: p.duration_label } : {}),
-      ...(p.warranty_label !== undefined ? { warranty_label: p.warranty_label } : {}),
+      ...(current?.supplier_content_locked ? {} : {
+        ...(p.description !== undefined ? { description: plainText(p.description), short_description: plainText(p.description, 160) } : {}),
+        ...(p.delivery_instruction !== undefined ? { installation_instructions: plainText(p.delivery_instruction) } : {}),
+        ...(p.features !== undefined ? { features: p.features } : {}),
+        ...(p.extra_sections !== undefined ? { extra_sections: p.extra_sections } : {}),
+        ...(p.duration_label !== undefined ? { duration_label: p.duration_label } : {}),
+        ...(p.warranty_label !== undefined ? { warranty_label: p.warranty_label } : {}),
+      }),
     };
     if (current) {
       const oldUsd = Number(current.price_usdt), oldInr = Number(current.price_inr);

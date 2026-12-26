@@ -1,0 +1,3 @@
+ALTER TABLE public.products ADD COLUMN supplier_content_locked boolean NOT NULL DEFAULT false, ADD COLUMN supplier_original_description text;
+COMMENT ON COLUMN public.products.supplier_content_locked IS 'Owner-approved product content: supplier sync must not replace customer descriptions, instructions, duration or warranty.';
+COMMENT ON COLUMN public.products.supplier_original_description IS 'Original supplier description retained for internal review only; never included in public product DTOs.';

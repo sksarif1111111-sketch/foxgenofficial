@@ -5,7 +5,9 @@
 - [x] 3 Popup "Copy Coupon & Shop Now", honest copy result, session reminder at checkout, four-row coupon summary (signed-in check, no order placed).
 - [x] 4 Christmas → Winter → normal phases from the live coupon; popup wording/art and Santa hats follow; clock checks for 2 Jan and 12 Jan.
 - [x] 5 Footer labels and assistant label use FOXY AI HUB.
-- [ ] 2 Product descriptions: display-time cleanup done; approved English rewrite, sync protection and the full section layout wait on the owner's answer (see .lovable/reviews/master-prompt-dec26.md).
+- [x] Save approved ChatGPT Plus English description and 25-day warranty; original retained internally. Browser detail check and 30 focused tests pass (supplier mocks run separately).
+- [ ] Publish supplier content protection — saved data is shared live, but published sync must receive the new safeguard.
+- [ ] 2 Product descriptions: display-time cleanup done; broader section layout remains outside this single-product approval.
 - [ ] 6 Delivery wording: reviewed, flags listed in the review file; changes wait on the owner.
 - [ ] 7 Product page refinement: the owner's message was cut off at "Only display genuine"; waits on the rest.
 

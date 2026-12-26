@@ -1766,6 +1766,8 @@ export type Database = {
           status: string
           stock_mode: string
           stock_quantity: number | null
+          supplier_content_locked: boolean
+          supplier_original_description: string | null
           supplier_removed: boolean
           telegram_image_file_id: string | null
           telegram_image_source: string | null
@@ -1837,6 +1839,8 @@ export type Database = {
           status?: string
           stock_mode?: string
           stock_quantity?: number | null
+          supplier_content_locked?: boolean
+          supplier_original_description?: string | null
           supplier_removed?: boolean
           telegram_image_file_id?: string | null
           telegram_image_source?: string | null
@@ -1907,6 +1911,8 @@ export type Database = {
           status?: string
           stock_mode?: string
           stock_quantity?: number | null
+          supplier_content_locked?: boolean
+          supplier_original_description?: string | null
           supplier_removed?: boolean
           telegram_image_file_id?: string | null
           telegram_image_source?: string | null
