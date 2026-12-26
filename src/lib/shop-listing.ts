@@ -1,3 +1,4 @@
+import { brandListing } from "./brand-listings";
 import { MORE_CATEGORY, STORE_CATEGORIES, categoryOf } from "./store-categories";
 
 /** One listing rule for the server-rendered Shop pages and the hydrated list, so page URLs show the same products either way. */
@@ -18,11 +19,13 @@ export function listingPrice(product: Pick<Listable, "price_usdt" | "price_inr">
 }
 
 /** Filters and orders products. Input order (shop order, created, id) is the stable tiebreaker, so pages never gap or repeat. */
-export function listProducts<T extends Listable>(products: readonly T[], opts: { category?: string | undefined; q?: string | undefined; sort?: ListingSort | undefined; currency?: ListingCurrency | undefined; inrRate?: number | undefined }): T[] {
+export function listProducts<T extends Listable>(products: readonly T[], opts: { brand?: string; category?: string | undefined; q?: string | undefined; sort?: ListingSort | undefined; currency?: ListingCurrency | undefined; inrRate?: number | undefined }): T[] {
   const q = (opts.q ?? "").trim().toLowerCase();
   const category = opts.category && opts.category !== "all" ? opts.category : null;
+  const brand = brandListing(opts.brand);
+  if (opts.brand && !brand) return [];
   const list = products.filter(
-    (p) => (!category || categoryOf(p.name) === category) && (!q || p.name.toLowerCase().includes(q) || (p.short_description ?? "").toLowerCase().includes(q)),
+    (p) => (!brand || brand.match.test(p.name)) && (!category || categoryOf(p.name) === category) && (!q || p.name.toLowerCase().includes(q) || (p.short_description ?? "").toLowerCase().includes(q)),
   );
   const sort = opts.sort ?? "recommended";
   if (sort === "recommended") return list.sort((a, b) => Number(b.purchasable) - Number(a.purchasable));
@@ -61,10 +64,12 @@ export function listingPage<T>(list: readonly T[], page: number): { items: T[]; 
 }
 
 /** Canonical path for a listing view; page one and unknown categories fall back to the base listing. */
-export function shopListingPath(input: { category?: string | undefined; page?: number | undefined }): string {
+export function shopListingPath(input: { brand?: string; category?: string | undefined; page?: number | undefined }): string {
   const params: string[] = [];
   const known = input.category && [...STORE_CATEGORIES, MORE_CATEGORY].some((c) => c.id === input.category);
-  if (known) params.push(`category=${encodeURIComponent(input.category as string)}`);
+  const brand = brandListing(input.brand);
+  if (brand) params.push(`brand=${brand.id}`);
+  else if (known) params.push(`category=${encodeURIComponent(input.category as string)}`);
   if (input.page && input.page > 1) params.push(`page=${input.page}`);
   return params.length ? `/shop?${params.join("&")}` : "/shop";
 }

@@ -26,6 +26,7 @@ export type ShopListing = {
   pageCount: number;
   total: number;
   allCount: number;
+  brands: Array<{ id: string; label: string }>;
   inStock: number;
   categories: Array<{ id: string; label: string; count: number }>;
   category: string | null;
@@ -46,21 +47,23 @@ async function websiteRows() {
 /** One server-made page of the Shop list. Throws when the catalogue cannot be read, so an outage is never shown as an empty store. */
 export const shopListing = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) =>
-    z.object({ page: z.number().int().min(1).max(999_999), sort: z.enum(["recommended", "low", "high"]).optional(), currency: z.enum(["INR", "USD"]).optional(), category: z.string().max(40).optional(), q: z.string().max(80).optional() }).parse(input),
+    z.object({ page: z.number().int().min(1).max(999_999), sort: z.enum(["recommended", "low", "high"]).optional(), currency: z.enum(["INR", "USD"]).optional(), brand: z.string().max(40).optional(), category: z.string().max(40).optional(), q: z.string().max(80).optional() }).parse(input),
   )
   .handler(async ({ data }): Promise<ShopListing> => {
     const { toProductCard } = await import("@/lib/shop.server");
     const { categoryCounts, listProducts, listingPage } = await import("@/lib/shop-listing");
+    const { comparisonBrands } = await import("@/lib/brand-listings");
     const { categoryFacts, isKnownCategory } = await import("@/lib/shop-seo");
     const { categoryOf } = await import("@/lib/store-categories");
     const rows = await websiteRows();
-    const slice = listingPage(listProducts(rows, { category: data.category, q: data.q, sort: data.sort, currency: data.currency }), data.page);
+    const slice = listingPage(listProducts(rows, { brand: data.brand, category: data.category, q: data.q, sort: data.sort, currency: data.currency }), data.page);
     return {
       cards: slice.items.map(toProductCard),
       page: data.page,
       pageCount: slice.pageCount,
       total: slice.total,
       allCount: rows.length,
+      brands: comparisonBrands(rows),
       inStock: rows.filter((p) => p.purchasable).length,
       categories: categoryCounts(rows),
       category: data.category ?? null,

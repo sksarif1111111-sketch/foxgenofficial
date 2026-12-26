@@ -8,7 +8,12 @@ import { BRAND } from "@/lib/brand";
 import { ExtensionDownloadButton } from "@/components/site/extension-download-button";
 
 export const Route = createFileRoute("/hub")({
-  head: () => ({
+  head: ({ match }) => Object.hasOwn(match.search, "t") ? {
+    meta: [
+      { title: `Free Rewards — ${BRAND.name}` },
+      { name: "robots", content: "noindex, follow" },
+    ],
+  } : ({
     meta: [
       { title: "Free Rewards — Foxy AI Hub" },
       {
