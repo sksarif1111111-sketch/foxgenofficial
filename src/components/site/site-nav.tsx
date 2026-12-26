@@ -8,7 +8,7 @@ import { AssistantRobot } from "@/components/site/assistant-robot";
 import { openAssistant } from "@/lib/assistant-events";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { SignInButton } from "@/components/site/customer-auth-dialog";
-import { SeasonBar, useSeasonOffer } from "@/components/site/season";
+import { SeasonBar, useSeasonOfferState } from "@/components/site/season";
 import { StoreInstallButton } from "@/components/site/store-install";
 
 import { CartButton } from "./store-cart";
@@ -80,7 +80,7 @@ function MenuToggle({ open, onClick }: { open: boolean; onClick: () => void }) {
 /** Compact floating navigation (skill B7) with a full height mobile panel. */
 export function SiteNav({ right, announcement: pageAnnouncement, hideCart = false }: { hideCart?: boolean; right?: ReactNode; announcement?: ReactNode }) {
   // One bar at most: a page's own campaign bar wins over the seasonal one.
-  const season = useSeasonOffer();
+  const { offer: season, christmas } = useSeasonOfferState();
   const announcement = pageAnnouncement ?? (season ? <SeasonBar offer={season} /> : undefined);
   const { user } = useCustomerSession();
   const pathname = useLocation({ select: (l) => l.pathname });
@@ -115,7 +115,7 @@ export function SiteNav({ right, announcement: pageAnnouncement, hideCart = fals
           aria-label="Main"
           className="site-nav-bar pointer-events-auto relative grid w-full max-w-6xl 2xl:max-w-[calc(var(--page-max)_-_4rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-1 rounded-2xl border border-border/80 bg-card/85 py-2 pl-2.5 pr-1.5 shadow-lift backdrop-blur-xl animate-fade-up sm:flex sm:gap-2 sm:pl-4 sm:pr-2 xl:gap-4"
         >
-          {season && (
+          {season && christmas && (
             <svg aria-hidden="true" data-testid="nav-santa-hat" className="nav-santa-hat" viewBox="0 0 72 54">
               <path className="nav-hat-cloth" d="M9 42C13 23 22 4 39 5c13 0 23 11 23 25l-9 1c-1-10-6-13-11-12 3 7 7 15 8 23Z" />
               <path className="nav-hat-fold" d="M39 6c-7 9-10 19-9 35h20c-1-8-5-16-8-23 6-2 11 4 11 12l9-1C60 14 52 6 39 6Z" />

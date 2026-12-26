@@ -46,7 +46,7 @@ async function websiteRows() {
 /** One server-made page of the Shop list. Throws when the catalogue cannot be read, so an outage is never shown as an empty store. */
 export const shopListing = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) =>
-    z.object({ page: z.number().int().min(1).max(999_999), sort: z.enum(["recommended", "low", "high"]).optional(), category: z.string().max(40).optional(), q: z.string().max(80).optional() }).parse(input),
+    z.object({ page: z.number().int().min(1).max(999_999), sort: z.enum(["recommended", "low", "high"]).optional(), currency: z.enum(["INR", "USD"]).optional(), category: z.string().max(40).optional(), q: z.string().max(80).optional() }).parse(input),
   )
   .handler(async ({ data }): Promise<ShopListing> => {
     const { toProductCard } = await import("@/lib/shop.server");
@@ -54,7 +54,7 @@ export const shopListing = createServerFn({ method: "GET" })
     const { categoryFacts, isKnownCategory } = await import("@/lib/shop-seo");
     const { categoryOf } = await import("@/lib/store-categories");
     const rows = await websiteRows();
-    const slice = listingPage(listProducts(rows, { category: data.category, q: data.q, sort: data.sort }), data.page);
+    const slice = listingPage(listProducts(rows, { category: data.category, q: data.q, sort: data.sort, currency: data.currency }), data.page);
     return {
       cards: slice.items.map(toProductCard),
       page: data.page,

@@ -50,6 +50,8 @@ import { BinanceQr } from "@/components/site/binance-qr";
 import { ReviewCountdown } from "@/components/site/review-countdown";
 import { CouponBox, type AppliedCoupon } from "@/components/site/coupon-box";
 import { useCurrency } from "@/components/site/currency-provider";
+import { resolveDisplayCurrency } from "@/lib/currency";
+import { displayPreferencesQuery } from "@/lib/display-preferences.functions";
 import { StoreInstallCard } from "@/components/site/store-install";
 
 type ShopSearch = { product?: string; category?: string; q?: string; sort?: ListingSort; page?: number; buy?: boolean; cart?: boolean; view?: "orders" };
@@ -72,9 +74,11 @@ export const Route = createFileRoute("/shop")({
       url.searchParams.delete("page");
       throw redirect({ href: url.pathname + url.search, statusCode: 301 });
     }
-    const result = await context.queryClient.ensureQueryData(shopListingOptions({ ...deps, page: deps.page ?? 1 }));
+    // A price sort follows the currency the visitor is shown, which the first page already knows from their location.
+    const currency = deps.sort ? resolveDisplayCurrency({ detectedCountry: (await context.queryClient.ensureQueryData(displayPreferencesQuery)).detectedCountry }) : undefined;
+    const result = await context.queryClient.ensureQueryData(shopListingOptions({ ...deps, page: deps.page ?? 1, ...(currency ? { currency } : {}) }));
     if (result.outOfRange) throw notFound();
-    return result;
+    return { ...result, sortCurrency: currency ?? null };
   },
   errorComponent: StorefrontError,
   notFoundComponent: StorefrontMissing,
@@ -209,15 +213,17 @@ function ShopFlow() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/shop" });
   const initialListing = Route.useLoaderData();
-  const listingQ = useQuery({ ...shopListingOptions({ page: search.page ?? 1, category: search.category, q: search.q, sort: search.sort }), initialData: initialListing });
-  const listing = listingQ.data;
+  const { currency } = useCurrency();
+  // The server-made list is reused only when it was sorted in the currency this visitor sees; otherwise the sorted list is asked for again.
+  const seeded = !search.sort || initialListing.sortCurrency === currency;
+  const listingQ = useQuery({ ...shopListingOptions({ page: search.page ?? 1, category: search.category, q: search.q, sort: search.sort, currency }), ...(seeded ? { initialData: initialListing } : { placeholderData: initialListing }) });
+  const listing = listingQ.data ?? initialListing;
   const loadCatalog = useServerFn(shopCatalog);
   const { user, ready } = useCustomerSession();
   const openSignIn = useCustomerSignIn();
   const signedIn = canReviewCheckout(user);
   const pendingStep = useRef<"quantity" | "review" | null>(null);
   const promptedProduct = useRef<string | null>(null);
-  const { currency } = useCurrency();
   const place = useServerFn(customerPlaceOrder);
   const submit = useServerFn(customerSubmitPayment);
   const confirmEmails = useServerFn(customerConfirmEmails);

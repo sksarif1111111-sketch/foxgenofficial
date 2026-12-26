@@ -2379,6 +2379,12 @@ body::before {
 .winter-entry-art { position: relative; height: clamp(100px, 19dvh, 170px); overflow: hidden; background: var(--entry-deep); }
 .winter-entry-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 70%, var(--entry-panel)); pointer-events: none; }
 .winter-entry .winter-entry-art img { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: center; }
+.winter-entry-scene { background: linear-gradient(to bottom, color-mix(in oklch, var(--entry-deep) 70%, oklch(0.62 0.12 235)), var(--entry-deep)); }
+.winter-entry-scene .winter-scenery { position: absolute; inset: auto 0 0 0; height: 78%; }
+.winter-entry-scene .winter-scenery svg { display: block; width: 100%; height: 100%; }
+.winter-entry-scene-flake { position: absolute; top: 12%; right: 12%; color: color-mix(in oklch, var(--xmas-snow) 75%, oklch(0.8 0.1 230)); opacity: .8; }
+.winter-entry-copy-done:empty { display: none; }
+.winter-entry-copy-done, .winter-entry-copy-failed { margin-bottom: 6px; text-align: center; font-size: 11px; line-height: 1.4; color: var(--xmas-gold-light); }
 .winter-entry .winter-entry-copy { padding: 8px 20px 0; }
 .winter-entry-eyebrow { color: var(--xmas-gold-light); font-size: 9px; letter-spacing: .18em; }
 .winter-entry-title { margin-top: 6px; font-size: 26px; font-weight: 600; line-height: 1.12; letter-spacing: -.025em; }

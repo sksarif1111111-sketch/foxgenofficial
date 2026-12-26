@@ -18,6 +18,7 @@ import { useCurrency } from "./currency-provider";
 import { UpiQr } from "./upi-qr";
 import { BinanceQr } from "./binance-qr";
 import { ProofUpload, type ProofFile } from "./proof-upload";
+import { SeasonCouponReminder } from "./season-coupon-reminder";
 
 export type CartDraft = { order: CartOrder; lines: CartLine[]; method: ShopCatalog["methods"][number]; phase: "pay" | "email" | "done" };
 
@@ -124,7 +125,13 @@ export function CartCheckout({ catalog, lines, checking, draft, setDraft, close 
       <div className="grid gap-2">{methods.map(m => <Button key={m.id} variant={methodId === m.id ? "default" : "outline"} className="h-11 w-full" disabled={busy} onClick={() => { setMethodId(m.id); resetQuote(); }}>{paymentDisplayName(m)}</Button>)}</div>
       {!methods.length && <p role="alert" className="body-6">No payment method is available for the whole cart.</p>}
       <label className="block body-6">Coupon code (optional)<input className="mt-2 h-11 w-full rounded-lg border border-input bg-background px-3" value={coupon} maxLength={40} disabled={busy} onChange={e => { setCoupon(e.target.value); resetQuote(); }} /></label>
-      {quote && quotedSignature.current === signature && <div className="body-6 space-y-2"><p>Subtotal: {format(quote.subtotal, quote.currency)}</p>{quote.discount > 0 && <p>Discount: −{format(quote.discount, quote.currency)}</p>}<p className="title-2">Pay {format(quote.total, quote.currency)}</p></div>}
+      <SeasonCouponReminder current={coupon} disabled={busy} onUse={(saved) => { setCoupon(saved); resetQuote(); }} />
+      {quote && quotedSignature.current === signature && <dl data-testid="cart-summary" className="body-6 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5">
+        <dt className="text-muted-foreground">Original subtotal</dt><dd className="text-right tabular-nums">{format(quote.subtotal, quote.currency)}</dd>
+        {quote.discount > 0 && quote.coupon_code && <><dt className="text-muted-foreground">Coupon code</dt><dd className="text-right font-mono">{quote.coupon_code}</dd></>}
+        {quote.discount > 0 && <><dt className="text-muted-foreground">Discount amount</dt><dd className="text-right tabular-nums">−{format(quote.discount, quote.currency)}</dd></>}
+        <dt className="title-2 border-t border-border pt-2">Final payable amount</dt><dd className="title-2 border-t border-border pt-2 text-right tabular-nums">{format(quote.total, quote.currency)}</dd>
+      </dl>}
       <Button className="h-12 w-full" disabled={busy || checking || total === null || !method} onClick={() => run(async () => {
         if (!method) return;
         key.current ||= crypto.randomUUID();

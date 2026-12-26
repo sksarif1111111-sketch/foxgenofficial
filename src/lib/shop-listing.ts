@@ -4,10 +4,21 @@ import { MORE_CATEGORY, STORE_CATEGORIES, categoryOf } from "./store-categories"
 export const LIST_STEP = 24;
 export type ListingSort = "recommended" | "low" | "high";
 
-type Listable = { name: string; short_description?: string | null; purchasable: boolean; price_usdt: number | null };
+export type ListingCurrency = "INR" | "USD";
+
+type Listable = { name: string; short_description?: string | null; purchasable: boolean; price_usdt: number | null; price_inr?: number | null };
+
+/** The number the visitor sees on the card in their currency (same rule as `productPriceParts`), or null when there is no valid price. */
+export function listingPrice(product: Pick<Listable, "price_usdt" | "price_inr">, currency: ListingCurrency, inrRate = 100): number | null {
+  const usd = product.price_usdt;
+  if (typeof usd !== "number" || !Number.isFinite(usd) || usd <= 0) return null;
+  if (currency !== "INR") return usd;
+  const inr = product.price_inr ?? usd * inrRate;
+  return typeof inr === "number" && Number.isFinite(inr) && inr > 0 ? inr : null;
+}
 
 /** Filters and orders products. Input order (shop order, created, id) is the stable tiebreaker, so pages never gap or repeat. */
-export function listProducts<T extends Listable>(products: readonly T[], opts: { category?: string | undefined; q?: string | undefined; sort?: ListingSort | undefined }): T[] {
+export function listProducts<T extends Listable>(products: readonly T[], opts: { category?: string | undefined; q?: string | undefined; sort?: ListingSort | undefined; currency?: ListingCurrency | undefined; inrRate?: number | undefined }): T[] {
   const q = (opts.q ?? "").trim().toLowerCase();
   const category = opts.category && opts.category !== "all" ? opts.category : null;
   const list = products.filter(
@@ -15,11 +26,15 @@ export function listProducts<T extends Listable>(products: readonly T[], opts: {
   );
   const sort = opts.sort ?? "recommended";
   if (sort === "recommended") return list.sort((a, b) => Number(b.purchasable) - Number(a.purchasable));
-  return list.sort((a, b) =>
-    sort === "low"
-      ? (a.price_usdt ?? Number.POSITIVE_INFINITY) - (b.price_usdt ?? Number.POSITIVE_INFINITY)
-      : (b.price_usdt ?? -1) - (a.price_usdt ?? -1),
-  );
+  // Sort by the price shown in the visitor's currency: a hand-set rupee price need not follow the dollar order.
+  const currency = opts.currency ?? "USD";
+  const priced = list.map((product) => ({ product, price: listingPrice(product, currency, opts.inrRate) }));
+  priced.sort((a, b) => {
+    // Products without a valid price go last in both directions; equal prices keep the input order.
+    if (a.price === null || b.price === null) return Number(a.price === null) - Number(b.price === null);
+    return sort === "low" ? a.price - b.price : b.price - a.price;
+  });
+  return priced.map((entry) => entry.product);
 }
 
 export function categoryCounts(products: ReadonlyArray<{ name: string }>): Array<{ id: string; label: string; count: number }> {

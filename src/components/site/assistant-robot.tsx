@@ -16,7 +16,7 @@ import foxyEyeRight from "@/assets/foxy-eye-right.webp.asset.json";
 
 import { BRAND } from "@/lib/brand";
 import { SEASON_OFFER } from "@/config/season-offer";
-import { useSeasonOffer } from "@/components/site/season";
+import { useSeasonOfferState } from "@/components/site/season";
 
 /** Loaded only when the visitor first opens the chat, so pages stay light. */
 const AssistantChatPopup = lazy(() => import("@/components/site/assistant-chat-popup"));
@@ -83,7 +83,7 @@ export function AssistantRobot() {
   const pendingPointRef = useRef<1 | -1 | null>(null);
   const pendingWaveRef = useRef<string | null>(HELLO);
   // Seasonal greetings join the usual lines only while the season offer is live.
-  const season = useSeasonOffer();
+  const { offer: season, christmas } = useSeasonOfferState();
   const linesRef = useRef<readonly string[]>(BASE_LINES);
   linesRef.current = season ? [...SEASON_OFFER.greetings, ...BASE_LINES] : BASE_LINES;
   const lastInteractRef = useRef(Date.now());
@@ -596,7 +596,7 @@ export function AssistantRobot() {
         style={dock ? { left: dock.left, top: dock.top, right: "auto", bottom: "auto" } : undefined}
         className="foxy-mini pointer-events-auto fixed bottom-3 right-3 z-30 flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <MiniFace festive={Boolean(season)} />
+        <MiniFace festive={christmas} />
       </button>
       )}
       {chatOpen && (
@@ -651,7 +651,7 @@ export function AssistantRobot() {
           >
             <span className="foxy-press block">
               <span className="foxy-flip block" style={{ transform: `scaleX(${dir})` }}>
-                <FoxySvg burst={burst} festive={Boolean(season)} />
+                <FoxySvg burst={burst} festive={christmas} />
               </span>
             </span>
           </button>

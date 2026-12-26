@@ -13,6 +13,9 @@ export const SEASON_OFFER = {
   theme: "winter",
   edition: "Winter Edition",
   headline: "Hot Winter Offer",
+  /** Entry pop-up wording outside any special artwork period. */
+  popupTitle: "Winter Sale",
+  popupEyebrow: "Cold season, warm savings",
   tagline: "Cold Season. Hot Deals.",
   heroText: "Discover exclusive winter offers on Lovable, ChatGPT, Gemini, premium AI tools and professional software.",
   dealsCta: "Explore winter deals",
@@ -35,6 +38,9 @@ export const SEASON_OFFER = {
 export const CHRISTMAS_CREATIVE = {
   campaign: SEASON_OFFER.name,
   label: "Christmas Sale",
+  /** Entry pop-up wording while this artwork shows; the regular campaign wording returns afterwards. */
+  edition: "Christmas Edition",
+  popupEyebrow: "A little Christmas magic",
   showFrom: "2026-12-24T00:00:00+05:30",
   showUntil: "2027-01-01T00:00:00+05:30",
 } as const;

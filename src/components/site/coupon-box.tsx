@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle, Ticket, X } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { customerQuoteCoupon } from "@/lib/coupons.functions";
+import { SeasonCouponReminder } from "@/components/site/season-coupon-reminder";
 
 export type AppliedCoupon = { code: string; type: string; value: number; discount: number; subtotal: number; total: number; currency: string };
 
@@ -42,16 +43,18 @@ export function CouponBox({ productId, quantity, currency, applied, onChange, di
         <div className="flex items-start justify-between gap-3">
           <p className="flex min-w-0 items-center gap-2 text-sm font-medium text-success">
             <CheckCircle size={18} weight="fill" className="shrink-0" />
-            <span className="min-w-0">✓ {applied.code} applied — {applied.type === "percent" ? `${applied.value}% off` : `${money(applied.discount)} off`} (−{money(applied.discount)})</span>
+            <span className="min-w-0">Coupon applied: {applied.type === "percent" ? `${applied.value}% off` : `${money(applied.discount)} off`}</span>
           </p>
           <Button variant="ghost" size="sm" type="button" disabled={disabled} onClick={() => { onChange(null); setCode(""); setError(""); }} className="h-8 shrink-0 gap-1 px-2 text-xs">
             <X size={14} /> Remove
           </Button>
         </div>
-        <div className="mt-3 flex items-center justify-between text-sm">
-          <span className="text-muted-foreground line-through">{money(applied.subtotal)}</span>
-          <span className="font-display text-lg font-bold tabular-nums">New total {money(applied.total)}</span>
-        </div>
+        <dl data-testid="coupon-summary" className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 text-sm">
+          <dt className="text-muted-foreground">Original subtotal</dt><dd className="text-right tabular-nums">{money(applied.subtotal)}</dd>
+          <dt className="text-muted-foreground">Coupon code</dt><dd className="text-right font-mono">{applied.code}</dd>
+          <dt className="text-muted-foreground">Discount amount</dt><dd className="text-right tabular-nums">−{money(applied.discount)}</dd>
+          <dt className="border-t border-success/20 pt-2 font-semibold">Final payable amount</dt><dd className="border-t border-success/20 pt-2 text-right font-display text-lg font-bold tabular-nums">{money(applied.total)}</dd>
+        </dl>
       </div>
     );
   }
@@ -64,6 +67,7 @@ export function CouponBox({ productId, quantity, currency, applied, onChange, di
         <Button type="submit" variant="outline" disabled={busy || disabled || !code.trim()} className="h-11 shrink-0 rounded-xl px-4">{busy ? "Checking…" : "Apply"}</Button>
       </div>
       {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
+      <SeasonCouponReminder current={code} disabled={busy || Boolean(disabled)} onUse={(saved) => { setCode(saved); setError(""); void check(saved); }} />
     </form>
   );
 }

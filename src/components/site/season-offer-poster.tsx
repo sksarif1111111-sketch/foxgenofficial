@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
-import { ShoppingBagOpen, Snowflake } from "@phosphor-icons/react/dist/ssr";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { CHRISTMAS_CREATIVE, SEASON_OFFER } from "@/config/season-offer";
+import { rememberSeasonCoupon } from "@/lib/season-coupon-memory";
+import { Check, ShoppingBagOpen, Snowflake } from "@phosphor-icons/react/dist/ssr";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { BRAND } from "@/lib/brand";
 import { BrandIcon } from "@/components/site/brand-icon";
-import { SeasonAmbience, SeasonCode, SeasonCountdown, Snowfall, useSeasonOffer } from "@/components/site/season";
+import { SeasonAmbience, SeasonCode, SeasonCountdown, SeasonScenery, Snowfall, useSeasonOfferState } from "@/components/site/season";
 import popupArt from "@/assets/winter-tools-scene.webp.asset.json";
 
 const seenKey = (code: string) => `foxy-season-poster:${code}`;
@@ -15,8 +17,10 @@ const seenKey = (code: string) => `foxy-season-poster:${code}`;
  */
 export function SeasonOfferPoster() {
   const home = useLocation({ select: location => !(location.pathname === "/shop" && /[?&]buy=/.test(location.searchStr)) && !location.pathname.startsWith("/admin") });
-  const offer = useSeasonOffer();
+  const { offer, christmas } = useSeasonOfferState();
   const [open, setOpen] = useState(false);
+  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!home || !offer) return setOpen(false);
@@ -31,6 +35,22 @@ export function SeasonOfferPoster() {
     setOpen(false);
     try { window.sessionStorage.setItem(seenKey(offer.code), "1"); } catch { /* nothing to remember */ }
   };
+  // Wording and picture follow the artwork period; outside it the campaign's own winter wording shows.
+  const edition = christmas ? CHRISTMAS_CREATIVE.edition : SEASON_OFFER.edition;
+  const title = christmas ? CHRISTMAS_CREATIVE.label : SEASON_OFFER.popupTitle;
+  const eyebrow = christmas ? CHRISTMAS_CREATIVE.popupEyebrow : SEASON_OFFER.popupEyebrow;
+  // Copy, confirm, then open the shop. Success is reported only when the copy really happened; a blocked copy keeps the code on screen instead.
+  const copyAndShop = () => {
+    rememberSeasonCoupon(offer.code);
+    void (async () => {
+      try {
+        await navigator.clipboard.writeText(offer.code);
+        setCopy("copied");
+        // Leave the confirmation readable for a moment, then open the shop.
+        window.setTimeout(() => { close(); void navigate({ to: "/shop" }); }, 1100);
+      } catch { setCopy("failed"); }
+    })();
+  };
   const until = offer.endsAt ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(Date.parse(offer.endsAt) - 1)) : null;
 
   return (
@@ -41,17 +61,24 @@ export function SeasonOfferPoster() {
           {open && <Snowfall />}
           <div className="winter-entry-brand relative z-[1] flex shrink-0 items-center gap-2 px-5 py-3">
             <BrandIcon size={28} alt={BRAND.name} />
-            <span className="winter-entry-brand-name">{BRAND.name.toUpperCase()} <span>· CHRISTMAS EDITION</span></span>
+            <span className="winter-entry-brand-name">{BRAND.name.toUpperCase()} <span>· {edition.toUpperCase()}</span></span>
           </div>
           <div className="winter-popup-content relative z-[1] min-h-0 overflow-y-auto">
-            <div className="winter-entry-art">
-              <img src={popupArt.url} alt="Laptops, premium headphones and a white fox in a Christmas snow globe" width={768} height={326} fetchPriority="high" decoding="async" />
-            </div>
+            {christmas ? (
+              <div className="winter-entry-art">
+                <img src={popupArt.url} alt="Laptops, premium headphones and a white fox in a Christmas snow globe" width={768} height={326} fetchPriority="high" decoding="async" />
+              </div>
+            ) : (
+              <div className="winter-entry-art winter-entry-scene" data-testid="winter-entry-scene" aria-hidden="true">
+                <Snowflake size={56} weight="thin" className="winter-entry-scene-flake" />
+                <SeasonScenery />
+              </div>
+            )}
             <div className="winter-entry-copy px-5 pb-2 pt-4 text-center sm:px-6">
             <p className="winter-entry-eyebrow caption-3 inline-flex items-center gap-1.5 uppercase tracking-wider">
-              <Snowflake size={14} weight="bold" aria-hidden="true" /> A little Christmas magic
+              <Snowflake size={14} weight="bold" aria-hidden="true" /> {eyebrow}
             </p>
-            <DialogTitle className="winter-entry-title">Christmas Sale</DialogTitle>
+            <DialogTitle className="winter-entry-title">{title}</DialogTitle>
             <p className="winter-entry-saving tabular-nums">{offer.percent}% <span>OFF</span></p>
             <DialogDescription className="body-6 winter-muted mx-auto mt-2 max-w-[300px]">
               Enjoy exclusive savings on {offer.allProducts ? "every digital product" : "selected digital products"}.
@@ -64,9 +91,21 @@ export function SeasonOfferPoster() {
             </div>
           </div>
             <div className="winter-entry-actions relative z-[1] grid w-full shrink-0 gap-1 px-5 pb-3 pt-3 sm:px-6">
-              <Link to="/shop" onClick={close} className="winter-entry-cta button-md inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-6 py-3">
-                <ShoppingBagOpen size={18} weight="bold" /> Claim {offer.percent}% OFF Now
-              </Link>
+              {copy === "failed" ? (
+                <>
+                  <p role="alert" className="winter-entry-copy-failed">Copying is blocked on this device. Press and hold the code above to select and copy it, then enter it at checkout.</p>
+                  <Link to="/shop" onClick={close} className="winter-entry-cta button-md inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-6 py-3">
+                    <ShoppingBagOpen size={18} weight="bold" /> Shop Now
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <p role="status" className="winter-entry-copy-done">{copy === "copied" ? `Coupon ${offer.code} copied. Enter it at checkout to get your discount. Opening the shop…` : ""}</p>
+                  <Link to="/shop" onClick={(event) => { event.preventDefault(); if (copy === "idle") copyAndShop(); }} className="winter-entry-cta button-md inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-6 py-3">
+                    {copy === "copied" ? <Check size={18} weight="bold" /> : <ShoppingBagOpen size={18} weight="bold" />} {copy === "copied" ? "Coupon Copied" : "Copy Coupon & Shop Now"}
+                  </Link>
+                </>
+              )}
               <button type="button" onClick={close} className="button-sm winter-muted min-h-11 rounded-xl px-4 py-2 underline-offset-4 hover:underline">
                 Continue Shopping
               </button>

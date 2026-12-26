@@ -98,6 +98,16 @@ export function SeasonAmbience() {
     return () => window.clearTimeout(id);
   }, [endsAt, client]);
 
+  // Open pages change artwork the moment a special artwork period starts or ends (same cached answer, no new request).
+  useEffect(() => {
+    if (!live) return;
+    const now = Date.now();
+    const next = [Date.parse(CHRISTMAS_CREATIVE.showFrom), Date.parse(CHRISTMAS_CREATIVE.showUntil)].filter((at) => Number.isFinite(at) && at > now).sort((a, b) => a - b)[0];
+    if (next === undefined) return;
+    const id = window.setTimeout(() => client.setQueryData<SeasonOffer | null>(SEASON_KEY, (old) => (old ? { ...old } : old)), Math.min(next - now + 500, MAX_TIMEOUT));
+    return () => window.clearTimeout(id);
+  }, [live, client, endsAt]);
+
   // No point animating snow nobody can see.
   useEffect(() => {
     if (!live) return;

@@ -64,7 +64,7 @@ export default function AssistantChatPopup({ onClose, side = "right" }: { onClos
     <div
       ref={popRef}
       role="dialog"
-      aria-label="Foxy, FOXGEN assistant chat"
+      aria-label="Foxy, FOXY AI HUB assistant chat"
       data-side={side}
       className={`assistant-pop fixed bottom-[86px] z-[60] ${side === "left" ? "left-4" : "right-4"} flex w-[min(320px,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-lift sm:w-[370px]`}
     >
