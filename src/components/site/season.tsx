@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Copy, ShoppingBagOpen, Snowflake, Timer } from "@phosphor-icons/react/dist/ssr";
 import { CHRISTMAS_CREATIVE, SEASON_OFFER } from "@/config/season-offer";
 import { countdownParts } from "@/lib/festive-offer";
+import { DialogTrigger } from "@/components/ui/dialog";
 import { seasonOfferQuery } from "@/lib/season-offer.functions";
 import { seasonCreativeLive, seasonPosterPath, seasonSavingsLabel, seasonTimeLeft, type SeasonOffer } from "@/lib/season-offer";
 
@@ -178,7 +179,7 @@ export function SeasonBar({ offer }: { offer: SeasonOffer }) {
     return () => window.clearInterval(id);
   }, [lines.length]);
   return (
-    <Link to="/shop" aria-label={`${SEASON_OFFER.headline}: ${offer.percent}% off ${scope(offer)} with code ${offer.code}. Open the shop`} className="winter-bar flex h-9 items-center justify-center gap-2 px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+    <DialogTrigger type="button" aria-label={`${SEASON_OFFER.headline}: ${offer.percent}% off ${scope(offer)} with code ${offer.code}. View coupon details`} className="winter-bar flex h-9 w-full cursor-pointer items-center justify-center gap-2 px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
       <Snowflake size={15} weight="bold" className="winter-twinkle shrink-0" aria-hidden="true" />
       <span className="caption-3 shrink-0 uppercase tracking-wider">{SEASON_OFFER.headline}</span>
       <span key={line} className="caption-2 winter-muted winter-bar-line hidden min-w-0 truncate lg:inline">{lines[line]}</span>
@@ -189,7 +190,7 @@ export function SeasonBar({ offer }: { offer: SeasonOffer }) {
         </span>
       )}
       <ArrowRight size={14} weight="bold" className="shrink-0" aria-hidden="true" />
-    </Link>
+    </DialogTrigger>
   );
 }
 

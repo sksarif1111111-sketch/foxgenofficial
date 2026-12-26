@@ -22,7 +22,7 @@ export function liveSeasonOffer(rows: SeasonCouponRow[], name: string, couponCod
   return { name, code: coupon.code, percent, endsAt: coupon.ends_at, allProducts: (coupon.product_ids ?? []).length === 0 };
 }
 
-/** The poster interrupts a visitor once per browser session, on storefront pages only. */
+/** Only load campaign data on public storefront pages. */
 export function seasonPosterPath(pathname: string): boolean {
   return !/^\/(admin|admin-access|hub|hub-admin|login|auth|reset-password|api|lovable)(\/|$)/.test(pathname);
 }
