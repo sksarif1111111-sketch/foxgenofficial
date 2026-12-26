@@ -71,7 +71,7 @@ export function categoryFacts(category: string, names: readonly string[]): Categ
 const join = (items: readonly string[]) => (items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
 
 export type ShopHeadInput = {
-  search: { brand?: string; category?: string | undefined; page?: number | undefined; q?: string | undefined; sort?: string | undefined; product?: string | undefined; buy?: boolean | undefined; cart?: boolean | undefined; view?: string | undefined };
+  search: { t?: unknown; brand?: string; category?: string | undefined; page?: number | undefined; q?: string | undefined; sort?: string | undefined; product?: string | undefined; buy?: boolean | undefined; cart?: boolean | undefined; view?: string | undefined };
   data: { page: number; total: number; brands?: ReadonlyArray<{ id: string }>; facts: CategoryFacts | null } | undefined;
 };
 
@@ -79,7 +79,8 @@ export type ShopHeadInput = {
 export function shopHead({ search, data }: ShopHeadInput): { title: string; description: string; canonicalPath: string | null; index: boolean } {
   const page = data && data.page > 1 ? data.page : 1;
   const category = isKnownCategory(search.category) ? search.category : null;
-  const personalOrFiltered = !!(search.q || search.sort || search.product || search.buy || search.cart || search.view);
+  // The legacy account link may contain a token. Never include its value in search metadata.
+  const personalOrFiltered = Object.hasOwn(search, "t") || !!(search.q || search.sort || search.product || search.buy || search.cart || search.view);
   const index = !!data && !search.brand && !personalOrFiltered && (!search.category || (category !== null && data.total > 0));
   const seo = category ? CATEGORY_SEO[category] : undefined;
   const pageTitle = page > 1 ? ` – Page ${page}` : "";

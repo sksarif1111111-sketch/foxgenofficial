@@ -52,6 +52,16 @@ describe("Product discovery", () => {
     expect(shopHead({ search: { brand: "chatgpt" }, data: { ...data, total: 0 } }).index).toBe(false);
   });
 
+  test("token links never opt in to indexing or copy tokens into metadata", () => {
+    for (const t of ["private-value", "", 123]) {
+      for (const view of [{}, { category: "ai" }, { brand: "chatgpt" }]) {
+        const head = shopHead({ search: { ...view, t }, data });
+        expect(head).toMatchObject({ index: false, canonicalPath: null });
+        expect(JSON.stringify(head)).not.toContain("private-value");
+      }
+    }
+  });
+
   test("product snippets use public listing details and do not repeat a duration", () => {
     const input = { name: "Example Pro", storeName: "Foxy AI Hub", duration: "1 month", description: "For existing users" };
     expect(productSearchText(input).title).toBe("Example Pro · 1 month — Foxy AI Hub");
