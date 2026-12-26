@@ -1,5 +1,14 @@
 # Roadmap
 
+## Owner master prompt: fixes and refinement (Dec 26 2026)
+- [x] 1 Price sorting by the displayed currency (INR/USD), unpriced last, before paging; 7 tests and browser checks in both currencies.
+- [x] 3 Popup "Copy Coupon & Shop Now", honest copy result, session reminder at checkout, four-row coupon summary (signed-in check, no order placed).
+- [x] 4 Christmas → Winter → normal phases from the live coupon; popup wording/art and Santa hats follow; clock checks for 2 Jan and 12 Jan.
+- [x] 5 Footer labels and assistant label use FOXY AI HUB.
+- [ ] 2 Product descriptions: display-time cleanup done; approved English rewrite, sync protection and the full section layout wait on the owner's answer (see .lovable/reviews/master-prompt-dec26.md).
+- [ ] 6 Delivery wording: reviewed, flags listed in the review file; changes wait on the owner.
+- [ ] 7 Product page refinement: the owner's message was cut off at "Only display genuine"; waits on the rest.
+
 ## Assistant recovery and entry poster (Dec 25 2026)
 - [x] Reproduce compact assistant click: it restored the mascot at the opposite edge without opening chat.
 - [x] Retain the mascot layer, open chat directly from compact mode and constrain compact docking to the bottom band.

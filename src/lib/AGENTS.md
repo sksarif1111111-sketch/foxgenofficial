@@ -44,3 +44,5 @@
 - List pages (Home, Shop, Offers) read products with `LISTING_COLUMNS`; only the product page and chat read full rows, so long text never slows a list. The root loader carries display preferences and the season offer, and components seed their queries from it, so the first page neither refetches them nor swaps its top section.
 
 - Seasonal campaign rules live in `src/config/AGENTS.md`; Admin product list ordering, list downloads and the typed-price rule live in `src/components/admin/AGENTS.md`.
+- Shop price sorts order by `listingPrice` in the visitor's display currency; the currency joins the listing request and cache key only for price sorts, and the loader derives it from the carried display preferences so server and browser lists agree.
+- Supplier sales pitches and untranslated foreign-language lines are hidden at display time in `publicProductText` (one notice, never a guessed translation); saved catalogue text is never rewritten by this.
