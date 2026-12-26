@@ -10,7 +10,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { shopListingOptions } from "@/lib/storefront.queries";
 import { parsePageParam, type ListingSort } from "@/lib/shop-listing";
-import { shopHead } from "@/lib/shop-seo";
+import { brandListing } from "@/lib/brand-listings";
+import { listingHeading, shopHead } from "@/lib/shop-seo";
 import { StorefrontError, StorefrontMissing } from "@/components/site/storefront-error";
 import {
   ArrowLeft,
@@ -54,20 +55,21 @@ import { resolveDisplayCurrency } from "@/lib/currency";
 import { displayPreferencesQuery } from "@/lib/display-preferences.functions";
 import { StoreInstallCard } from "@/components/site/store-install";
 
-type ShopSearch = { product?: string; category?: string; q?: string; sort?: ListingSort; page?: number; buy?: boolean; cart?: boolean; view?: "orders" };
+type ShopSearch = { brand?: string; product?: string; category?: string; q?: string; sort?: ListingSort; page?: number; buy?: boolean; cart?: boolean; view?: "orders" };
 
 export const Route = createFileRoute("/shop")({
   validateSearch: (s: Record<string, unknown>): ShopSearch => ({
     page: parsePageParam(s.page),
     sort: s.sort === "low" || s.sort === "high" ? s.sort : undefined,
     product: typeof s.product === "string" ? s.product : undefined,
+    brand: typeof s.brand === "string" && s.brand ? s.brand.slice(0, 40) : undefined,
     category: typeof s.category === "string" ? s.category : undefined,
     q: typeof s.q === "string" && s.q.trim() ? s.q.trim().slice(0, 80) : undefined,
     buy: s.buy === true || s.buy === "true" || s.buy === "1" || s.buy === 1 ? true : undefined,
     cart: s.cart === true || s.cart === "true" ? true : undefined,
     view: s.view === "orders" ? "orders" : undefined,
   }),
-  loaderDeps: ({ search }) => ({ page: search.page, category: search.category, q: search.q, sort: search.sort }),
+  loaderDeps: ({ search }) => ({ page: search.page, brand: search.brand, category: search.category, q: search.q, sort: search.sort }),
   loader: async ({ context, deps, location }) => {
     if (deps.page === 1) {
       const url = new URL(location.href, BRAND.site);
@@ -90,6 +92,7 @@ export const Route = createFileRoute("/shop")({
         { title: seo.title },
         ...(seo.index ? [] : [{ name: "robots", content: "noindex, follow" }]),
         { name: "description", content: seo.description },
+        ...(seo.canonicalPath ? [{ property: "og:url", content: BRAND.site + seo.canonicalPath }] : []),
         { property: "og:title", content: seo.title },
         { property: "og:description", content: seo.description },
         { property: "og:type", content: "website" },
@@ -216,7 +219,7 @@ function ShopFlow() {
   const { currency } = useCurrency();
   // The server-made list is reused only when it was sorted in the currency this visitor sees; otherwise the sorted list is asked for again.
   const seeded = !search.sort || initialListing.sortCurrency === currency;
-  const listingQ = useQuery({ ...shopListingOptions({ page: search.page ?? 1, category: search.category, q: search.q, sort: search.sort, currency }), ...(seeded ? { initialData: initialListing } : { placeholderData: initialListing }) });
+  const listingQ = useQuery({ ...shopListingOptions({ page: search.page ?? 1, brand: search.brand, category: search.category, q: search.q, sort: search.sort, currency }), ...(seeded ? { initialData: initialListing } : { placeholderData: initialListing }) });
   const listing = listingQ.data ?? initialListing;
   const loadCatalog = useServerFn(shopCatalog);
   const { user, ready } = useCustomerSession();
@@ -268,7 +271,8 @@ function ShopFlow() {
     return () => window.clearTimeout(timer);
   }, [query, search.q, navigate]);
   const sort = search.sort ?? "recommended";
-  const category = search.category ?? "all";
+  const brand = brandListing(search.brand);
+  const category = search.category ?? (search.brand ? "" : "all");
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -387,7 +391,7 @@ function ShopFlow() {
     pendingStep.current = null;
     setMethod(null);
     setError(null);
-    if (search.product || search.view) void navigate({ search: { category: search.category, q: search.q, sort: search.sort, page: search.page } });
+    if (search.product || search.view) void navigate({ search: { brand: search.brand, category: search.category, q: search.q, sort: search.sort, page: search.page } });
   };
 
   const unitPrice = method
@@ -480,12 +484,20 @@ function ShopFlow() {
             </nav>
             <h1 className="mt-2 flex items-center gap-2 heading-5 sm:heading-3">
               {inCheckout && <BrandIcon size={32} />}
-              {step === "orders" ? "My orders" : inCheckout ? "Checkout" : step === "detail" ? "Product details" : "All products"}
+              {step === "orders" ? "My orders" : inCheckout ? "Checkout" : step === "detail" ? "Product details" : listingHeading(search)}
             </h1>
-            {step === "list" && <p className="mt-1 text-sm text-muted-foreground">AI tools, premium software and OTT subscriptions. Compare plans, prices and availability.</p>}
+            {step === "list" && !search.q && (
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                {brand?.guide ?? (search.category
+                  ? "Compare prices and availability. Open a product to check its duration, activation details and terms."
+                  : "AI tools, premium software and OTT subscriptions. Compare plans, prices and availability.")}
+              </p>
+            )}
             {step === "list" && (
               <p className="mt-1 text-sm text-muted-foreground">
-                {`${listing.allCount} products · ${listing.inStock} in stock`}
+                {search.brand || search.category || search.q
+                  ? `${listing.total} matching ${listing.total === 1 ? "product" : "products"}`
+                  : `${listing.allCount} products · ${listing.inStock} in stock`}
               </p>
             )}
           </div>
@@ -555,22 +567,37 @@ function ShopFlow() {
                 </Button>
               </div>
             </div>
-            <div role="group" aria-label="Filter products by category" className="flex gap-2 overflow-x-auto pb-2 sm:flex-wrap">
+            <nav aria-label="Product categories" className="flex gap-2 overflow-x-auto pb-2 sm:flex-wrap">
               {[{ id: "all", label: "All", count: listing.allCount }, ...categories].map((c) => (
-                <Button variant="ghost"
-                  key={c.id}
-                  aria-pressed={category === c.id}
-                  type="button"
-                  onClick={() => void navigate({ search: (prev) => ({ ...prev, category: c.id === "all" ? undefined : c.id, page: undefined }) })}
+                <Button key={c.id} asChild variant="ghost"
                   className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition ${
                     category === c.id ? "border-ink bg-ink text-ink-foreground" : "border-border bg-card hover:border-foreground/20"
                   }`}
                 >
-                  {c.label}
-                  <span className={`text-xs tabular-nums ${category === c.id ? "text-ink-foreground/70" : "text-muted-foreground"}`}>{c.count}</span>
+                  <Link
+                    to="/shop"
+                    search={{ category: c.id === "all" ? undefined : c.id, q: search.q, sort: search.sort }}
+                    aria-current={category === c.id ? "page" : undefined}
+                    preload={false}
+                  >
+                    {c.label}
+                    <span className={`text-xs tabular-nums ${category === c.id ? "text-ink-foreground/70" : "text-muted-foreground"}`}>{c.count}</span>
+                  </Link>
                 </Button>
               ))}
-            </div>
+            </nav>
+            {!search.q && !search.category && listing.brands?.length > 0 && (
+              <nav aria-label="Compare by brand" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <span className="text-muted-foreground">Compare by brand</span>
+                {listing.brands.map((b) => (
+                  <Link key={b.id} to="/shop" search={{ brand: b.id }} preload={false}
+                    aria-current={brand?.id === b.id ? "page" : undefined}
+                    className="inline-flex min-h-9 items-center font-medium underline-offset-4 hover:underline aria-[current=page]:underline">
+                    {b.label}
+                  </Link>
+                ))}
+              </nav>
+            )}
             {listingQ.isError ? (
               <p role="alert" className="body-5 text-destructive">Products could not be refreshed. <Button variant="link" onClick={() => void listingQ.refetch()}>Try again</Button></p>
             ) : null}
@@ -580,7 +607,7 @@ function ShopFlow() {
               <div className="flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center">
                 <PackageOpen className="size-10 text-muted-foreground" />
                 <p className="mt-4 font-semibold">No products match your search</p>
-                <p className="mt-1 text-sm text-muted-foreground">Try another name or clear the category filter.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Try another name or clear the filters.</p>
                 <Button variant="ghost"
                   type="button"
                   onClick={() => {
@@ -601,9 +628,9 @@ function ShopFlow() {
               </div>
             )}
             {!listingQ.isError && listing.total > 0 && <nav aria-label="Product pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-              {page > 1 ? <Link to="/shop" search={{ category: search.category, q: search.q, sort: search.sort, page: page === 2 ? undefined : page - 1 }} className={btnGhost} rel="prev">Previous page</Link> : <span />}
+              {page > 1 ? <Link to="/shop" search={{ brand: search.brand, category: search.category, q: search.q, sort: search.sort, page: page === 2 ? undefined : page - 1 }} className={btnGhost} rel="prev">Previous page</Link> : <span />}
               <span className="caption-2 text-muted-foreground">Page {page} of {listing.pageCount} · {listing.total} matching products</span>
-              {nextPage ? <Link to="/shop" search={{ category: search.category, q: search.q, sort: search.sort, page: nextPage }} className={btnGhost} rel="next">Next page</Link> : <span />}
+              {nextPage ? <Link to="/shop" search={{ brand: search.brand, category: search.category, q: search.q, sort: search.sort, page: nextPage }} className={btnGhost} rel="next">Next page</Link> : <span />}
             </nav>}
           </div>
         )}

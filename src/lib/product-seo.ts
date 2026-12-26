@@ -11,7 +11,7 @@ export type ProductSeoInput = {
   rating: { average: number | null; count: number } | null;
 };
 
-function absoluteImage(site: string, value: string | null): string | null {
+export function absoluteImage(site: string, value: string | null): string | null {
   if (!value) return null;
   if (/^https:\/\/[^\s"<>]+$/.test(value)) return value;
   return /^\/api\/public\/media\/[A-Za-z0-9/_.-]+$/.test(value) ? site + value : null;
@@ -47,3 +47,23 @@ export function productJsonLd(p: ProductSeoInput): Array<Record<string, unknown>
 /** JSON for a script tag; "<" is escaped so product text can never close the tag. */
 export const jsonLdScript = (graph: Array<Record<string, unknown>>) =>
   JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
+
+const singleLine = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
+
+/** Keep the listed name intact. Only add a duration when it is short and not already in the name. */
+export function productSearchText(input: Pick<ProductSeoInput, "name" | "description" | "duration" | "storeName">) {
+  const name = singleLine(input.name);
+  const duration = singleLine(input.duration);
+  const summary = singleLine(input.description);
+  const alreadyTimed = /\b\d+\s*(?:d|days?|w|weeks?|m|mo|months?|y|yrs?|years?)\b|\b(?:monthly|yearly|annual|lifetime)\b/i.test(name);
+  const addDuration = duration && duration.length <= 24 && !alreadyTimed && !name.toLowerCase().includes(duration.toLowerCase());
+  const heading = addDuration ? `${name} · ${duration}` : name;
+  const title = `${heading} — ${input.storeName}`;
+  const prefix = `${heading}. `;
+  const fallback = "Check the current price, availability and order details before you buy.";
+  // Avoid repeating supplier boilerplate across product pages or clipping a qualification mid-sentence.
+  const description = !summary || summary.toLowerCase() === name.toLowerCase()
+    ? prefix + fallback
+    : summary.toLowerCase().includes(name.toLowerCase()) ? summary : prefix + summary;
+  return { title, description: description.length <= 180 ? description : prefix + fallback };
+}

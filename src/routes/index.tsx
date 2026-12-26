@@ -35,6 +35,7 @@ import { Faq, type FaqItem } from "@/components/home/faq";
 import { FestiveOfferSection, HeroOfferVisual, OfferAnnouncementBar, PrimaryCta, findOfferProduct, useFestiveOffer } from "@/components/home/festive-offer";
 import { categoryLabel, categoryOf, STORE_CATEGORIES, MORE_CATEGORY } from "@/lib/store-categories";
 import { timeAgo } from "@/lib/format";
+import { comparisonBrands } from "@/lib/brand-listings";
 import { BRAND, BRAND_SHARE_IMAGE } from "@/lib/brand";
 import { openAssistant } from "@/lib/assistant-events";
 import { SEASON_OFFER } from "@/config/season-offer";
@@ -62,12 +63,13 @@ export const Route = createFileRoute("/")({
   head: ({ loaderData }) => ({
     meta: [
       ...(!loaderData?.ok ? [{ name: "robots", content: "noindex, follow" }] : []),
-      { title: "Foxy AI Hub — AI Store & Premium Software Subscriptions" },
+      { title: "AI Tools, Software & OTT Subscriptions — Foxy AI Hub" },
       {
         name: "description",
-        content: "Explore AI tools, ChatGPT and Lovable subscriptions, premium software and OTT plans at Foxy AI Hub. Compare current prices, stock and delivery details.",
+        content: "Compare AI tools, developer software and streaming subscriptions at Foxy AI Hub. Check prices, plan duration and availability before you order.",
       },
-      { property: "og:title", content: "Foxy AI Hub — Premium software access, better value, one place" },
+      { property: "og:title", content: "AI Tools, Software & OTT Subscriptions — Foxy AI Hub" },
+      { property: "og:url", content: BRAND.site + "/" },
       { property: "og:description", content: "Browse digital products, subscriptions and software. Check current availability and see delivery details before you order." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -76,7 +78,7 @@ export const Route = createFileRoute("/")({
       { name: "twitter:title", content: "Foxy AI Hub — Premium software access" },
       { name: "twitter:description", content: "View plans, prices and availability for digital products and software." },
     ],
-    links: [{ rel: "canonical", href: BRAND.site + "/" }],
+    links: loaderData?.ok ? [{ rel: "canonical", href: BRAND.site + "/" }] : [],
     scripts: [
       {
         type: "application/ld+json",
@@ -117,6 +119,7 @@ function Home() {
 
   const products = homeData?.cards ?? [];
   const live = useMemo(() => products.filter((p) => p.purchasable), [products]);
+  const brands = useMemo(() => comparisonBrands(live), [live]);
   const groups = useMemo(() => GROUPS.map((g) => ({ ...g, count: live.filter((p) => categoryOf(p.name) === g.id).length })).filter((g) => g.count > 0), [live]);
   const featuredFirst = useMemo(() => [...live].sort((a, b) => Number(b.featured) - Number(a.featured)), [live]);
   const group = groups.some(g => g.id === selection) ? selection : "all";
@@ -267,12 +270,24 @@ function Home() {
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div className="min-w-0">
                 <p className="caption-3 uppercase tracking-wider text-primary">{seasonHero ? `${SEASON_OFFER.edition} · in stock` : "Available offers"}</p>
-                <h2 id="offers-title" className="heading-5 mt-1 sm:heading-4">Shop the store</h2>
+                <h2 id="offers-title" className="heading-5 mt-1 sm:heading-4">AI tools, software and streaming subscriptions</h2>
               </div>
               <Link to="/shop" className="body-5 inline-flex items-center gap-1 rounded-full border border-border px-3 py-2 transition duration-300 hover:bg-muted">
                 <MagnifyingGlass size={16} /> Search all products
               </Link>
             </div>
+
+            {brands.length > 0 && (
+              <nav aria-label="Compare plans by brand" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span className="body-6 text-muted-foreground">Compare plans</span>
+                {brands.map((brand) => (
+                  <Link key={brand.id} to="/shop" search={{ brand: brand.id }} preload={false}
+                    className="button-sm inline-flex min-h-9 items-center text-primary underline-offset-4 hover:underline">
+                    {brand.label}
+                  </Link>
+                ))}
+              </nav>
+            )}
 
             {promos.length > 0 && (
               <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">

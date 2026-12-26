@@ -8,10 +8,11 @@ export const Route = createFileRoute("/sitemap.xml")({
     handlers: {
       GET: async () => {
         try {
-          const { shopProductRows } = await import("@/lib/shop.server");
+          const { shopProductRows, LISTING_COLUMNS } = await import("@/lib/shop.server");
           const { categoryCounts } = await import("@/lib/shop-listing");
-          const rows = await shopProductRows("website");
-          const xml = sitemapXml(BRAND.site, sitemapPaths({ productIds: rows.map((p) => p.id), categories: categoryCounts(rows) }));
+          const { comparisonBrands } = await import("@/lib/brand-listings");
+          const rows = await shopProductRows("website", undefined, LISTING_COLUMNS);
+          const xml = sitemapXml(BRAND.site, sitemapPaths({ productIds: rows.map((p) => p.id), categories: categoryCounts(rows), brands: comparisonBrands(rows) }));
           return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=600" } });
         } catch (error) {
           console.error("sitemap unavailable", error instanceof Error ? error.message : "unknown");

@@ -11,8 +11,8 @@ import { categoryLabel, categoryOf } from "@/lib/store-categories";
 import { Button } from "@/components/ui/button";
 import { ProductDocumentation } from "@/components/site/product-documentation";
 import { cleanProductText, productSections, deliveryMethodLabel } from "@/lib/product-content";
-import { BRAND } from "@/lib/brand";
-import { jsonLdScript, productJsonLd } from "@/lib/product-seo";
+import { BRAND, BRAND_SHARE_IMAGE } from "@/lib/brand";
+import { absoluteImage, jsonLdScript, productJsonLd, productSearchText } from "@/lib/product-seo";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { publicSiteInfo } from "@/lib/site.functions";
@@ -29,8 +29,13 @@ export const Route = createFileRoute("/product/$productId")({
   },
   head: ({ loaderData }) => {
     const p = loaderData?.product;
-    const title = p ? `${cleanProductText(p.name)} — ${BRAND.name}` : `Product unavailable — ${BRAND.name}`;
-    const description = cleanProductText(p?.short_description) || (p ? `Explore ${cleanProductText(p.name)} at ${BRAND.name} with owner-verified delivery.` : "This product is not available.");
+    const name = cleanProductText(p?.name);
+    const duration = cleanProductText(p?.duration_label) || null;
+    const summary = cleanProductText(p?.short_description) || null;
+    const { title, description } = p
+      ? productSearchText({ name, duration, description: summary, storeName: BRAND.name })
+      : { title: `Product unavailable — ${BRAND.name}`, description: "This product is not available." };
+    const image = absoluteImage(BRAND.site, p?.image_url ?? null) ?? absoluteImage(BRAND.site, p?.logo_url ?? null);
     const meta = [
       { title },
       { name: "description", content: description },
@@ -40,19 +45,22 @@ export const Route = createFileRoute("/product/$productId")({
       { name: "twitter:card", content: "summary_large_image" },
     ];
     if (!p) meta.push({ name: "robots", content: "noindex" });
-    if (p?.image_url && /^https:\/\//.test(p.image_url)) {
-      meta.push({ property: "og:image", content: p.image_url }, { name: "twitter:image", content: p.image_url });
-    }
     if (!p) return { meta };
+    const url = `${BRAND.site}/product/${p.id}`;
+    meta.push(
+      { property: "og:url", content: url },
+      { property: "og:image", content: image ?? BRAND_SHARE_IMAGE },
+      { name: "twitter:image", content: image ?? BRAND_SHARE_IMAGE },
+    );
     const category = categoryOf(p.name);
     const graph = productJsonLd({
-      site: BRAND.site, storeName: BRAND.name, id: p.id, name: cleanProductText(p.name), description: cleanProductText(p.short_description) || null,
-      image: p.image_url ?? p.logo_url, duration: cleanProductText(p.duration_label) || null, category: { id: category, label: categoryLabel(category) },
+      site: BRAND.site, storeName: BRAND.name, id: p.id, name, description: summary,
+      image, duration, category: { id: category, label: categoryLabel(category) },
       rating: loaderData.stats ? { average: loaderData.stats.ratingAvg, count: loaderData.stats.ratingCount } : null,
     });
     return {
       meta,
-      links: [{ rel: "canonical", href: `${BRAND.site}/product/${p.id}` }],
+      links: [{ rel: "canonical", href: url }],
       scripts: [{ type: "application/ld+json", children: jsonLdScript(graph) }],
     };
   },

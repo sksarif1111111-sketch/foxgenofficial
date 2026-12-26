@@ -3,7 +3,7 @@ import { homeStorefront, offersStorefront, shopListing } from "./storefront.func
 import type { ListingCurrency, ListingSort } from "./shop-listing";
 
 /** The currency only changes the order of a price sort, so it joins the cache key (and the request) for those sorts alone. */
-export const shopListingOptions = ({ currency, ...rest }: { page: number; category?: string; q?: string; sort?: ListingSort; currency?: ListingCurrency }) => {
+export const shopListingOptions = ({ currency, ...rest }: { page: number; brand?: string; category?: string; q?: string; sort?: ListingSort; currency?: ListingCurrency }) => {
   const input = rest.sort === "low" || rest.sort === "high" ? { ...rest, currency: currency ?? "USD" } : rest;
   return queryOptions({
   queryKey: ["shop-listing", input],

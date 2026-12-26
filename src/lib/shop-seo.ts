@@ -1,3 +1,4 @@
+import { brandListing } from "./brand-listings";
 import { MORE_CATEGORY, STORE_CATEGORIES } from "./store-categories";
 import { shopListingPath } from "./shop-listing";
 
@@ -10,7 +11,7 @@ const CATEGORY_SEO: Record<string, CategorySeo> = {
   ai: {
     title: "AI Tools & Assistant Subscriptions",
     fallback: "AI assistant subscriptions",
-    brands: [["ChatGPT", /chat\s?gpt/i], ["Gemini", /gemini|google ai/i], ["Claude", /claude/i], ["Grok", /gro\.?k/i], ["Codex", /codex/i], ["Manus", /manus/i], ["Gamma", /gamma/i], ["Wispr Flow", /wispr/i], ["Perplexity", /perplexity/i], ["Copilot", /copilot/i]],
+    brands: [["ChatGPT", /chat\s?gpt/i], ["Gemini", /gemini/i], ["Google AI", /google ai/i], ["Claude", /claude/i], ["Grok", /gro\.?k/i], ["Codex", /codex/i], ["Manus", /manus/i], ["Gamma", /gamma/i], ["Wispr Flow", /wispr/i], ["Perplexity", /perplexity/i], ["Copilot", /copilot/i]],
   },
   build: {
     title: "Developer Tools & Coding Subscriptions",
@@ -20,7 +21,7 @@ const CATEGORY_SEO: Record<string, CategorySeo> = {
   entertainment: {
     title: "OTT & Streaming Subscriptions",
     fallback: "Streaming subscriptions",
-    brands: [["Prime Video", /prime/i], ["Netflix", /netflix/i], ["Spotify", /spotify/i], ["YouTube Premium", /youtube/i], ["Disney+ Hotstar", /disney|hotstar/i]],
+    brands: [["Prime Video", /prime video/i], ["Amazon Prime", /amazon prime(?! video)/i], ["Netflix", /netflix/i], ["Spotify", /spotify/i], ["YouTube", /youtube/i], ["Disney+ Hotstar", /disney|hotstar/i]],
   },
   creative: {
     title: "Design & Video Tool Subscriptions",
@@ -30,7 +31,7 @@ const CATEGORY_SEO: Record<string, CategorySeo> = {
   office: {
     title: "Productivity Software & Licence Keys",
     fallback: "Productivity software",
-    brands: [["Windows", /windows/i], ["Microsoft Office 365", /office|365/i], ["Notion", /notion/i], ["Autodesk", /autodesk|fusion/i], ["iLovePDF", /ilovepdf/i], ["Outlook", /outlook|hotmail/i]],
+    brands: [["Windows", /windows/i], ["Microsoft 365", /microsoft (office )?365/i], ["Notion", /notion/i], ["Autodesk", /autodesk|fusion/i], ["iLovePDF", /ilovepdf/i], ["Outlook", /outlook/i], ["Hotmail", /hotmail/i]],
   },
   security: {
     title: "VPN Subscriptions",
@@ -70,8 +71,8 @@ export function categoryFacts(category: string, names: readonly string[]): Categ
 const join = (items: readonly string[]) => (items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
 
 export type ShopHeadInput = {
-  search: { category?: string | undefined; page?: number | undefined; q?: string | undefined; sort?: string | undefined; product?: string | undefined; buy?: boolean | undefined; cart?: boolean | undefined; view?: string | undefined };
-  data: { page: number; total: number; facts: CategoryFacts | null } | undefined;
+  search: { brand?: string; category?: string | undefined; page?: number | undefined; q?: string | undefined; sort?: string | undefined; product?: string | undefined; buy?: boolean | undefined; cart?: boolean | undefined; view?: string | undefined };
+  data: { page: number; total: number; brands?: ReadonlyArray<{ id: string }>; facts: CategoryFacts | null } | undefined;
 };
 
 /** One decision for title, description and indexing, so a page never carries both a canonical link and noindex. */
@@ -79,14 +80,23 @@ export function shopHead({ search, data }: ShopHeadInput): { title: string; desc
   const page = data && data.page > 1 ? data.page : 1;
   const category = isKnownCategory(search.category) ? search.category : null;
   const personalOrFiltered = !!(search.q || search.sort || search.product || search.buy || search.cart || search.view);
-  const index = !!data && !personalOrFiltered && (!search.category || (category !== null && data.total > 0));
+  const index = !!data && !search.brand && !personalOrFiltered && (!search.category || (category !== null && data.total > 0));
   const seo = category ? CATEGORY_SEO[category] : undefined;
   const pageTitle = page > 1 ? ` – Page ${page}` : "";
   const pageNote = page > 1 ? ` Page ${page}.` : "";
+  const brand = brandListing(search.brand);
+  if (brand && !search.category && !personalOrFiltered && data && data.total > 0 && data.brands?.some((b) => b.id === brand.id)) {
+    return {
+      title: `${brand.title}${pageTitle} | ${SITE}`,
+      description: `Compare ${brand.label} listings by price, duration and availability at ${SITE}. Check activation details and terms before you order.${pageNote}`,
+      canonicalPath: shopListingPath({ brand: brand.id, page }),
+      index: true,
+    };
+  }
   if (!seo || !index) {
     return {
       title: `AI Tools & Software Subscriptions${page > 1 ? ` — Page ${page}` : ""} — Foxy AI Hub`,
-      description: `Browse AI subscriptions, ChatGPT, Lovable, premium software and OTT plans. Compare live prices and availability before ordering from Foxy AI Hub.${pageNote}`,
+      description: `Compare AI tools, software and streaming subscriptions at Foxy AI Hub. Check each plan’s price, duration and availability before you order.${pageNote}`,
       canonicalPath: index ? shopListingPath({ page }) : null,
       index,
     };
@@ -106,4 +116,13 @@ export function shopHead({ search, data }: ShopHeadInput): { title: string; desc
     canonicalPath: shopListingPath({ category: category ?? undefined, page }),
     index,
   };
+}
+
+/** Show the scope of the current list, never raw query text or an unrecognised filter. */
+export function listingHeading(search: ShopHeadInput["search"]) {
+  if (search.q) return "Search results";
+  const brand = brandListing(search.brand);
+  if (brand) return brand.title;
+  if (isKnownCategory(search.category)) return CATEGORY_SEO[search.category].title;
+  return "All products";
 }
