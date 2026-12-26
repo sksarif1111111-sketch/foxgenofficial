@@ -19,7 +19,7 @@ import { BRAND } from "@/lib/brand";
 import { BrandIcon } from "@/components/site/brand-icon";
 import { CustomerSession } from "@/components/site/customer-session";
 import { CustomerAuthDialog } from "@/components/site/customer-auth-dialog";
-import { SeasonOfferPoster } from "@/components/site/season-offer-poster";
+import { SeasonAmbience } from "@/components/site/season";
 import { CurrencyProvider } from "@/components/site/currency-provider";
 import { displayPreferencesQuery } from "@/lib/display-preferences.functions";
 import { seasonOfferQuery } from "@/lib/season-offer.functions";
@@ -163,7 +163,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <StoreInstallProvider><CustomerSession><CurrencyProvider><CustomerAuthDialog><Outlet /><SeasonOfferPoster /></CustomerAuthDialog></CurrencyProvider></CustomerSession></StoreInstallProvider>
+      <StoreInstallProvider><CustomerSession><CurrencyProvider><CustomerAuthDialog><Outlet /><SeasonAmbience /></CustomerAuthDialog></CurrencyProvider></CustomerSession></StoreInstallProvider>
     </QueryClientProvider>
   );
 }

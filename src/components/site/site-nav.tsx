@@ -8,7 +8,8 @@ import { AssistantRobot } from "@/components/site/assistant-robot";
 import { openAssistant } from "@/lib/assistant-events";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { SignInButton } from "@/components/site/customer-auth-dialog";
-import { SeasonBar, useSeasonOfferState } from "@/components/site/season";
+import { useSeasonOfferState } from "@/components/site/season";
+import { SeasonOfferPoster } from "@/components/site/season-offer-poster";
 import { StoreInstallButton } from "@/components/site/store-install";
 
 import { CartButton } from "./store-cart";
@@ -81,7 +82,9 @@ function MenuToggle({ open, onClick }: { open: boolean; onClick: () => void }) {
 export function SiteNav({ right, announcement: pageAnnouncement, hideCart = false }: { hideCart?: boolean; right?: ReactNode; announcement?: ReactNode }) {
   // One bar at most: a page's own campaign bar wins over the seasonal one.
   const { offer: season, christmas } = useSeasonOfferState();
-  const announcement = pageAnnouncement ?? (season ? <SeasonBar offer={season} /> : undefined);
+  const announcement = pageAnnouncement ?? (season && !hideCart
+    ? <SeasonOfferPoster key={season.code} offer={season} christmas={christmas} />
+    : undefined);
   const { user } = useCustomerSession();
   const pathname = useLocation({ select: (l) => l.pathname });
   const [open, setOpen] = useState(false);
